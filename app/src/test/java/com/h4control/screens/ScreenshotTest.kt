@@ -80,8 +80,8 @@ class ScreenshotTest {
         settle()
         // Work on the controller the screen really uses.
         scenario!!.onActivity { a ->
-            val ui = (a.application as H4App).controller
-            debug("launch: same controller=${ui === c}")
+            val ui = androidx.lifecycle.ViewModelProvider(a)[com.h4control.ui.MainViewModel::class.java].c
+            debug("launch: vm controller same=${ui === c} app same=${a.application === ApplicationProvider.getApplicationContext()}")
             c = ui
             c.bus.demo = true
         }
@@ -135,15 +135,17 @@ class ScreenshotTest {
 
     @Test fun music() {
         launch()
-        c.setMusicMode(MusicMode.BASS_HATS)
         val frame = MusicFrame(0, bass = 0.82f, hats = 0.45f, level = 0.7f, bassHits = 1, hatHits = 1)
-        val cfg = c.config.value
-        c.engine.startMusic({ frame }, cfg.slots.map { EffectTarget(it.index, it.row, it.col) }, cfg.rows, cfg.cols)
-        c.music.demoFrame(frame)
+        scenario!!.onActivity {
+            c.setMusicMode(MusicMode.BASS_HATS)
+            val cfg = c.config.value
+            c.engine.startMusic({ frame }, cfg.slots.map { EffectTarget(it.index, it.row, it.col) }, cfg.rows, cfg.cols)
+            c.music.demoFrame(frame)
+        }
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == com.h4control.effects.Effect.MUSIC } } }
         openSheet("MUSIC")
         settle()
-        debug("music: running=${c.engine.running.value} frame=${c.music.frame.value.bass}")
+        debug("music: running=${c.engine.running.value} mode=${c.engine.musicMode.value} frame=${c.music.frame.value.bass}")
         shot("music")
     }
 
@@ -151,13 +153,13 @@ class ScreenshotTest {
         launch()
         compose.onNodeWithText("SCAN", substring = true).performClick()
         settle()
-        c.bus.demoScan(
+        scenario!!.onActivity { c.bus.demoScan(
             listOf(
                 ScannedDevice(left, "KLightPlus1A2B3C", -52, true),
                 ScannedDevice(right, "KLightPlus4D5E6F", -58, true),
                 ScannedDevice("C0:FF:EE:77:88:99", "KLightPlus778899", -71, true),
             ),
-        )
+        ) }
         settle()
         debug("connect: scan=${c.bus.scanResults.value.size}")
         shot("connect")

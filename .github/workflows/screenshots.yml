@@ -39,13 +39,13 @@ jobs:
       - name: Push to the screenshots branch
         run: |
           v=$(grep '^versionName=' version.properties | cut -d= -f2)
-          mkdir -p /tmp/shots && cp docs/screenshots/*.png /tmp/shots/
+          mkdir -p /tmp/shots && cp docs/screenshots/*.png /tmp/shots/ && cp docs/screenshots/*.txt /tmp/shots/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan screenshots-tmp
           git rm -rq --cached .
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          mkdir -p docs/screenshots && cp /tmp/shots/*.png docs/screenshots/
+          mkdir -p docs/screenshots && cp /tmp/shots/* docs/screenshots/
           echo "Screenshots of v$v from ${GITHUB_SHA::7}. Review, then copy docs/screenshots to main." > README.md
           git add docs README.md
           git commit -qm "Screenshots v$v (${GITHUB_SHA::7})"

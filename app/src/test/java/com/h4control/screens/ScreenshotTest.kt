@@ -78,6 +78,18 @@ class ScreenshotTest {
     private fun launch() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         settle()
+        // Work on the controller the screen really uses.
+        scenario!!.onActivity { a ->
+            val ui = (a.application as H4App).controller
+            debug("launch: same controller=${ui === c}")
+            c = ui
+            c.bus.demo = true
+        }
+    }
+
+    private fun debug(line: String) {
+        java.io.File(dir).mkdirs()
+        java.io.File(dir, "debug.txt").appendText(line + "\n")
     }
 
     /** Flows updated from other threads reach the UI only when the (paused) main looper runs. */
@@ -122,18 +134,23 @@ class ScreenshotTest {
     }
 
     @Test fun music() {
+        launch()
         c.setMusicMode(MusicMode.BASS_HATS)
         val frame = MusicFrame(0, bass = 0.82f, hats = 0.45f, level = 0.7f, bassHits = 1, hatHits = 1)
         val cfg = c.config.value
         c.engine.startMusic({ frame }, cfg.slots.map { EffectTarget(it.index, it.row, it.col) }, cfg.rows, cfg.cols)
         c.music.demoFrame(frame)
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == com.h4control.effects.Effect.MUSIC } } }
-        launch()
         openSheet("MUSIC")
+        settle()
+        debug("music: running=${c.engine.running.value} frame=${c.music.frame.value.bass}")
         shot("music")
     }
 
     @Test fun connect() {
+        launch()
+        compose.onNodeWithText("SCAN", substring = true).performClick()
+        settle()
         c.bus.demoScan(
             listOf(
                 ScannedDevice(left, "KLightPlus1A2B3C", -52, true),
@@ -141,8 +158,8 @@ class ScreenshotTest {
                 ScannedDevice("C0:FF:EE:77:88:99", "KLightPlus778899", -71, true),
             ),
         )
-        launch()
-        compose.onNodeWithText("SCAN", substring = true).performClick()
+        settle()
+        debug("connect: scan=${c.bus.scanResults.value.size}")
         shot("connect")
     }
 }

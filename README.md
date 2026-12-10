@@ -1,0 +1,103 @@
+# H4 Control
+
+Android app (Kotlin, Jetpack Compose, Material 3) to control KLightPlus / SPM LED / KVD H4 headlights
+over Bluetooth Low Energy. Replaces the original "KVD" app (`com.spmled.lamp`). The protocol was
+recovered from that APK and then measured on real lamps: see [`docs/BLE_PROTOCOL.md`](docs/BLE_PROTOCOL.md).
+
+Current version: see `version.properties`. What changed per version: [`CHANGELOG.md`](CHANGELOG.md).
+
+## Install
+
+Download the latest `H4Control-v*.apk` from the [Releases](../../releases) page, open it on your phone and
+allow "install unknown apps". Later releases install as an update over the previous one.
+Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
+
+## Features
+
+**Main screen**
+- Grid of lamps (1x2, 2x2, 1x4 or custom), with connection status and brightness per lamp.
+- Colour temperature 6000K / 4300K / 3000K, or hold for a slider with any shade between white and yellow.
+- Brightness 100 / 75 / 50 / 25 %, or hold for a slider.
+- Power on/off, per-lamp selection, lock (hold 3 s), double-tap = panic reset to normal light.
+
+**Effects** (tap = on/off, hold = only while pressed)
+- Wig-wag, N× strobe, Stack, Sweep, Checker, Pulse, Color shift, Rapid strobe, firmware flash (HW flash).
+- Per light or synced, adjustable flash count (1–10), speed.
+- MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT.
+- Effects follow each lamp's live colour and brightness; smooth start and stop.
+- **Custom effects**: building blocks (FLASH / ON / OFF / WAIT / COLOR) for all, left, right or one lamp.
+  Saved on the phone and kept across updates.
+
+**Pads**
+- MPC-style pads laid out like your grid, multi-touch. Lamps on by default and a pad switches its lamp off;
+  INVERT reverses that.
+
+**Music mode**
+- Source: PHONE AUDIO (everything the phone plays, Spotify included, over Bluetooth/aux/speaker; uses the
+  Android Visualizer) or MIC.
+- Modes: Bass flash, Bass pulse, Bounce, Bass + hats (kick yellow, hi-hat white), Split, Level meter.
+- Sensitivity and sync delay (0–500 ms, to match the Bluetooth latency of a car radio).
+
+**Setup & debug**
+- Scan for service `FF01` (or "Show all"), stable list, sort by signal, Blink to identify a lamp,
+  drag to swap lamps, names per slot.
+- Debug mode: live BLE log (TX/RX/CONN/ERR), raw hex console, speed test, test sequence with report,
+  crash log, everything shareable as a text file.
+
+Effects and music keep running with the screen off (foreground service with STOP in the notification).
+
+## Build
+
+```
+export ANDROID_HOME=/path/to/android-sdk   # platform 35 + build-tools 35
+./gradlew testReleaseUnitTest assembleRelease
+# → app/build/outputs/apk/release/H4Control-v<versionName>.apk (signed with keystore/h4control.jks)
+```
+
+minSdk 26 (Android 8), target/compile SDK 35.
+
+## Structure (`app/src/main/java/com/h4control/`)
+
+| Path | What |
+|---|---|
+| `ble/Protocol.kt` | Frames + CRC-8 (poly `0xC9`, init `0x99`), decoder for the log |
+| `ble/LightConnection.kt` | One GATT link: connect, CCCD, ACK flow control (max 2 frames in flight), "latest wins" colour frames, auto-reconnect |
+| `ble/LightBus.kt` | All links + scanner, Blink, synced firmware flash |
+| `ble/BleLog.kt` | Ring-buffer log and per-lamp statistics |
+| `data/SettingsRepository.kt` | DataStore: grid, MAC → slot, names, colour/brightness, custom effects |
+| `effects/EffectsEngine.kt` | All effects, pads and music mode (coroutines) |
+| `effects/CustomEffect.kt` | Model and storage format of custom effects |
+| `audio/AudioAnalyzer.kt` | Bass / hi-hat / level + beat detection with auto gain (pure Kotlin, unit-tested) |
+| `audio/MusicInput.kt` | Audio input: Visualizer (phone output) or AudioRecord (mic) |
+| `service/LightService.kt` | Foreground service (`connectedDevice` + `microphone`) while an effect runs |
+| `LightController.kt` | Glue: state, 50 ms slider throttle, restore/panic, debug tools |
+| `TestRunner.kt` | Test sequence on the debug screen |
+| `ui/` | Main screen, effects/pads/music sheet, effect editor, setup, debug screen |
+
+Tests (`app/src/test/`): `ProtocolTest` (frames against the constants in the original app) and
+`AudioAnalyzerTest` (kick/hi-hat detection on synthetic audio).
+
+## Measured on real lamps
+
+- Every frame is acknowledged (`31 02 00 35`); ~45 frames/s per lamp with connection priority HIGH.
+- Brightness bytes `0x00` and `0x01` both switch the lamp fully off.
+- Firmware flash `33 01 01` / `33 01 00` works.
+- These lamps are not "MAX" lamps (the `0x60` queries are rejected).
+
+Details and test reports: `docs/BLE_PROTOCOL.md` §7.
+
+## Releases & updates
+
+- The version lives in `version.properties`. Bump `versionCode` (always up) and `versionName` for every release.
+- Pushing a tag `v<versionName>` (e.g. `v0.18`) runs `.github/workflows/release.yml`: it runs the tests,
+  builds and signs the APK and publishes it on the Releases page with the notes from `CHANGELOG.md`.
+- The signing key is **not** in this repository. CI reads it from the repository secret `KEYSTORE_BASE64`
+  (the `.jks` file, base64-encoded; optional `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+  For a local signed build put it at `keystore/h4control.jks` (git-ignored).
+- Building without the key works too: the APK is then signed with your debug key. It runs fine, but it
+  cannot update an official release (Android requires the same key); uninstall first.
+
+## Disclaimer
+
+Independent project, not affiliated with the lamp manufacturers. The protocol notes describe how the lamps
+communicate, for interoperability; no code or assets from the original app are included.

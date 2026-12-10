@@ -1,0 +1,223 @@
+package com.h4control
+
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.ui.EffectsSheet
+import com.h4control.ui.H4
+import com.h4control.ui.H4Theme
+import com.h4control.ui.MainScreen
+import com.h4control.ui.MainViewModel
+import com.h4control.ui.SetupScreen
+import com.h4control.ui.TileEditDialog
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+
+    private var permsOk by mutableStateOf(false)
+    private var btOn by mutableStateOf(true)
+
+    private val requiredPerms: Array<String>
+        get() = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(Manifest.permission.BLUETOOTH_SCAN)
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+            } else {
+                add(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+        }.toTypedArray()
+
+    private val permLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refreshPerms() }
+
+    private val enableBt =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { btOn = vm.c.bus.bluetoothEnabled }
+
+    // ---- music mode: microphone permission, then (phone audio) the screen-capture consent
+    private var pendingMusic: com.h4control.audio.MusicInput.Source? = null
+
+    private val audioPerm =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            val src = pendingMusic
+            pendingMusic = null
+            if (!ok) {
+                Toast.makeText(this, "Music mode needs the audio permission", Toast.LENGTH_LONG).show()
+            } else if (src != null) {
+                startMusic(src)
+            }
+        }
+
+    fun startMusic(src: com.h4control.audio.MusicInput.Source) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingMusic = src
+            audioPerm.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        when (src) {
+            com.h4control.audio.MusicInput.Source.MIC -> vm.c.startMusicMic()
+            com.h4control.audio.MusicInput.Source.PHONE -> vm.c.startMusicPhone()
+        }
+    }
+
+    private fun refreshPerms() {
+        permsOk = requiredPerms.all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        refreshPerms()
+        if (!permsOk) {
+            val ask = requiredPerms.toMutableList()
+            if (Build.VERSION.SDK_INT >= 33) ask += Manifest.permission.POST_NOTIFICATIONS
+            permLauncher.launch(ask.toTypedArray())
+        }
+
+        setContent {
+            H4Theme {
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        btOn = vm.c.bus.bluetoothEnabled
+                        delay(2_000)
+                    }
+                }
+                Box(Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding()) { App() }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPerms()
+    }
+
+    @Composable
+    private fun App() {
+        var setupOpen by rememberSaveable { mutableStateOf(false) }
+        var setupFocus by rememberSaveable { mutableStateOf<Int?>(null) }
+        var effectsOpen by rememberSaveable { mutableStateOf(false) }
+        var editIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+        var debugOpen by rememberSaveable { mutableStateOf(false) }
+        // "" = new custom effect, an id = edit that one, null = editor closed
+        var customEdit by rememberSaveable { mutableStateOf<String?>(null) }
+        val cfg by vm.config.collectAsStateWithLifecycle()
+
+        val banner: @Composable () -> Unit = {
+            when {
+                !permsOk -> Banner("Bluetooth permission is needed to find and control the lights.", "GRANT") {
+                    permLauncher.launch(requiredPerms)
+                }
+                !btOn -> Banner("Bluetooth is off.", "TURN ON") {
+                    try {
+                        enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                    } catch (_: SecurityException) {
+                    }
+                }
+            }
+        }
+
+        if (customEdit != null) {
+            com.h4control.ui.CustomEffectEditor(vm, customEdit!!.ifEmpty { null }) {
+                customEdit = null
+                effectsOpen = true // back to the effects page
+            }
+        } else if (debugOpen && cfg.debug) {
+            com.h4control.ui.DebugScreen(vm) { debugOpen = false }
+        } else if (setupOpen) {
+            SetupScreen(
+                vm, setupFocus,
+                onDone = { setupOpen = false; setupFocus = null },
+                onEdit = { editIndex = it.index },
+            )
+        } else {
+            MainScreen(
+                vm, banner,
+                onOpenSetup = { setupFocus = it; setupOpen = true },
+                onOpenEffects = { effectsOpen = true },
+                onOpenDebug = { debugOpen = true },
+                onEditTile = { if (!vm.locked.value) editIndex = it.index },
+                onPanic = {
+                    vm.stopEffect()
+                    Toast.makeText(this, "Panic reset: solid lights restored", Toast.LENGTH_SHORT).show()
+                },
+            )
+            if (effectsOpen) {
+                EffectsSheet(
+                    vm,
+                    onDismiss = { effectsOpen = false },
+                    onEditCustom = { id -> effectsOpen = false; customEdit = id ?: "" },
+                    onStartMusic = { startMusic(it) },
+                )
+            }
+        }
+
+        editIndex?.let { idx ->
+            val slot = cfg.slots.getOrNull(idx)
+            if (slot == null) {
+                editIndex = null
+            } else {
+                val blinking by vm.c.identifying.collectAsStateWithLifecycle()
+                TileEditDialog(
+                    slot = slot,
+                    deviceName = slot.mac?.let { cfg.deviceNames[it] },
+                    blinkState = slot.mac?.let { blinking[it] },
+                    onBlink = { slot.mac?.let { vm.c.identify(it) } },
+                    onRename = { vm.c.rename(idx, it); editIndex = null },
+                    onReassign = { editIndex = null; setupFocus = idx; setupOpen = true },
+                    onUnassign = { vm.c.assign(idx, null); editIndex = null },
+                    onDismiss = { editIndex = null },
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun Banner(text: String, action: String, onClick: () -> Unit) {
+        Row(
+            Modifier.fillMaxWidth().background(H4.Amber.copy(alpha = 0.12f)).padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, color = H4.Amber, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Spacer(Modifier.padding(4.dp))
+            Text(
+                action, color = H4.Amber, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable(onClick = onClick).padding(6.dp),
+            )
+        }
+    }
+}

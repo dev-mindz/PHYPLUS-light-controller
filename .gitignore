@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+*.apk
+# Signing key: never commit. CI gets it from the KEYSTORE_BASE64 secret.
+keystore/
+*.jks
+*.keystore

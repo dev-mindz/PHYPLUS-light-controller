@@ -1,0 +1,413 @@
+package com.h4control
+
+import android.content.Context
+import com.h4control.audio.MusicInput
+import com.h4control.ble.BleLog
+import com.h4control.ble.ColorCmd
+import com.h4control.ble.LightBus
+import com.h4control.ble.Protocol
+import com.h4control.data.AppConfig
+import com.h4control.data.SettingsRepository
+import com.h4control.data.SlotState
+import com.h4control.effects.CustomEffect
+import com.h4control.effects.Effect
+import com.h4control.effects.EffectOutput
+import com.h4control.effects.EffectTarget
+import com.h4control.effects.EffectsEngine
+import com.h4control.effects.MusicMode
+import com.h4control.service.LightService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** App-wide owner of lamp state. Lives as long as the process (kept alive by LightService during effects). */
+class LightController(context: Context) {
+    private val app = context.applicationContext
+    val appContext: Context get() = app
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val repo = SettingsRepository(app)
+
+    val config: StateFlow<AppConfig> = repo.config.stateIn(scope, SharingStarted.Eagerly, AppConfig())
+
+    /** Unsaved values while the user drags the brightness slider. */
+    private val _live = MutableStateFlow<Map<Int, SlotState>>(emptyMap())
+    val live: StateFlow<Map<Int, SlotState>> = _live
+
+    val bus = LightBus(
+        app, scope,
+        onMaxDetected = { mac -> scope.launch { repo.markMax(mac) } },
+        onReady = { mac -> onLampReady(mac) },
+        onName = { mac, name ->
+            if (config.value.deviceNames[mac] != name) scope.launch { repo.setDeviceName(mac, name) }
+        },
+    )
+
+    val engine = EffectsEngine(scope, object : EffectOutput {
+        override fun frame(index: Int, color: Float, brightness: Float) {
+            val cfg = config.value
+            val mac = cfg.slots.getOrNull(index)?.mac ?: return
+            bus.sendColor(mac, ColorCmd(color, brightness, cfg.offByte))
+        }
+
+        override suspend fun hwFlash(on: Boolean) = bus.hwFlashSynced(on)
+
+        // Effects read the lamp's colour live, so changing colour on the main screen
+        // re-colours a running effect on its next frame.
+        override fun colorOf(index: Int): Float = stateOf(index).color
+        override fun brightnessOf(index: Int): Float = stateOf(index).brightness
+    })
+
+    private val liveSignal = Channel<Unit>(Channel.CONFLATED)
+
+    // ------------------------------------------------------------ music mode
+
+    val music = MusicInput()
+    private val musicPrefs = app.getSharedPreferences("music", Context.MODE_PRIVATE)
+
+    /** Source chosen in the MUSIC tab. */
+    val musicSource = MutableStateFlow(
+        runCatching { MusicInput.Source.valueOf(musicPrefs.getString("source", "PHONE")!!) }.getOrDefault(MusicInput.Source.PHONE),
+    )
+
+    /** Lights lag the sound by this much (Bluetooth speakers / car radios play ~150–300 ms late). */
+    val musicDelayMs = MutableStateFlow(musicPrefs.getInt("delay", 0))
+    val musicSensitivity = MutableStateFlow(musicPrefs.getFloat("sensitivity", 0.5f))
+
+    fun setMusicSource(s: MusicInput.Source) {
+        musicSource.value = s
+        musicPrefs.edit().putString("source", s.name).apply()
+    }
+
+    fun setMusicMode(m: MusicMode) {
+        engine.musicMode.value = m
+        musicPrefs.edit().putString("mode", m.name).apply()
+    }
+
+    fun setMusicDelay(ms: Int) {
+        musicDelayMs.value = ms.coerceIn(0, 500)
+        musicPrefs.edit().putInt("delay", musicDelayMs.value).apply()
+    }
+
+    fun setMusicSensitivity(v: Float) {
+        musicSensitivity.value = v.coerceIn(0f, 1f)
+        music.analyzer.sensitivity = musicSensitivity.value
+        musicPrefs.edit().putFloat("sensitivity", musicSensitivity.value).apply()
+    }
+
+    /** Capture is running: hand the beat to the engine. */
+    private fun startMusicEffect() {
+        val cfg = config.value
+        engine.startMusic({ music.frameAt(musicDelayMs.value) }, allTargets(), cfg.rows, cfg.cols)
+    }
+
+    /** Mic: needs RECORD_AUDIO (asked by the activity). */
+    fun startMusicMic(): Boolean {
+        if (!music.startMic()) return false
+        startMusicEffect()
+        return true
+    }
+
+    /** Phone output (system Visualizer): needs RECORD_AUDIO too. */
+    fun startMusicPhone(): Boolean {
+        if (!music.startPhone()) return false
+        startMusicEffect()
+        return true
+    }
+
+    fun stopMusic() = stopEffect()
+
+    init {
+        engine.musicMode.value = runCatching { MusicMode.valueOf(musicPrefs.getString("mode", "")!!) }
+            .getOrDefault(MusicMode.BASS_FLASH)
+        music.analyzer.sensitivity = musicSensitivity.value
+        music.onStopped = { stopEffect() }
+        // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.
+        scope.launch {
+            engine.running.collect { r ->
+                if (r != Effect.MUSIC && music.source.value != null) {
+                    delay(300) // a restart of music itself briefly passes through null
+                    if (engine.running.value != Effect.MUSIC) music.stop()
+                }
+            }
+        }
+        scope.launch { config.map { it.debug }.distinctUntilChanged().collect { BleLog.verbose = it } }
+        BleLog.info("app start v${BuildConfig.VERSION_NAME}")
+        // Keep connections in step with the saved MAC → slot mapping.
+        scope.launch {
+            config.map { it.loaded to it.assignedMacs }.distinctUntilChanged().collect { (loaded, macs) ->
+                if (loaded) bus.sync(macs, config.value.maxMacs)
+            }
+        }
+        // Keep the foreground service running exactly while an effect runs.
+        scope.launch {
+            engine.running.map { it != null }.distinctUntilChanged().collectLatest { running ->
+                if (running) {
+                    LightService.start(app)
+                } else {
+                    // Give a just-started service time to reach startForeground() before stopping it.
+                    delay(1_500)
+                    LightService.stop(app)
+                }
+            }
+        }
+        // Slider stream: at most one write per 50 ms.
+        scope.launch {
+            for (u in liveSignal) {
+                if (!effectsBusy) sendStates(_live.value)
+                delay(50)
+            }
+        }
+    }
+
+    fun stateOf(index: Int): SlotState =
+        _live.value[index] ?: config.value.slots.getOrNull(index)?.state ?: SlotState()
+
+    private fun sendStates(states: Map<Int, SlotState>, powerOn: Boolean = config.value.powerOn) {
+        val cfg = config.value
+        states.forEach { (i, s) ->
+            val mac = cfg.slots.getOrNull(i)?.mac ?: return@forEach
+            val b = if (powerOn) s.brightness else 0f
+            bus.sendColor(mac, ColorCmd(s.color, b, cfg.offByte))
+        }
+    }
+
+    private fun onLampReady(mac: String) {
+        if (effectsBusy) return
+        val cfg = config.value
+        val idx = cfg.slots.filter { it.mac == mac }.map { it.index }
+        sendStates(idx.associateWith { stateOf(it) })
+    }
+
+    /** Re-send the solid (non-effect) state to every lamp. */
+    fun restoreSolid(powerOn: Boolean = config.value.powerOn) =
+        sendStates(config.value.slots.associate { it.index to stateOf(it.index) }, powerOn)
+
+    // ------------------------------------------------------------ user actions
+
+    /** @param final false while dragging (throttled, not persisted), true on release/tap. */
+    fun setColor(indices: Collection<Int>, color: Float, final: Boolean = true) {
+        val states = indices.associateWith { stateOf(it).copy(color = color.coerceIn(0f, 100f)) }
+        if (final) {
+            commit(states)
+        } else {
+            _live.update { it + states }
+            liveSignal.trySend(Unit)
+        }
+    }
+
+    /** @param final false while dragging (throttled, not persisted), true on release/tap. */
+    fun setBrightness(indices: Collection<Int>, brightness: Float, final: Boolean) {
+        val states = indices.associateWith { stateOf(it).copy(brightness = brightness.coerceIn(1f, 100f)) }
+        if (final) {
+            commit(states)
+        } else {
+            _live.update { it + states }
+            liveSignal.trySend(Unit)
+        }
+    }
+
+    private fun commit(states: Map<Int, SlotState>) {
+        _live.update { it + states }
+        if (!effectsBusy) sendStates(states)
+        scope.launch {
+            repo.saveStates(states)
+            // Wait until the stored config reflects the save, then drop only untouched live values.
+            withTimeoutOrNull(1_000) {
+                config.first { cfg -> states.all { (i, s) -> i >= cfg.slots.size || cfg.slots[i].state == s } }
+            }
+            _live.update { cur -> cur.filterNot { (i, s) -> states[i] == s } }
+        }
+    }
+
+    fun setPower(on: Boolean) {
+        scope.launch {
+            if (!on) engine.stop(fade = false)
+            repo.setPower(on)
+            restoreSolid(on)
+        }
+    }
+
+    /** An effect or the drum pads currently own the lamps. */
+    private val effectsBusy get() = engine.running.value != null || engine.padMode.value
+
+    private fun allTargets(): List<EffectTarget> =
+        config.value.slots.map { EffectTarget(it.index, it.row, it.col) }
+
+    fun enterPads() {
+        music.stop()
+        scope.launch { engine.startPads(allTargets()) }
+    }
+
+    fun pad(index: Int, on: Boolean) = engine.pad(index, on)
+
+    fun exitPads() {
+        scope.launch {
+            if (engine.padMode.value) {
+                engine.stopPads()
+                restoreSolid()
+            }
+        }
+    }
+
+    fun startEffect(effect: Effect) {
+        val cfg = config.value
+        // All slots take part: assigned lamps get the frames, every tile shows the preview.
+        val targets = allTargets()
+        engine.start(effect, targets, cfg.rows, cfg.cols)
+    }
+
+    private var lastCustom: CustomEffect? = null
+
+    fun startCustom(e: CustomEffect) {
+        val cfg = config.value
+        lastCustom = e
+        engine.startCustom(e, allTargets(), cfg.rows, cfg.cols)
+    }
+
+    /** Restart whatever runs (after a setting that is read only at start changed). */
+    fun restartCurrent() {
+        when (val r = engine.running.value) {
+            null -> Unit
+            Effect.CUSTOM -> lastCustom?.let { startCustom(config.value.customEffects.firstOrNull { c -> c.id == it.id } ?: it) }
+            else -> startEffect(r)
+        }
+    }
+
+    fun saveCustom(e: CustomEffect) = scope.launch {
+        val list = config.value.customEffects
+        val i = list.indexOfFirst { it.id == e.id }
+        repo.saveCustomEffects(if (i >= 0) list.toMutableList().also { it[i] = e } else list + e)
+        BleLog.info("custom effect saved: ${e.name} (${e.steps.size} blocks)")
+    }
+
+    fun deleteCustom(id: String) = scope.launch {
+        if (engine.running.value == Effect.CUSTOM && lastCustom?.id == id) engine.stop()
+        repo.saveCustomEffects(config.value.customEffects.filterNot { it.id == id })
+    }
+
+    /** Stop button, notification "Stop" and the double-tap panic reset all land here. */
+    fun stopEffect() {
+        scope.launch {
+            engine.stop()
+            if (!config.value.powerOn) repo.setPower(true)
+            restoreSolid(true)
+        }
+    }
+
+    fun setGrid(rows: Int, cols: Int) = scope.launch { repo.setGrid(rows, cols) }
+    fun assign(index: Int, mac: String?, deviceName: String? = null) = scope.launch { repo.assign(index, mac, deviceName) }
+    fun swap(a: Int, b: Int) = scope.launch {
+        if (a != b) {
+            BleLog.info("swap slot $a <-> slot $b")
+            repo.swap(a, b)
+        }
+    }
+
+    /** mac → "connecting" / "blinking" / "failed" while a BLINK is in progress. */
+    val identifying = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** Blink a lamp twice so you can see which one it is. Works for unassigned lamps too. */
+    fun identify(mac: String) {
+        if (mac in identifying.value) return
+        scope.launch {
+            val cfg = config.value
+            val idx = cfg.slots.firstOrNull { it.mac == mac }?.index
+            val restore = idx?.let { stateOf(it) }?.let { ColorCmd(it.color, if (cfg.powerOn) it.brightness else 0f, cfg.offByte) }
+            identifying.update { it + (mac to "connecting") }
+            val ok = bus.identify(mac, mac in cfg.maxMacs, cfg.offByte, restore) {
+                identifying.update { m -> m + (mac to "blinking") }
+            }
+            if (!ok) {
+                identifying.update { it + (mac to "failed") }
+                delay(2_500)
+            }
+            identifying.update { it - mac }
+        }
+    }
+    fun rename(index: Int, name: String?) = scope.launch { repo.rename(index, name) }
+    fun setOffByte(v: Int) = scope.launch { repo.setOffByte(v) }
+    fun setDebug(on: Boolean) = scope.launch { repo.setDebug(on) }
+
+    // ------------------------------------------------------------ debug tools
+
+    /** Send exact bytes to one lamp (or every assigned lamp when mac is null). */
+    fun sendRaw(mac: String?, bytes: ByteArray) {
+        BleLog.info("console → ${mac ?: "ALL"}: ${Protocol.hex(bytes)}")
+        val targets = mac?.let { listOf(it) } ?: config.value.assignedMacs.toList()
+        targets.forEach { bus.sendRaw(it, bytes) }
+    }
+
+    val rateTest = MutableStateFlow<String?>(null)
+
+    data class RateResult(val mac: String, val framesPerSec: Float, val failed: Long, val noAck: Long, val avgAckMs: Double)
+
+    /**
+     * Write-rate test: toggles the lamps on/off as fast as the link accepts for [seconds] and
+     * measures how many frames per second actually went out (and how many failed).
+     */
+    suspend fun measureRate(seconds: Int, macs: Set<String> = config.value.assignedMacs): List<RateResult> {
+        val before = macs.associateWith { m -> BleLog.stats(m).let { Triple(it.tx.get(), it.txFail.get(), it.noCallback.get()) } }
+        val lat0 = macs.associateWith { m -> BleLog.stats(m).let { it.latencySumMs.get() to it.latencyCount.get() } }
+        BleLog.info("rate test start (${seconds}s, ${macs.size} lamps)")
+        val end = System.currentTimeMillis() + seconds * 1000L
+        var on = true
+        val offByte = config.value.offByte
+        while (System.currentTimeMillis() < end) {
+            macs.forEach { bus.sendColor(it, ColorCmd(100f, if (on) 100f else 0f, offByte)) }
+            on = !on
+            delay(2) // the writer drops superseded frames, so this just keeps it saturated
+        }
+        delay(300)
+        return macs.map { m ->
+            val s = BleLog.stats(m)
+            val (tx0, f0, n0) = before.getValue(m)
+            val (ls, lc) = lat0.getValue(m)
+            val dc = s.latencyCount.get() - lc
+            RateResult(
+                m, (s.tx.get() - tx0) / seconds.toFloat(), s.txFail.get() - f0, s.noCallback.get() - n0,
+                if (dc > 0) (s.latencySumMs.get() - ls).toDouble() / dc else 0.0,
+            )
+        }.also { r -> BleLog.info("rate test result: " + r.joinToString(" | ") { it.line() }) }
+    }
+
+    fun RateResult.line() =
+        "…${mac.takeLast(5)}: ${"%.0f".format(framesPerSec)} frames/s, $failed failed, $noAck no-ack, avg ack ${"%.1f".format(avgAckMs)}ms"
+
+    fun runRateTest(seconds: Int = 5) {
+        if (rateTest.value == "running…") return
+        scope.launch {
+            engine.stop()
+            if (config.value.assignedMacs.isEmpty()) { rateTest.value = "No lamps assigned"; return@launch }
+            rateTest.value = "running…"
+            rateTest.value = measureRate(seconds).joinToString("\n") { it.line() }
+            restoreSolid()
+        }
+    }
+
+    val tests by lazy { TestRunner(this) }
+
+    fun exportHeader(): String = buildString {
+        val cfg = config.value
+        appendLine("H4 Control v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
+        appendLine("Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+        appendLine("Exported ${java.util.Date()}")
+        appendLine("Grid ${cfg.rows}x${cfg.cols}, power=${cfg.powerOn}, offByte=0x%02X, effect=${engine.running.value}, pads=${engine.padMode.value}".format(cfg.offByte))
+        cfg.slots.forEach { s ->
+            val l = s.mac?.let { bus.links.value[it] }
+            appendLine("slot ${s.index} '${s.name}' mac=${s.mac} state=${l?.state} max=${l?.isMax} highlight=${l?.supportsHighLight} color=${s.state.color} bright=${s.state.brightness}")
+        }
+    }
+}

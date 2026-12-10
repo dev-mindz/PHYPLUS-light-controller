@@ -19,15 +19,31 @@ jobs:
   screenshots:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Render
+        id: render
+        continue-on-error: true
         run: ./gradlew testDebugUnitTest -Pscreenshots --tests '*ScreenshotTest*'
+
+      - name: Collect failures
+        if: steps.render.outcome != 'success'
+        run: |
+          mkdir -p docs/screenshots
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          out = []
+          for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              for tc in ET.parse(f).getroot().iter('testcase'):
+                  for fail in list(tc.findall('failure')) + list(tc.findall('error')):
+                      out.append(f"== {tc.get('name')}\n{(fail.text or '')[:3000]}\n")
+          open('docs/screenshots/failures.txt', 'w').write('\n'.join(out) or 'build failed before tests ran')
+          PY
 
       - name: Upload test report on failure
         if: failure()
@@ -39,7 +55,7 @@ jobs:
       - name: Push to the screenshots branch
         run: |
           v=$(grep '^versionName=' version.properties | cut -d= -f2)
-          mkdir -p /tmp/shots && cp docs/screenshots/*.png /tmp/shots/ && cp docs/screenshots/*.txt /tmp/shots/ 2>/dev/null || true
+          mkdir -p /tmp/shots && cp docs/screenshots/* /tmp/shots/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan screenshots-tmp
@@ -50,3 +66,7 @@ jobs:
           git add docs README.md
           git commit -qm "Screenshots v$v (${GITHUB_SHA::7})"
           git push -f origin HEAD:screenshots
+
+      - name: Fail if rendering failed
+        if: steps.render.outcome != 'success'
+        run: exit 1

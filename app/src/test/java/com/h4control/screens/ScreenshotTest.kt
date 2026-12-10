@@ -27,6 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * Renders the real app (demo mode: two fake lamps, no Bluetooth) and saves the README screenshots
@@ -76,13 +77,20 @@ class ScreenshotTest {
 
     private fun launch() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        compose.waitForIdle()
+        settle()
+    }
+
+    /** Flows updated from other threads reach the UI only when the (paused) main looper runs. */
+    private fun settle() {
+        repeat(3) {
+            Thread.sleep(150)
+            ShadowLooper.idleMainLooper()
+            compose.waitForIdle()
+        }
     }
 
     private fun shot(name: String) {
-        compose.waitForIdle()
-        Thread.sleep(400) // let effect frames land
-        compose.waitForIdle()
+        settle()
         captureScreenRoboImage("$dir/$name.png")
     }
 
@@ -114,18 +122,18 @@ class ScreenshotTest {
     }
 
     @Test fun music() {
-        launch()
         c.setMusicMode(MusicMode.BASS_HATS)
         val frame = MusicFrame(0, bass = 0.82f, hats = 0.45f, level = 0.7f, bassHits = 1, hatHits = 1)
         val cfg = c.config.value
         c.engine.startMusic({ frame }, cfg.slots.map { EffectTarget(it.index, it.row, it.col) }, cfg.rows, cfg.cols)
         c.music.demoFrame(frame)
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == com.h4control.effects.Effect.MUSIC } } }
+        launch()
         openSheet("MUSIC")
         shot("music")
     }
 
     @Test fun connect() {
-        launch()
         c.bus.demoScan(
             listOf(
                 ScannedDevice(left, "KLightPlus1A2B3C", -52, true),
@@ -133,6 +141,7 @@ class ScreenshotTest {
                 ScannedDevice("C0:FF:EE:77:88:99", "KLightPlus778899", -71, true),
             ),
         )
+        launch()
         compose.onNodeWithText("SCAN", substring = true).performClick()
         shot("connect")
     }

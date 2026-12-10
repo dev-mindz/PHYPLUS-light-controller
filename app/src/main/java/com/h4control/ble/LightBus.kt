@@ -62,6 +62,8 @@ class LightBus(
     @Synchronized
     fun sync(macs: Set<String>, knownMax: Set<String>) {
         if (demo) {
+            connections.values.forEach { it.stop() }
+            connections.clear()
             _links.value = macs.associateWith { LinkInfo(it, LinkState.READY, deviceName = "KLightPlus" + it.takeLast(5).replace(":", "")) }
             return
         }

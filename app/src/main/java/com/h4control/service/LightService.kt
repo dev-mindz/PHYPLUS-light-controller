@@ -106,7 +106,10 @@ class LightService : Service() {
         }
 
         fun stop(context: Context) {
-            context.stopService(Intent(context, LightService::class.java))
+            try {
+                context.stopService(Intent(context, LightService::class.java))
+            } catch (_: Exception) {
+            }
         }
     }
 }

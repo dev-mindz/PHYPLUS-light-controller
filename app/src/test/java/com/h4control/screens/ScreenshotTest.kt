@@ -72,8 +72,9 @@ class ScreenshotTest {
         scenario?.close()
         // Stop this test's background work so it cannot fail the next test.
         runCatching { runBlocking { c.engine.stop(fade = false) } }
-        c.scope.cancel()
-        ApplicationProvider.getApplicationContext<H4App>().controller.scope.cancel()
+        // This test's own Application controller is unused by the screen: stop it.
+        val own = ApplicationProvider.getApplicationContext<H4App>().controller
+        if (own !== c) own.scope.cancel()
     }
 
     /** Flows updated from other threads reach the UI only when the (paused) main looper runs. */

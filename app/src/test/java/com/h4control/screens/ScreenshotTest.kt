@@ -144,6 +144,7 @@ class ScreenshotTest {
 
     @Test fun music() {
         launch()
+        openSheet("MUSIC")
         val frame = MusicFrame(0, bass = 0.82f, hats = 0.45f, level = 0.7f, bassHits = 1, hatHits = 1)
         main {
             c.setMusicMode(MusicMode.BASS_HATS)
@@ -152,7 +153,6 @@ class ScreenshotTest {
             c.music.demoFrame(frame)
         }
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MUSIC } } }
-        openSheet("MUSIC")
         shot("music")
     }
 

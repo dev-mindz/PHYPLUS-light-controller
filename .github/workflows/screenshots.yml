@@ -5,7 +5,7 @@ name: Screenshots
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
     paths: ['version.properties', 'app/src/test/java/com/h4control/screens/**', '.github/workflows/screenshots.yml']
 
 permissions:

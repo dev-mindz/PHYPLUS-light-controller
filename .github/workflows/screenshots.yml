@@ -1,0 +1,52 @@
+name: Screenshots
+
+# Renders the real app (demo mode, fake lamps) with Robolectric and pushes the PNGs to the
+# `screenshots` branch for review. They reach main / the README only after approval.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['version.properties', 'app/src/test/java/com/h4control/screens/**', '.github/workflows/screenshots.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Render
+        run: ./gradlew testDebugUnitTest -Pscreenshots --tests '*ScreenshotTest*'
+
+      - name: Upload test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-test-report
+          path: app/build/reports/tests/
+
+      - name: Push to the screenshots branch
+        run: |
+          v=$(grep '^versionName=' version.properties | cut -d= -f2)
+          mkdir -p /tmp/shots && cp docs/screenshots/*.png /tmp/shots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan screenshots-tmp
+          git rm -rq --cached .
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p docs/screenshots && cp /tmp/shots/*.png docs/screenshots/
+          echo "Screenshots of v$v from ${GITHUB_SHA::7}. Review, then copy docs/screenshots to main." > README.md
+          git add docs README.md
+          git commit -qm "Screenshots v$v (${GITHUB_SHA::7})"
+          git push -f origin HEAD:screenshots

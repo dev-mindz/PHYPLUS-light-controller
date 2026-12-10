@@ -46,11 +46,25 @@ class LightBus(
     private val adapter get() =
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
 
-    val bluetoothEnabled: Boolean get() = adapter?.isEnabled == true
+    val bluetoothEnabled: Boolean get() = demo || adapter?.isEnabled == true
+
+    /**
+     * Demo mode (screenshots): no Bluetooth at all, every assigned lamp shows as connected and
+     * the scan list shows [demoScan].
+     */
+    @Volatile var demo = false
+
+    fun demoScan(list: List<ScannedDevice>) {
+        _scanResults.value = list
+    }
 
     /** Connect to exactly these MACs; drop everything else. */
     @Synchronized
     fun sync(macs: Set<String>, knownMax: Set<String>) {
+        if (demo) {
+            _links.value = macs.associateWith { LinkInfo(it, LinkState.READY, deviceName = "KLightPlus" + it.takeLast(5).replace(":", "")) }
+            return
+        }
         (connections.keys - macs).forEach { mac ->
             connections.remove(mac)?.stop()
             _links.update { it - mac }
@@ -181,6 +195,7 @@ class LightBus(
 
     /** @param filtered only devices advertising the FF01 service (same filter as the vendor app). */
     fun startScan(filtered: Boolean) {
+        if (demo) return
         val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner ?: return
         stopScan()
         _scanResults.value = emptyList()

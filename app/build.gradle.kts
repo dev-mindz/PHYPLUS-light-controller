@@ -49,6 +49,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                if (project.hasProperty("screenshots")) {
+                    it.systemProperty("roborazzi.test.record", "true")
+                    it.systemProperty("screenshots.dir", rootProject.file("docs/screenshots").absolutePath)
+                    it.maxHeapSize = "2g"
+                } else {
+                    it.exclude("**/ScreenshotTest*") // slow, downloads Android framework jars
+                }
+            }
+        }
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -75,5 +89,13 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     testImplementation("junit:junit:4.13.2")
+
+    // Screenshots for the README (ScreenshotTest, only with -Pscreenshots): the real app on Robolectric.
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.test:core-ktx:1.6.1")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
 }
 

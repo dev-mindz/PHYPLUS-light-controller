@@ -56,6 +56,11 @@ class MusicInput {
         return history.lastOrNull { it.first <= t }?.second ?: history.first().second
     }
 
+    /** Demo mode (screenshots): show these meter values. */
+    fun demoFrame(f: MusicFrame) {
+        _frame.value = f
+    }
+
     private fun publish(f: MusicFrame) {
         _frame.value = f
         push(f)

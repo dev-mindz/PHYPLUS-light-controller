@@ -10,8 +10,9 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
 1. Bump `versionCode` (+1, never reuse) and `versionName` in `version.properties`.
 2. Add the release to `CHANGELOG.md` under `## <versionName>`.
 3. Check locally: `./gradlew testReleaseUnitTest assembleRelease` (debug-signed without the key).
-4. Commit, push `main`, then push the tag `v<versionName>`. The Release workflow builds the APK,
-   signs it with the `KEYSTORE_BASE64` secret and publishes it on the Releases page.
+4. Commit and push `main` (do not push tags: the cloud session may not, and the workflow makes
+   the tag). The Release workflow sees the new versionName, builds the APK, signs it with the
+   `KEYSTORE_BASE64` secret and publishes it on the Releases page.
    Tell the owner to download it from there (a locally built APK is NOT signed with the release key
    and cannot update the installed app).
 

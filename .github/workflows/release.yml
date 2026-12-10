@@ -1,9 +1,12 @@
 name: Release
 
-# Push a tag like v0.18 (matching versionName in version.properties) to publish a signed APK.
+# Publishes a signed APK when main has a versionName that has no release yet (and on manual run).
+# The release (and its tag v<versionName>) is created here, so nobody has to push tags.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['version.properties', '.github/workflows/release.yml']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,13 +16,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep '^versionName=' version.properties | cut -d= -f2)
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "Release v$v already exists, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@v4
+        if: steps.v.outputs.skip != 'true'
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.v.outputs.skip != 'true'
 
       - name: Restore signing key
+        if: steps.v.outputs.skip != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -30,15 +48,8 @@ jobs:
           mkdir -p keystore
           echo "$KEYSTORE_BASE64" | base64 -d > keystore/h4control.jks
 
-      - name: Check tag matches version
-        run: |
-          v=$(grep '^versionName=' version.properties | cut -d= -f2)
-          if [ "v$v" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match versionName $v"
-            exit 1
-          fi
-
       - name: Test and build
+        if: steps.v.outputs.skip != 'true'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -51,17 +62,22 @@ jobs:
           ./gradlew testReleaseUnitTest assembleRelease
 
       - name: Release notes from CHANGELOG
+        if: steps.v.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
         run: |
-          v=${GITHUB_REF_NAME#v}
+          v=${TAG#v}
           awk -v v="$v" '$0 ~ "^## "v"$" {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Release $v" > notes.md
 
       - name: Publish release
+        if: steps.v.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/H4Control-${GITHUB_REF_NAME}.apk \
-            --title "H4 Control ${GITHUB_REF_NAME}" --notes-file notes.md
+          gh release create "$TAG" app/build/outputs/apk/release/H4Control-${TAG}.apk \
+            --target "$GITHUB_SHA" --title "H4 Control ${TAG}" --notes-file notes.md
 
       - name: Remove key
         if: always()

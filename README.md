@@ -89,8 +89,9 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
 ## Releases & updates
 
 - The version lives in `version.properties`. Bump `versionCode` (always up) and `versionName` for every release.
-- Pushing a tag `v<versionName>` (e.g. `v0.18`) runs `.github/workflows/release.yml`: it runs the tests,
-  builds and signs the APK and publishes it on the Releases page with the notes from `CHANGELOG.md`.
+- When `main` gets a `versionName` that has no release yet, `.github/workflows/release.yml` runs the tests,
+  builds and signs the APK and publishes it on the Releases page (tag `v<versionName>`) with the notes
+  from `CHANGELOG.md`. It can also be started by hand from the Actions tab.
 - The signing key is **not** in this repository. CI reads it from the repository secret `KEYSTORE_BASE64`
   (the `.jks` file, base64-encoded; optional `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
   For a local signed build put it at `keystore/h4control.jks` (git-ignored).

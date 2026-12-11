@@ -98,7 +98,7 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
         }
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("LOG", "TOOLS", "TEST", "DIAGNOSE").forEachIndexed { i, label ->
-                Toggle(label, tab == i, Modifier.weight(1f)) { tab = i }
+                Toggle(label, tab == i, Modifier.weight(if (i == 3) 1.45f else 0.85f)) { tab = i }
             }
         }
         Spacer(Modifier.height(8.dp))

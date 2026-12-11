@@ -104,7 +104,7 @@ private fun DeviceList(
             items(devices, key = { it.mac }) { dev ->
                 val a = dev.advert
                 val hint = dev.hint
-                val known = hint.family != "Unknown"
+                val known = hint.family != "Unknown" && hint.confidence != Confidence.WEAK
                 Column(
                     Modifier.fillMaxWidth().card(borderColor = if (known) H4.Amber else H4.Border)
                         .clickable { onPick(dev.mac) }.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -126,7 +126,7 @@ private fun DeviceList(
                             color = H4.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1,
                         )
                     }
-                    if (known) Text(hint.family, color = H4.Amber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    if (hint.family != "Unknown") Text(hint.family, color = if (known) H4.Amber else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -56,14 +56,14 @@ fun AccentColorSetting(current: Int?, onPick: (Int?) -> Unit) {
     val isPreset = AccentPresets.any { it.second.toArgb() == currentColor.toArgb() }
     var customOpen by remember { mutableStateOf(false) }
 
-    SectionLabel("ACCENT COLOR")
-    Text(
+    SectionHeader("Accent colour")
+    SupportingText(
         "Colour of buttons, switches and highlights. Lamp colours on screen stay true.",
-        color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
+        Modifier.padding(bottom = Space.M),
     )
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.M),
+        verticalArrangement = Arrangement.spacedBy(Space.M),
     ) {
         AccentPresets.forEach { (name, color) ->
             Swatch(
@@ -141,7 +141,7 @@ private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).clip(CircleShape).background(picked))
                     Spacer(Modifier.size(12.dp))
-                    Text(hex, color = H4.Text, fontSize = 16.sp)
+                    Text(hex, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = {},
@@ -156,12 +156,12 @@ private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: 
                 PickerSlider("Brightness", value, picked) { value = it.coerceAtLeast(0.35f) }
                 Text(
                     "Very dark colours are limited so buttons stay readable on the dark background.",
-                    color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodySmall, color = H4.Muted, modifier = Modifier.padding(top = Space.XS),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onUse(picked) }) { Text("USE") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL") } },
+        confirmButton = { TextButton(onClick = { onUse(picked) }) { Text("Use") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 

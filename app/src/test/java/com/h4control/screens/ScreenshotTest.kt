@@ -236,7 +236,7 @@ class ScreenshotTest {
         blueAccent()
         compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
         settle()
-        compose.onNodeWithText("ACCENT COLOR").performScrollTo()
+        compose.onNodeWithText("Accent colour").performScrollTo()
         shot("accent")
     }
 

@@ -49,6 +49,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -127,7 +128,8 @@ fun EffectsSheet(
             if (tab == TAB_PADS) {
                 // No scrolling here: the pads take all the room that is left.
                 Column(Modifier.weight(1f)) { PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor) }
-            } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            } else Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
+                // key(tab): every tab has its own scroll position and opens at the top.
                 if (tab == TAB_EFFECTS) {
                     EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom)
                 } else if (tab == TAB_MORSE) {
@@ -180,9 +182,14 @@ private fun EffectPreviewCard(
         Gap(16.dp)
         Column(Modifier.weight(1f)) {
             Text("PREVIEW", style = H4.Label)
+            val pads by vm.padMode.collectAsStateWithLifecycle()
+            val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
             Text(
-                runningTitle ?: "Tap an effect",
-                color = if (running != null) H4.Amber else H4.Muted,
+                when {
+                    pads -> if (padsStrobe) "PADS · STROBE" else "PADS"
+                    else -> runningTitle ?: "Tap an effect"
+                },
+                color = if (running != null || pads) H4.Amber else H4.Muted,
                 fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             )
             if (!hasLights) Text("No lights assigned: preview only", color = H4.Muted, fontSize = 11.sp, maxLines = 1)
@@ -428,7 +435,7 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
     // What is being flashed right now: the current letter lights up.
     // Always there (fixed place on the page); shows the letter being sent while MORSE runs.
     Spacer(Modifier.height(10.dp))
-    Column(Modifier.fillMaxWidth().heightIn(min = 104.dp).card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 14.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 170.dp).card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 16.dp, vertical = 12.dp)) {
         if (!sending || sendingText.isEmpty()) {
             Text("READY", style = H4.Label)
             Text(
@@ -447,12 +454,12 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
                         }
                     }
                 },
-                fontSize = 20.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                fontSize = 34.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             val now = sendingText.getOrNull(cursor)?.let { Morse.TABLE[it] }
             Text(
-                now?.map { if (it == '-') "−" else "·" }?.joinToString(" ") ?: " ",
-                color = H4.Amber, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                now?.map { if (it == '-') "−" else "·" }?.joinToString("  ") ?: " ",
+                color = H4.Amber, fontSize = 40.sp, fontWeight = FontWeight.Black,
             )
         }
     }

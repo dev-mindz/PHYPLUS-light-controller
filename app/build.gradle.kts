@@ -70,7 +70,7 @@ android {
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "H4Control-v$versionName.apk"
+                "BeamCtl-v$versionName.apk"
         }
     }
 }

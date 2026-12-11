@@ -1,6 +1,7 @@
-# H4 Control
+# BeamCtl
 
-Android app (Kotlin, Jetpack Compose, Material 3) to control KLightPlus / SPM LED / KVD H4 headlights
+Android app (Kotlin, Jetpack Compose, Material 3) to control LED headlight bulbs with the PHYPLUS BLE chip
+(H1, H3, H4, H7, H8 …, sold as KLightPlus / SPM LED / KVD)
 over Bluetooth Low Energy. Replaces the original "KVD" app (`com.spmled.lamp`). The protocol was
 recovered from that APK and then measured on real lamps: see [`docs/BLE_PROTOCOL.md`](docs/BLE_PROTOCOL.md).
 
@@ -8,7 +9,7 @@ Current version: see `version.properties`. What changed per version: [`CHANGELOG
 
 ## Install
 
-Download the latest `H4Control-v*.apk` from the [Releases](../../releases) page, open it on your phone and
+Download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
 allow "install unknown apps". Later releases install as an update over the previous one.
 Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
 
@@ -66,7 +67,7 @@ Effects and music keep running with the screen off (foreground service with STOP
 ```
 export ANDROID_HOME=/path/to/android-sdk   # platform 35 + build-tools 35
 ./gradlew testReleaseUnitTest assembleRelease
-# → app/build/outputs/apk/release/H4Control-v<versionName>.apk (signed with keystore/h4control.jks)
+# → app/build/outputs/apk/release/BeamCtl-v<versionName>.apk (signed with keystore/h4control.jks)
 ```
 
 minSdk 26 (Android 8), target/compile SDK 35.

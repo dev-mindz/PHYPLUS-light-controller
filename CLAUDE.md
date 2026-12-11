@@ -1,6 +1,8 @@
 # Instructions for Claude
 
-Android app (Kotlin/Compose) for PHYPLUS-based SPM LED / KVD H4 lights. Protocol: `docs/BLE_PROTOCOL.md`.
+BeamCtl: Android app (Kotlin/Compose) for LED headlight bulbs with the PHYPLUS BLE chip (H1, H3,
+H4, H7, H8 … sold as KLightPlus / SPM LED / KVD). The code package stays `com.h4control` and the
+applicationId must never change (installed apps could not update). Protocol: `docs/BLE_PROTOCOL.md`.
 The owner talks Dutch; reply in Dutch in chat. Everything in the repo (app UI text, code,
 comments, README, CHANGELOG, docs, commit messages) is in English.
 
@@ -29,10 +31,11 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
 - `app/src/test/.../screens/ScreenshotTest.kt` renders the real app in demo mode (Robolectric +
   Roborazzi, fake lamps). It only runs with `-Pscreenshots`; locally Maven Central may rate-limit
   the Robolectric jar, so let CI do it.
-- The Screenshots workflow runs on a version bump on any branch (or by hand) and force-pushes the
-  PNGs to the `screenshots` branch. Review them (`git fetch origin screenshots`), show them to the
-  owner, and only after the owner approves copy `docs/screenshots/*.png` (not the .txt files) into
-  the work branch; they reach main with the merge.
+- The Screenshots workflow runs on every push that touches the app, the screens test or the version
+  (any branch), force-pushes the PNGs to the `screenshots` branch and commits them to the work
+  branch itself. No owner approval needed (owner's decision): the README must never show an outdated
+  app. After a push, `git pull --rebase` before the next push (the bot may have added a commit).
+- Look at the new screenshots after each run (`git fetch origin screenshots`) to catch broken renders.
 - New screen or changed flow: update the test so the README stays accurate.
 - Show the owner every screenshot you look at while testing (send the PNG files in chat), not
   only the ones meant for the README, and not only a description of them.

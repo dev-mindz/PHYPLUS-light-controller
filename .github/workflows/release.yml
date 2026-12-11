@@ -76,8 +76,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
         run: |
-          gh release create "$TAG" app/build/outputs/apk/release/H4Control-${TAG}.apk \
-            --target "$GITHUB_SHA" --title "H4 Control ${TAG}" --notes-file notes.md
+          gh release create "$TAG" app/build/outputs/apk/release/BeamCtl-${TAG}.apk \
+            --target "$GITHUB_SHA" --title "BeamCtl ${TAG}" --notes-file notes.md
 
       - name: Remove key
         if: always()

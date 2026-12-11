@@ -346,7 +346,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             Text("DONE", color = H4.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         Text(
-            "H4 Control v${com.h4control.BuildConfig.VERSION_NAME} (build ${com.h4control.BuildConfig.VERSION_CODE})",
+            "BeamCtl v${com.h4control.BuildConfig.VERSION_NAME} (build ${com.h4control.BuildConfig.VERSION_CODE})",
             color = H4.Muted, fontSize = 12.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
         )

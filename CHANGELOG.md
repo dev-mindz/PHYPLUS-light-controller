@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.19
+- The app is now called **BeamCtl**: the PHYPLUS chip is used in many bulb types (H1, H3, H4, H7,
+  H8 …), not only H4. It updates over H4 Control as usual; settings, presets and effects stay.
+- The effect speed is remembered: the app opens with the speed you left it at.
 - Presets now save the whole state, not just colour and brightness: lights on/off, colour and
   brightness of every light, the running effect (built-in, your own or music mode with its mode and
   source) and the effect settings (speed, per light/synced, flashes, multicolor/alternate/invert).

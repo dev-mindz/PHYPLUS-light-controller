@@ -12,6 +12,7 @@ import com.h4control.data.Preset
 import com.h4control.data.SettingsRepository
 import com.h4control.data.SlotState
 import com.h4control.effects.CustomEffect
+import com.h4control.effects.DEFAULT_SPEED
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectMode
 import com.h4control.effects.EffectOutput
@@ -79,6 +80,7 @@ class LightController(context: Context) {
 
     val music = MusicInput()
     private val musicPrefs = app.getSharedPreferences("music", Context.MODE_PRIVATE)
+    private val effectPrefs = app.getSharedPreferences("effects", Context.MODE_PRIVATE)
 
     /** Source chosen in the MUSIC tab. */
     val musicSource = MutableStateFlow(
@@ -147,6 +149,14 @@ class LightController(context: Context) {
             }
         }
         scope.launch { config.map { it.debug }.distinctUntilChanged().collect { BleLog.verbose = it } }
+        // Effect speed survives an app restart: start where it was left.
+        engine.speed.value = effectPrefs.getFloat("speed", DEFAULT_SPEED).coerceIn(0f, 1f)
+        scope.launch {
+            engine.speed.collectLatest { s ->
+                delay(400) // the slider sends many values while dragging: store the last one
+                effectPrefs.edit().putFloat("speed", s).apply()
+            }
+        }
         BleLog.info("app start v${BuildConfig.VERSION_NAME}")
         // Keep connections in step with the saved MAC → slot mapping.
         scope.launch {
@@ -529,7 +539,7 @@ class LightController(context: Context) {
 
     fun exportHeader(): String = buildString {
         val cfg = config.value
-        appendLine("H4 Control v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
+        appendLine("BeamCtl v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
         appendLine("Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
         appendLine("Exported ${java.util.Date()}")
         appendLine("Grid ${cfg.rows}x${cfg.cols}, power=${cfg.powerOn}, offByte=0x%02X, effect=${engine.running.value}, pads=${engine.padMode.value}".format(cfg.offByte))

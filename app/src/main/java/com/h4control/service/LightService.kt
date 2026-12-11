@@ -79,7 +79,7 @@ class LightService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("H4 Control: $effectName running")
+            .setContentTitle("BeamCtl: $effectName running")
             .setContentText("Tap Stop to return to solid driving lights")
             .setContentIntent(open)
             .setOngoing(true)

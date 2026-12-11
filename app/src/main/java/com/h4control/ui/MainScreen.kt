@@ -115,7 +115,7 @@ fun MainScreen(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("H4 CONTROL", color = H4.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("BEAMCTL", color = H4.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Gap(10.dp)
                 PowerButton(cfg.powerOn) { vm.togglePower() }
                 Spacer(Modifier.weight(1f))

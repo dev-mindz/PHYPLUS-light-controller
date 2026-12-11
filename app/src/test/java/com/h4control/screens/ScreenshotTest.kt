@@ -171,7 +171,7 @@ class ScreenshotTest {
 
     @Test fun pads() {
         launch()
-        openSheet("PADS")
+        openSheet("Pads")
         runBlocking { withTimeout(5_000) { c.engine.padMode.first { it } } }
         main {
             c.engine.padsStrobe.value = true
@@ -182,7 +182,7 @@ class ScreenshotTest {
 
     @Test fun music() {
         launch()
-        openSheet("MUSIC")
+        openSheet("Music")
         val frame = MusicFrame(0, bass = 0.82f, hats = 0.45f, level = 0.7f, bassHits = 1, hatHits = 1)
         main {
             c.setMusicMode(MusicMode.BASS_HATS)
@@ -196,7 +196,7 @@ class ScreenshotTest {
 
     @Test fun morse() {
         launch()
-        openSheet("MORSE")
+        openSheet("Morse")
         main {
             c.setMorseText("Hello")
             c.setMorseWpm(8) // slow, so the screenshot catches a letter

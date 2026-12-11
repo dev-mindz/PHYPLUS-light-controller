@@ -165,6 +165,11 @@ class ScreenshotTest {
     @Test fun pads() {
         launch()
         openSheet("PADS")
+        runBlocking { withTimeout(5_000) { c.engine.padMode.first { it } } }
+        main {
+            c.engine.padsStrobe.value = true
+            c.engine.pad(0, true) // left pad held: strobing
+        }
         shot("pads")
     }
 

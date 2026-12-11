@@ -61,8 +61,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
   Saved on the phone and kept across updates.
 
 **Pads**
-- MPC-style pads laid out like your grid, multi-touch. Lamps on by default and a pad switches its lamp off;
-  INVERT reverses that.
+- MPC-style pads laid out like your grid, filling the screen, multi-touch. Lamps on by default and a pad
+  switches its lamp off; INVERT reverses that. STROBE: holding a pad strobes that lamp (speed slider).
 
 **Music mode**
 - Source: PHONE AUDIO (everything the phone plays, Spotify included, over Bluetooth/aux/speaker; uses the

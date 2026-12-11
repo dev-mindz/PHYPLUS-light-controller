@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Effects sheet: every tab (EFFECTS, PADS, MUSIC, MORSE) is full height, so the sheet no longer
+  changes size when you switch tabs. The live preview dots sit at the top of PADS too.
+- Pads are much bigger: they fill all the free space.
+- New STROBE switch on the pads: holding a pad strobes that light, with its own speed slider
+  (shared with the effect speed).
+- Morse: bigger SOS button and a fixed status card ("READY" / the letter being sent).
 - Test builds (feature branches and `dev`) are called "BeamCtl Pre" (app name, title and APK file),
   so they can't be mistaken for a release. They still install as an update over the normal app.
 - New `dev` branch: finished work from all chats is merged and tested there together before a release.

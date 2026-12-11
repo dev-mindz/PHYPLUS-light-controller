@@ -137,12 +137,13 @@ fun EffectsSheet(
                     divider = {},
                 ) {
                     listOf("EFFECTS", "PADS", "MUSIC", "MORSE").forEachIndexed { i, label ->
+                        // Content slot instead of text = …: no 16 dp side padding, so EFFECTS fits.
                         Tab(
                             selected = tab == i,
                             onClick = { tab = i },
-                            text = { Text(label, fontSize = 13.sp, maxLines = 1) },
+                            modifier = Modifier.height(48.dp),
                             unselectedContentColor = H4.Muted,
-                        )
+                        ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) }
                     }
                 }
             }

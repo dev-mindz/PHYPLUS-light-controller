@@ -34,16 +34,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.h4control.data.Preset
 import com.h4control.data.SlotState
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Four user presets: tap = apply, hold = "save the current light here?" (OK / CANCEL). */
+/**
+ * Four user presets: tap = apply, hold = "save the current state here?" (OK / CANCEL).
+ * A preset holds the whole state: lights, colour, brightness and the running effect / music mode.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PresetRow(
     presets: List<Preset?>,
     current: Map<Int, SlotState>,
     enabled: Boolean,
+    /** Name of the effect a preset runs, or null for solid light. */
+    effectLabel: (Preset) -> String?,
+    /** The app shows exactly this preset now. */
+    isActive: (Preset) -> Boolean,
     onApply: (Int) -> Unit,
     onSave: (Int) -> Unit,
 ) {
@@ -55,9 +61,8 @@ fun PresetRow(
             val states = p?.states?.filterKeys { it in current.keys }.orEmpty()
             val first = states.values.firstOrNull()
             val mixed = states.values.distinct().size > 1
-            val active = p != null && states.isNotEmpty() && states.all { (i, s) ->
-                current[i]?.let { c -> abs(c.color - s.color) < 0.5f && abs(c.brightness - s.brightness) < 0.5f } == true
-            }
+            val active = p != null && isActive(p)
+            val fx = p?.let(effectLabel)
             Column(
                 Modifier
                     .weight(1f)
@@ -99,10 +104,12 @@ fun PresetRow(
                 Text(
                     when {
                         first == null -> "empty"
+                        p?.power == false -> "lights off"
+                        fx != null -> fx
                         mixed -> "mixed"
                         else -> "${kelvinOf(first.color)}K ${first.brightness.roundToInt()}%"
                     },
-                    color = H4.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = if (fx != null && p?.power != false) H4.Amber.copy(alpha = 0.85f) else H4.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -115,8 +122,9 @@ fun PresetRow(
             title = { Text("Save preset P${n + 1}?", color = H4.Text) },
             text = {
                 Text(
-                    "Saves the current colour and brightness of every light" +
-                        (if (presets.getOrNull(n) != null) ", replacing what P${n + 1} holds now." else "."),
+                    "Saves everything as it is now: lights on/off, colour and brightness of every light, " +
+                        "the running effect or music mode and its settings" +
+                        (if (presets.getOrNull(n) != null) ". Replaces what P${n + 1} holds now." else "."),
                     color = H4.Muted,
                 )
             },

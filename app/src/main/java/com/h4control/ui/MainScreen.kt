@@ -66,6 +66,7 @@ fun MainScreen(
     onOpenDebug: () -> Unit,
     onEditTile: (Slot) -> Unit,
     onPanic: () -> Unit,
+    onStartMusic: (com.h4control.audio.MusicInput.Source) -> Unit = {},
 ) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
@@ -259,11 +260,16 @@ fun MainScreen(
                     presets = cfg.presets,
                     current = cfg.slots.associate { it.index to stateOf(it.index) },
                     enabled = controlsEnabled,
+                    effectLabel = { p -> vm.c.presetLabel(p, cfg) },
+                    // Reads running / live / config, so it updates when any of them changes.
+                    isActive = { p -> running.let { vm.c.presetActive(p) } },
                     onApply = { n ->
                         if (cfg.presets.getOrNull(n) == null) {
-                            Toast.makeText(context, "Empty. Hold to save the current light as P${n + 1}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Empty. Hold to save the current state as P${n + 1}", Toast.LENGTH_SHORT).show()
                         } else {
-                            vm.c.applyPreset(n)
+                            val r = vm.c.applyPreset(n)
+                            r.startMusic?.let(onStartMusic)
+                            r.message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
                         }
                     },
                     onSave = { n -> vm.c.savePreset(n) },

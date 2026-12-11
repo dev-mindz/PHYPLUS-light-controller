@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19
+- Presets now save the whole state, not just colour and brightness: lights on/off, colour and
+  brightness of every light, the running effect (built-in, your own or music mode with its mode and
+  source) and the effect settings (speed, per light/synced, flashes, multicolor/alternate/invert).
+  Tapping a preset brings all of it back. Presets saved with 0.18 still work (colour and brightness).
+- Preset tiles show what they run (e.g. "WIG-WAG", "♫ BASS FLASH" or "lights off") and only light
+  up when the app shows exactly that preset.
+- Work branches get a signed test APK on the Releases page ("Preview", pre-release) before they
+  are merged into main.
+
 ## 0.18
 - New effect DEMO: a showcase that sweeps through every colour and brightness, then plays each
   effect for a few seconds in a different look. Loops until stopped.

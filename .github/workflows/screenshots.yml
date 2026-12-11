@@ -1,11 +1,11 @@
 name: Screenshots
 
 # Renders the real app (demo mode, fake lamps) with Robolectric and pushes the PNGs to the
-# `screenshots` branch for review. They reach main / the README only after approval.
+# `screenshots` branch for review (from main or a work branch). They reach main / the README only after approval.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches-ignore: [screenshots]
     paths: ['version.properties', 'app/src/test/java/com/h4control/screens/**', '.github/workflows/screenshots.yml']
 
 permissions:

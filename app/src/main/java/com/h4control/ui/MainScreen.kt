@@ -124,7 +124,7 @@ fun MainScreen(
                 val pillColor = when {
                     assigned == 0 -> H4.Muted
                     ok -> H4.Green
-                    else -> H4.Amber
+                    else -> H4.Warn
                 }
                 Pill(
                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onOpenSetup(null) },
@@ -187,10 +187,10 @@ fun MainScreen(
                                 .size(52.dp)
                                 .clip(CircleShape)
                                 .background(H4.Surface2)
-                                .border(1.dp, if (locked) H4.Amber else H4.Border, CircleShape)
+                                .border(1.dp, if (locked) H4.Accent else H4.Border, CircleShape)
                                 .drawBehind {
                                     if (lockProgress > 0f) drawArc(
-                                        H4.Amber, -90f, 360f * lockProgress, false,
+                                        H4.Accent, -90f, 360f * lockProgress, false,
                                         style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
                                     )
                                 }
@@ -199,7 +199,7 @@ fun MainScreen(
                         ) {
                             Icon(
                                 Icons.Filled.Lock, "Lock controls",
-                                tint = if (locked) H4.Amber else H4.Muted, modifier = Modifier.size(22.dp),
+                                tint = if (locked) H4.Accent else H4.Muted, modifier = Modifier.size(22.dp),
                             )
                         }
                     }
@@ -210,9 +210,9 @@ fun MainScreen(
                     val all = selected.size == cfg.slots.size
                     Pill(
                         Modifier.clip(RoundedCornerShape(50)).clickable(enabled = controlsEnabled) { vm.selectAll() },
-                        border = if (all) H4.Amber else H4.Border,
+                        border = if (all) H4.Accent else H4.Border,
                     ) {
-                        Text("SELECT ALL", color = if (all) H4.Amber else H4.Text, fontSize = 13.sp)
+                        Text("SELECT ALL", color = if (all) H4.Accent else H4.Text, fontSize = 13.sp)
                     }
                     Gap(10.dp)
                     Text("${selected.size}/${cfg.slots.size}", color = H4.Muted, fontSize = 13.sp)
@@ -225,12 +225,12 @@ fun MainScreen(
                             val left = kotlin.math.ceil(3f - lockProgress * 3f).toInt().coerceAtLeast(0)
                             Text(
                                 if (lockProgress >= 1f) "✓ RELEASE" else "${if (locked) "UNLOCKING" else "LOCKING"}… ${left}s",
-                                color = H4.Amber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                color = H4.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             )
                         } else if (locked) {
-                            Icon(Icons.Filled.Lock, null, tint = H4.Amber, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Filled.Lock, null, tint = H4.Accent, modifier = Modifier.size(14.dp))
                             Gap(6.dp)
-                            Text("LOCKED · HOLD 3S", color = H4.Amber, fontSize = 13.sp)
+                            Text("LOCKED · HOLD 3S", color = H4.Accent, fontSize = 13.sp)
                         } else {
                             Dot(if (cfg.powerOn) H4.Green else H4.Red)
                             Gap(8.dp)
@@ -305,7 +305,7 @@ fun MainScreen(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("⚡", color = H4.Amber, fontSize = 22.sp)
+                    Text("⚡", color = H4.Accent, fontSize = 22.sp)
                     Gap(10.dp)
                     Text(
                         if (eff != null) "${runningTitle ?: eff.title} RUNNING · OPEN" else "EFFECTS & STROBE  ▲",
@@ -414,7 +414,7 @@ private fun LightTile(
         val dot = when {
             !assigned -> H4.Border
             link == LinkState.READY -> H4.Green
-            link == LinkState.CONNECTING -> H4.Amber
+            link == LinkState.CONNECTING -> H4.Warn
             else -> H4.Red
         }
         // Fixed height: the dot must not jump when the % label appears / disappears.

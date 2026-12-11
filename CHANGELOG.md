@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Material 3 restyle, step 1: the whole app now runs on a full Material 3 colour scheme (all colour
+  roles, surface containers, type and shape scale). The amber look stays the default.
+- New ACCENT COLOR setting on the Setup page: amber, orange, red, pink, purple, blue, cyan, green, white,
+  or a custom colour (hue / saturation / brightness picker with preview). It is remembered and drives
+  buttons, switches, sliders and highlights. Lamp colours (3000K yellow, cool white) and the
+  "connecting" status colour never change with it. Text on the accent picks black or white for contrast.
+- Setup: DONE is a Material 3 button; switches use the Material 3 default colours.
+- The Material 3 Claude skill (hamen/material-3-skill, MIT) is included in `.claude/skills/material-3/`
+  as the design guide for this restyle.
 - Effects sheet: every tab (EFFECTS, PADS, MUSIC, MORSE) is full height, so the sheet no longer
   changes size when you switch tabs. The live preview dots sit at the top of PADS too.
 - Pads are much bigger: they fill all the free space.

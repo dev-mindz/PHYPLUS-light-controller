@@ -97,25 +97,25 @@ fun ColorTempControl(
                             .fillMaxHeight()
                             .card(
                                 selected = active,
-                                fill = if (isYellow) Color(0xFF221D0B) else H4.Surface,
-                                borderColor = if (active) (if (isYellow) H4.Amber else H4.Text) else H4.Border,
+                                fill = if (isYellow) H4.LampDim else H4.Surface,
+                                borderColor = if (active) (if (isYellow) H4.Lamp else H4.Text) else H4.Border,
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
                         HeadlightIcon(
                             tint = if (active && !exact) lampColor(value) else tint,
-                            beamColor = if (p.value == 50f) H4.Amber else tint,
+                            beamColor = if (p.value == 50f) H4.Lamp else tint,
                             modifier = Modifier.width(36.dp).height(22.dp),
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             "${kelvinOf(if (active) value else p.value)}K",
-                            color = if (isYellow) H4.Amber else H4.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                            color = if (isYellow) H4.Lamp else H4.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold,
                         )
                         Text(
                             if (active && !exact) "CUSTOM" else p.label,
-                            color = if (isYellow) H4.Amber.copy(alpha = 0.8f) else H4.Muted, fontSize = 12.sp,
+                            color = if (isYellow) H4.Lamp.copy(alpha = 0.8f) else H4.Muted, fontSize = 12.sp,
                         )
                     }
                 }

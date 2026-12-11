@@ -85,14 +85,14 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
             SmallButton("CLEAR") { BleLog.clear() }
             Gap(8.dp)
             Row(
-                Modifier.clip(RoundedCornerShape(50)).background(H4.Amber)
+                Modifier.clip(RoundedCornerShape(50)).background(H4.Accent)
                     .clickable { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Share, null, tint = Color.Black, modifier = Modifier.height(16.dp))
+                Icon(Icons.Filled.Share, null, tint = H4.OnAccent, modifier = Modifier.height(16.dp))
                 Gap(6.dp)
-                Text("SHARE LOG", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("SHARE LOG", color = H4.OnAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             Gap(8.dp)
         }
@@ -148,7 +148,7 @@ private fun LogTab() {
         Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${shown.size} lines" + if (paused) " · PAUSED" else " · live",
-                color = if (paused) H4.Amber else H4.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f),
+                color = if (paused) H4.Accent else H4.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f),
             )
             SmallButton(if (paused) "RESUME" else "PAUSE") { paused = !paused }
         }
@@ -211,7 +211,7 @@ private fun ToolsTab(vm: MainViewModel) {
             tick // read so this block refreshes
             Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).card().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Dot(when (l?.state) { LinkState.READY -> H4.Green; LinkState.CONNECTING -> H4.Amber; else -> H4.Red })
+                    Dot(when (l?.state) { LinkState.READY -> H4.Green; LinkState.CONNECTING -> H4.Warn; else -> H4.Red })
                     Gap(8.dp)
                     Text(slot.name, color = H4.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Gap(8.dp)
@@ -283,7 +283,7 @@ private fun ToolsTab(vm: MainViewModel) {
             singleLine = true,
             textStyle = androidx.compose.ui.text.TextStyle(color = H4.Text, fontFamily = FontFamily.Monospace, fontSize = 15.sp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = H4.Amber, unfocusedBorderColor = H4.Border),
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = H4.Accent, unfocusedBorderColor = H4.Border),
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("31 02 01 FE", color = H4.Muted, fontFamily = FontFamily.Monospace) },
         )
@@ -291,15 +291,14 @@ private fun ToolsTab(vm: MainViewModel) {
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Switch(
                 checked = addCrc, onCheckedChange = { addCrc = it },
-                colors = SwitchDefaults.colors(checkedTrackColor = H4.Amber, checkedThumbColor = Color.Black),
             )
             Gap(8.dp)
             Text("Add CRC-8", color = H4.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
             Box(
-                Modifier.clip(RoundedCornerShape(50)).background(if (parsed != null) H4.Amber else H4.Surface2)
+                Modifier.clip(RoundedCornerShape(50)).background(if (parsed != null) H4.Accent else H4.Surface2)
                     .clickable(enabled = parsed != null) { parsed?.let { b -> targets().forEach { vm.c.sendRaw(it, b) } } }
                     .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) { Text("SEND", color = if (parsed != null) Color.Black else H4.Muted, fontWeight = FontWeight.Bold) }
+            ) { Text("SEND", color = if (parsed != null) H4.OnAccent else H4.Muted, fontWeight = FontWeight.Bold) }
         }
         Mono(
             if (parsed == null) "Not valid hex (pairs like 31 02 01 FE)"
@@ -369,16 +368,16 @@ private fun TestTab(vm: MainViewModel) {
         Spacer(Modifier.height(14.dp))
         if (!st.running) {
             Box(
-                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50)).background(H4.Amber)
+                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50)).background(H4.Accent)
                     .clickable { runner.start() },
                 contentAlignment = Alignment.Center,
-            ) { Text("START TEST SEQUENCE", color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            ) { Text("START TEST SEQUENCE", color = H4.OnAccent, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
         } else {
-            Column(Modifier.fillMaxWidth().card(borderColor = H4.Amber).padding(16.dp)) {
-                Text(st.step, color = H4.Amber, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.fillMaxWidth().card(borderColor = H4.Accent).padding(16.dp)) {
+                Text(st.step, color = H4.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(H4.Surface2)) {
-                    Box(Modifier.fillMaxWidth(st.progress).height(6.dp).background(H4.Amber))
+                    Box(Modifier.fillMaxWidth(st.progress).height(6.dp).background(H4.Accent))
                 }
                 st.question?.let { q ->
                     Spacer(Modifier.height(16.dp))
@@ -405,10 +404,10 @@ private fun TestTab(vm: MainViewModel) {
                     color = H4.Text, fontSize = 14.sp, modifier = Modifier.weight(1f),
                 )
                 Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(H4.Amber)
+                    Modifier.clip(RoundedCornerShape(50)).background(H4.Accent)
                         .clickable { shareText(context, "h4-test-report", saved.readText() + "\n\n" + BleLog.export("---- full log ----")) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) { Text("SHARE REPORT", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("SHARE REPORT", color = H4.OnAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.height(8.dp))
             Mono(saved.readLines().let { l -> l.dropWhile { !it.startsWith("== SUMMARY") }.take(14).joinToString("\n") })

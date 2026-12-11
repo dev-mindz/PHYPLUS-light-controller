@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -17,6 +18,8 @@ import com.h4control.ble.ScannedDevice
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.MusicMode
+import com.h4control.ui.BeamColors
+import com.h4control.ui.DefaultAccent
 import com.h4control.ui.MainViewModel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -70,6 +73,7 @@ class ScreenshotTest {
     @After
     fun tearDown() {
         scenario?.close()
+        BeamColors.accent = DefaultAccent // global theme state: don't leak a custom accent
         // Stop this test's background work so it cannot fail the next test.
         runCatching { runBlocking { c.engine.stop(fade = false) } }
         // This test's own Application controller is unused by the screen: stop it.
@@ -213,5 +217,29 @@ class ScreenshotTest {
             )
         }
         shot("connect")
+    }
+
+    /** Picks a blue accent (Material 3 primary) so the README shows that the colour is configurable. */
+    private fun blueAccent() {
+        runBlocking {
+            c.setAccent(0xFF4DA3FF.toInt()).join()
+            withTimeout(10_000) { c.config.first { it.accent == 0xFF4DA3FF.toInt() } }
+        }
+        settle()
+    }
+
+    @Test fun accent() {
+        launch()
+        blueAccent()
+        compose.onNodeWithText("SCAN", substring = true).performClick()
+        settle()
+        compose.onNodeWithText("ACCENT COLOR").performScrollTo()
+        shot("accent")
+    }
+
+    @Test fun mainAccent() {
+        launch()
+        blueAccent()
+        shot("main-accent")
     }
 }

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -218,7 +219,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                 }
             }
         }
-        hint?.let { Text(it, color = H4.Amber, fontSize = 13.sp) }
+        hint?.let { Text(it, color = H4.Accent, fontSize = 13.sp) }
 
         // ---------------------------------------------------------------- devices
         Spacer(Modifier.height(18.dp))
@@ -229,7 +230,6 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             Gap(10.dp)
             Switch(
                 checked = showAll, onCheckedChange = { showAll = it },
-                colors = SwitchDefaults.colors(checkedTrackColor = H4.Amber, checkedThumbColor = Color.Black),
             )
         }
         if (results.size > 1) {
@@ -267,7 +267,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                     Text("ᛒ", color = H4.Muted, fontSize = 22.sp)
                     Gap(12.dp)
                     if (slot != null) {
-                        Dot(if (state == LinkState.READY) H4.Green else H4.Amber)
+                        Dot(if (state == LinkState.READY) H4.Green else H4.Warn)
                         Gap(10.dp)
                     }
                     Column(Modifier.weight(1f)) {
@@ -289,9 +289,9 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (d.advertisesService) {
                         Box(
-                            Modifier.clip(RoundedCornerShape(4.dp)).background(H4.Amber)
+                            Modifier.clip(RoundedCornerShape(4.dp)).background(H4.Accent)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
-                        ) { Text("LAMP", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                        ) { Text("LAMP", color = H4.OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                     }
                     if (isKingto && slot != null) {
                         Gap(8.dp)
@@ -310,7 +310,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                     Gap(8.dp)
                     when {
                         slot != null && state == LinkState.READY -> Badge("Connected", H4.Green)
-                        slot != null -> Badge("Connecting…", H4.Amber)
+                        slot != null -> Badge("Connecting…", H4.Warn)
                         else -> Box(
                             Modifier.clip(RoundedCornerShape(50)).border(1.dp, H4.Muted, RoundedCornerShape(50))
                                 .clickable { assign(d.mac, d.name) }.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -331,6 +331,10 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                 onDismiss = { pinFor = null },
             )
         }
+
+        // ---------------------------------------------------------------- look
+        Spacer(Modifier.height(16.dp))
+        AccentColorSetting(current = cfg.accent, onPick = { vm.c.setAccent(it) })
 
         // ---------------------------------------------------------------- advanced
         Spacer(Modifier.height(16.dp))
@@ -357,21 +361,15 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             Gap(10.dp)
             Switch(
                 checked = cfg.debug, onCheckedChange = { vm.c.setDebug(it) },
-                colors = SwitchDefaults.colors(checkedTrackColor = H4.Amber, checkedThumbColor = Color.Black),
             )
         }
 
         Spacer(Modifier.height(24.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-                .clip(RoundedCornerShape(50))
-                .border(2.dp, H4.Text, RoundedCornerShape(50))
-                .clickable(onClick = onDone),
-            contentAlignment = Alignment.Center,
+        Button(
+            onClick = onDone,
+            modifier = Modifier.fillMaxWidth().height(60.dp),
         ) {
-            Text("DONE", color = H4.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("DONE", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             "${com.h4control.BuildConfig.APP_NAME} v${com.h4control.BuildConfig.VERSION_NAME} (build ${com.h4control.BuildConfig.VERSION_CODE})",
@@ -419,7 +417,7 @@ private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
 private fun BlinkButton(state: String?, onClick: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(50))
-            .border(1.dp, if (state != null) H4.Amber else H4.Border, RoundedCornerShape(50))
+            .border(1.dp, if (state != null) H4.Accent else H4.Border, RoundedCornerShape(50))
             .clickable(enabled = state == null, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
@@ -430,7 +428,7 @@ private fun BlinkButton(state: String?, onClick: () -> Unit) {
                 "failed" -> "No answer"
                 else -> "Blink"
             },
-            color = if (state != null) H4.Amber else H4.Text, fontSize = 14.sp, maxLines = 1,
+            color = if (state != null) H4.Accent else H4.Text, fontSize = 14.sp, maxLines = 1,
         )
     }
 }
@@ -462,10 +460,10 @@ private fun MappingTile(
             modifier
                 .height(h)
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (targeted) H4.Amber.copy(alpha = 0.08f) else Color.Transparent)
+                .background(if (targeted) H4.Accent.copy(alpha = 0.08f) else Color.Transparent)
                 .drawBehind {
                     drawRoundRect(
-                        color = if (targeted) H4.Amber else H4.Muted.copy(alpha = 0.6f),
+                        color = if (targeted) H4.Accent else H4.Muted.copy(alpha = 0.6f),
                         cornerRadius = CornerRadius(16.dp.toPx()),
                         style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))),
                     )
@@ -477,7 +475,7 @@ private fun MappingTile(
             Column(Modifier.weight(1f)) {
                 Text(slot.name, color = H4.Text, fontSize = if (compact) 13.sp else 16.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (targeted) "Pick a device ↓" else "Tap to assign", color = if (targeted) H4.Amber else H4.Muted,
+                Text(if (targeted) "Pick a device ↓" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
                     fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Rename", tint = H4.Muted) }
@@ -486,14 +484,14 @@ private fun MappingTile(
         Row(
             modifier
                 .height(h)
-                .card(selected = targeted, borderColor = if (targeted) H4.Amber else H4.Border)
+                .card(selected = targeted, borderColor = if (targeted) H4.Accent else H4.Border)
                 .clickable(onClick = onClick)
                 .padding(start = 12.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Dot(when (link) {
                 LinkState.READY -> H4.Green
-                LinkState.CONNECTING -> H4.Amber
+                LinkState.CONNECTING -> H4.Warn
                 else -> H4.Red
             })
             Gap(8.dp)
@@ -507,7 +505,7 @@ private fun MappingTile(
                         "failed" -> "blink failed"
                         else -> deviceName ?: ("…" + slot.mac!!.takeLast(8))
                     },
-                    color = if (blinkState != null) H4.Amber else H4.Muted, fontSize = 10.sp, lineHeight = 12.sp,
+                    color = if (blinkState != null) H4.Accent else H4.Muted, fontSize = 10.sp, lineHeight = 12.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -516,7 +514,7 @@ private fun MappingTile(
                 contentAlignment = Alignment.Center,
             ) {
                 HeadlightIcon(
-                    tint = if (blinkState != null) H4.Amber else H4.Muted,
+                    tint = if (blinkState != null) H4.Accent else H4.Muted,
                     modifier = Modifier.width(22.dp).height(14.dp),
                 )
             }
@@ -554,7 +552,7 @@ fun TileEditDialog(
                     label = { Text("Name") },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = H4.Amber, focusedLabelColor = H4.Amber, cursorColor = H4.Amber,
+                        focusedBorderColor = H4.Accent, focusedLabelColor = H4.Accent, cursorColor = H4.Accent,
                     ),
                 )
                 Spacer(Modifier.height(10.dp))
@@ -567,7 +565,7 @@ fun TileEditDialog(
                     BlinkButton(blinkState, onBlink)
                 }
                 Row(Modifier.padding(top = 8.dp)) {
-                    TextButton(onClick = onReassign) { Text(if (slot.mac == null) "ASSIGN DEVICE" else "REASSIGN", color = H4.Amber) }
+                    TextButton(onClick = onReassign) { Text(if (slot.mac == null) "ASSIGN DEVICE" else "REASSIGN", color = H4.Accent) }
                     if (slot.mac != null) TextButton(onClick = onUnassign) { Text("UNASSIGN", color = H4.Red) }
                 }
             }
@@ -614,7 +612,7 @@ private fun KingtoPinDialog(
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = H4.Amber, focusedLabelColor = H4.Amber, cursorColor = H4.Amber,
+                        focusedBorderColor = H4.Accent, focusedLabelColor = H4.Accent, cursorColor = H4.Accent,
                     ),
                 )
             }

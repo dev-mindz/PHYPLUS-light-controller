@@ -95,10 +95,10 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 color = H4.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
             )
             Box(
-                Modifier.clip(RoundedCornerShape(50)).background(H4.Amber)
+                Modifier.clip(RoundedCornerShape(50)).background(H4.Accent)
                     .clickable { vm.c.saveCustom(current()); close() }
                     .padding(horizontal = 18.dp, vertical = 10.dp),
-            ) { Text("SAVE", color = Color.Black, fontWeight = FontWeight.Bold) }
+            ) { Text("SAVE", color = H4.OnAccent, fontWeight = FontWeight.Bold) }
             Gap(8.dp)
         }
 
@@ -110,7 +110,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = H4.Amber, focusedLabelColor = H4.Amber, cursorColor = H4.Amber,
+                    focusedBorderColor = H4.Accent, focusedLabelColor = H4.Accent, cursorColor = H4.Accent,
                     focusedTextColor = H4.Text, unfocusedTextColor = H4.Text,
                 ),
             )
@@ -199,7 +199,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
 }
 
 private fun typeColor(t: StepType): Color = when (t) {
-    StepType.FLASH -> H4.Amber
+    StepType.FLASH -> H4.Lamp
     StepType.ON -> H4.Green
     StepType.OFF -> H4.Red
     StepType.WAIT -> Color(0xFF7DB7FF)
@@ -301,7 +301,7 @@ private fun Stepper(label: String, value: String, canDec: Boolean, canInc: Boole
                 .clickable(enabled = canDec, onClick = onDec),
             contentAlignment = Alignment.Center,
         ) { Text("−", color = if (canDec) H4.Text else H4.Border, fontSize = 20.sp) }
-        Text(value, color = H4.Amber, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+        Text(value, color = H4.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 14.dp))
         Box(
             Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, H4.Border, RoundedCornerShape(10.dp))

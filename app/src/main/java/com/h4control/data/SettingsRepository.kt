@@ -143,6 +143,8 @@ data class AppConfig(
     val offByte: Int = 0x00,
     val powerOn: Boolean = true,
     val debug: Boolean = false,
+    /** App accent (Material 3 primary) colour as ARGB; null = the default amber. */
+    val accent: Int? = null,
     /** Advertised BLE name per MAC, remembered at assign time (connected lamps stop advertising). */
     val deviceNames: Map<String, String> = emptyMap(),
     /** PIN per MAC for Kingto lamps that are locked with a code (default "1234" when absent). */
@@ -184,6 +186,7 @@ class SettingsRepository(private val context: Context) {
         val offByte = intPreferencesKey("off_byte")
         val power = booleanPreferencesKey("power")
         val debug = booleanPreferencesKey("debug")
+        val accent = intPreferencesKey("accent_color")
         val custom = stringPreferencesKey("custom_effects_v1")
         fun mac(i: Int) = stringPreferencesKey("slot_${i}_mac")
         fun name(i: Int) = stringPreferencesKey("slot_${i}_name")
@@ -216,6 +219,7 @@ class SettingsRepository(private val context: Context) {
             offByte = this[K.offByte] ?: 0x00,
             powerOn = this[K.power] ?: true,
             debug = this[K.debug] ?: false,
+            accent = this[K.accent],
             customEffects = com.h4control.effects.CustomCodec.decode(this[K.custom]),
             presets = List(PRESET_COUNT) { n -> Preset.decode(this[K.preset(n)]) },
             deviceNames = asMap().entries.filter { it.key.name.startsWith(K.DEV_PREFIX) }
@@ -276,6 +280,15 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setDebug(on: Boolean) = context.store.edit { it[K.debug] = on }
+
+    /** null = back to the default accent. */
+    suspend fun setAccent(argb: Int?) = context.store.edit {
+        if (argb == null) {
+            it.remove(K.accent)
+        } else {
+            it[K.accent] = argb
+        }
+    }
 
     suspend fun savePreset(n: Int, preset: Preset?) = context.store.edit {
         if (preset == null) it.remove(K.preset(n)) else it[K.preset(n)] = preset.encode()

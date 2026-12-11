@@ -44,6 +44,10 @@ Android 8 or newer; Bluetooth, notification and (for music mode) audio permissio
 |---|---|---|
 | <img src="docs/screenshots/music.png" width="250" alt="Music mode"> | <img src="docs/screenshots/morse.png" width="250" alt="Morse code"> | <img src="docs/screenshots/connect.png" width="250" alt="BLE and grid setup"> |
 
+| Accent colour setting | Main screen, blue accent |
+|---|---|
+| <img src="docs/screenshots/accent.png" width="250" alt="Accent colour setting"> | <img src="docs/screenshots/main-accent.png" width="250" alt="Main screen with a blue accent"> |
+
 Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
 
 ## Features
@@ -84,6 +88,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 **Setup & debug**
 - Scan for service `FF01` and Kingto lamps (or "Show all"), stable list, sort by signal, Blink to identify a lamp,
   drag to swap lamps, names per slot.
+- Material 3 theme (dark). Pick the accent colour in Setup: amber (default), eight other presets or any
+  custom colour (hue / saturation / brightness). Lamp colours on screen always stay true.
 - Debug mode: live BLE log (TX/RX/CONN/ERR), raw hex console, speed test, test sequence with report,
   crash log, everything shareable as a text file.
 

@@ -112,7 +112,7 @@ fun EffectsSheet(
         // Full height on every tab, so switching tabs never makes the sheet jump.
         Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp).navigationBarsPadding()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⚡", color = H4.Amber, fontSize = 22.sp)
+                Text("⚡", color = H4.Accent, fontSize = 22.sp)
                 Gap(12.dp)
                 Segmented(
                     listOf("EFFECTS", "PADS", "MUSIC", "MORSE"), tab, Modifier.weight(1f).height(40.dp),
@@ -189,7 +189,7 @@ private fun EffectPreviewCard(
                     pads -> if (padsStrobe) "PADS · STROBE" else "PADS"
                     else -> runningTitle ?: "Tap an effect"
                 },
-                color = if (running != null || pads) H4.Amber else H4.Muted,
+                color = if (running != null || pads) H4.Accent else H4.Muted,
                 fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             )
             if (!hasLights) Text("No lights assigned: preview only", color = H4.Muted, fontSize = 11.sp, maxLines = 1)
@@ -236,7 +236,7 @@ private fun EffectsTab(
         "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
     )
     hint.forEach {
-        Text(it, color = H4.Amber, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(it, color = H4.Accent, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
     }
     Spacer(Modifier.height(10.dp))
 
@@ -401,7 +401,7 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
         keyboardActions = KeyboardActions(onSend = { send(text) }),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = H4.Text, unfocusedTextColor = H4.Text,
-            focusedBorderColor = H4.Amber, unfocusedBorderColor = H4.Border, cursorColor = H4.Amber,
+            focusedBorderColor = H4.Accent, unfocusedBorderColor = H4.Border, cursorColor = H4.Accent,
         ),
     )
     // Shown with real dot / dash glyphs: "-" and "." are too small to read at a glance.
@@ -417,15 +417,15 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
-                .background(if (sending) Color(0xFF221D0B) else H4.Amber)
-                .border(1.dp, H4.Amber, RoundedCornerShape(14.dp))
+                .background(if (sending) H4.AccentDim else H4.Accent)
+                .border(1.dp, H4.Accent, RoundedCornerShape(14.dp))
                 .clickable { if (sending) vm.stopEffect() else send(text) },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 if (sending) "■  STOP MORSE" else "▶  FLASH TEXT",
-                color = if (sending) H4.Amber else Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                color = if (sending) H4.Accent else H4.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold,
             )
         }
         Gap(10.dp)
@@ -448,7 +448,7 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
                 buildAnnotatedString {
                     sendingText.forEachIndexed { i, ch ->
                         if (i == cursor) {
-                            withStyle(SpanStyle(color = H4.Amber, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
+                            withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
                         } else {
                             withStyle(SpanStyle(color = if (cursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
                         }
@@ -459,7 +459,7 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
             val now = sendingText.getOrNull(cursor)?.let { Morse.TABLE[it] }
             Text(
                 now?.map { if (it == '-') "−" else "·" }?.joinToString("  ") ?: " ",
-                color = H4.Amber, fontSize = 40.sp, fontWeight = FontWeight.Black,
+                color = H4.Accent, fontSize = 40.sp, fontWeight = FontWeight.Black,
             )
         }
     }
@@ -537,7 +537,7 @@ private fun MusicTab(
         MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 12.dp else 18.dp, gap = 10.dp)
         Gap(14.dp)
         Column(Modifier.weight(1f)) {
-            Meter("BASS", if (on) frame.bass else 0f, H4.Amber, frame.bassHits)
+            Meter("BASS", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
             Spacer(Modifier.height(6.dp))
             Meter("HI-HAT", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
         }
@@ -548,15 +548,15 @@ private fun MusicTab(
     Spacer(Modifier.height(10.dp))
     Row(
         Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (on) Color(0xFF221D0B) else H4.Amber)
-            .border(1.dp, H4.Amber, RoundedCornerShape(14.dp))
+            .background(if (on) H4.AccentDim else H4.Accent)
+            .border(1.dp, H4.Accent, RoundedCornerShape(14.dp))
             .clickable { if (on) vm.stopEffect() else onStart(source) },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             if (on) "■  STOP MUSIC MODE" else "♫  START MUSIC MODE",
-            color = if (on) H4.Amber else Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            color = if (on) H4.Accent else H4.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold,
         )
     }
     Spacer(Modifier.height(12.dp))
@@ -570,15 +570,15 @@ private fun MusicTab(
                     Modifier.weight(1f).height(80.dp)
                         .card(
                             selected = sel,
-                            fill = if (sel) Color(0xFF221D0B) else H4.Surface2,
-                            borderColor = if (sel) H4.Amber else H4.Border,
+                            fill = if (sel) H4.AccentDim else H4.Surface2,
+                            borderColor = if (sel) H4.Accent else H4.Border,
                         )
                         .clickable { c.setMusicMode(m) }
                         .padding(horizontal = 4.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(m.glyph, color = if (sel) H4.Amber else H4.Text, fontSize = 18.sp, maxLines = 1)
+                    Text(m.glyph, color = if (sel) H4.Accent else H4.Text, fontSize = 18.sp, maxLines = 1)
                     Text(m.title, color = H4.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(m.subtitle, color = H4.Muted, fontSize = 10.sp,
@@ -764,16 +764,16 @@ private fun ToggleChip(label: String, on: Boolean, glyph: String, modifier: Modi
         modifier
             .height(42.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (on) Color(0xFF221D0B) else Color.Transparent)
-            .border(1.dp, if (on) H4.Amber else H4.Border, RoundedCornerShape(12.dp))
+            .background(if (on) H4.AccentDim else Color.Transparent)
+            .border(1.dp, if (on) H4.Accent else H4.Border, RoundedCornerShape(12.dp))
             .clickable { onChange(!on) }
             .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(glyph, color = if (on) H4.Amber else H4.Muted, fontSize = 15.sp)
+        Text(glyph, color = if (on) H4.Accent else H4.Muted, fontSize = 15.sp)
         Gap(6.dp)
-        Text(label, color = if (on) H4.Amber else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        Text(label, color = if (on) H4.Accent else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -791,7 +791,7 @@ private fun CountStepper(label: String, value: Int, modifier: Modifier, onChange
             Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).clickable(enabled = value > 1) { onChange(value - 1) },
             contentAlignment = Alignment.Center,
         ) { Text("−", color = if (value > 1) H4.Text else H4.Border, fontSize = 20.sp) }
-        Text("$value", color = H4.Amber, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+        Text("$value", color = H4.Accent, fontSize = 17.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 6.dp))
         Box(
             Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).clickable(enabled = value < 10) { onChange(value + 1) },
@@ -806,8 +806,8 @@ private fun MulticolorToggle(on: Boolean, modifier: Modifier = Modifier, onChang
         modifier
             .height(42.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (on) Color(0xFF221D0B) else Color.Transparent)
-            .border(1.dp, if (on) H4.Amber else H4.Border, RoundedCornerShape(12.dp))
+            .background(if (on) H4.AccentDim else Color.Transparent)
+            .border(1.dp, if (on) H4.Accent else H4.Border, RoundedCornerShape(12.dp))
             .clickable { onChange(!on) }
             .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.Center,
@@ -816,10 +816,10 @@ private fun MulticolorToggle(on: Boolean, modifier: Modifier = Modifier, onChang
         // half white / half yellow dot
         Box(
             Modifier.size(14.dp).clip(CircleShape)
-                .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Amber)),
+                .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Lamp)),
         )
         Gap(8.dp)
-        Text("MULTICOLOR", color = if (on) H4.Amber else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        Text("MULTICOLOR", color = if (on) H4.Accent else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -848,8 +848,8 @@ private fun EffectTile(
             .height(88.dp)
             .card(
                 selected = active || pressed,
-                fill = if (active) Color(0xFF221D0B) else H4.Surface2,
-                borderColor = if (active) H4.Amber else if (pressed) H4.Text else H4.Border,
+                fill = if (active) H4.AccentDim else H4.Surface2,
+                borderColor = if (active) H4.Accent else if (pressed) H4.Text else H4.Border,
             )
             .alpha(if (enabled || active) 1f else 0.35f)
             .pointerInput(enabled, active) {
@@ -878,7 +878,7 @@ private fun EffectTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(glyph, color = if (active) H4.Amber else H4.Text, fontSize = 20.sp, maxLines = 1)
+        Text(glyph, color = if (active) H4.Accent else H4.Text, fontSize = 20.sp, maxLines = 1)
         Text(
             title, color = H4.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,

@@ -69,8 +69,8 @@ fun PresetRow(
                     .height(82.dp)
                     .card(
                         selected = active,
-                        fill = if (active) Color(0xFF221D0B) else H4.Surface2,
-                        borderColor = if (active) H4.Amber else H4.Border,
+                        fill = if (active) H4.AccentDim else H4.Surface2,
+                        borderColor = if (active) H4.Accent else H4.Border,
                     )
                     .combinedClickable(
                         enabled = enabled,
@@ -97,7 +97,7 @@ fun PresetRow(
                         Gap(6.dp)
                     }
                     Text(
-                        "P${n + 1}", color = if (active) H4.Amber else H4.Text,
+                        "P${n + 1}", color = if (active) H4.Accent else H4.Text,
                         fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     )
                 }
@@ -114,7 +114,7 @@ fun PresetRow(
                 )
                 Text(
                     if (fx != null && p?.power != false) fx else "",
-                    color = H4.Amber.copy(alpha = 0.9f),
+                    color = H4.Accent.copy(alpha = 0.9f),
                     fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -136,7 +136,7 @@ fun PresetRow(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { onSave(n); confirm = null }) { Text("OK", color = H4.Amber) }
+                TextButton(onClick = { onSave(n); confirm = null }) { Text("OK", color = H4.Accent) }
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("CANCEL", color = H4.Muted) } },
         )

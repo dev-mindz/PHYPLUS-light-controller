@@ -537,6 +537,7 @@ class LightController(context: Context) {
     }
     fun setOffByte(v: Int) = scope.launch { repo.setOffByte(v) }
     fun setDebug(on: Boolean) = scope.launch { repo.setDebug(on) }
+    fun setAccent(argb: Int?) = scope.launch { repo.setAccent(argb) }
 
     // ------------------------------------------------------------ debug tools
 

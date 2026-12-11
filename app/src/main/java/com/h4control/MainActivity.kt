@@ -37,6 +37,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.ui.EffectsSheet
 import com.h4control.ui.H4
+import com.h4control.ui.BeamColors
+import com.h4control.ui.DefaultAccent
 import com.h4control.ui.H4Theme
 import com.h4control.ui.MainScreen
 import com.h4control.ui.MainViewModel
@@ -109,6 +111,10 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            val themeCfg by vm.config.collectAsStateWithLifecycle()
+            LaunchedEffect(themeCfg.accent) {
+                BeamColors.accent = themeCfg.accent?.let { androidx.compose.ui.graphics.Color(it) } ?: DefaultAccent
+            }
             H4Theme {
                 LaunchedEffect(Unit) {
                     while (true) {
@@ -210,13 +216,13 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Banner(text: String, action: String, onClick: () -> Unit) {
         Row(
-            Modifier.fillMaxWidth().background(H4.Amber.copy(alpha = 0.12f)).padding(horizontal = 20.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().background(H4.Accent.copy(alpha = 0.12f)).padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text, color = H4.Amber, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(text, color = H4.Accent, fontSize = 13.sp, modifier = Modifier.weight(1f))
             Spacer(Modifier.padding(4.dp))
             Text(
-                action, color = H4.Amber, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                action, color = H4.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable(onClick = onClick).padding(6.dp),
             )
         }

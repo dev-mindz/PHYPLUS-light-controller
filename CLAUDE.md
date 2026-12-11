@@ -34,6 +34,8 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
   owner, and only after the owner approves copy `docs/screenshots/*.png` (not the .txt files) into
   the work branch; they reach main with the merge.
 - New screen or changed flow: update the test so the README stays accurate.
+- Show the owner every screenshot you look at while testing (send the PNG files in chat), not
+  only the ones meant for the README, and not only a description of them.
 
 ## Decisions already made
 - Scanner filters on service UUID `FF01` only. Do NOT add a device-name filter: names differ per

@@ -36,7 +36,7 @@ fun BeamSegmented(
                 shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
                 modifier = Modifier.fillMaxHeight(),
                 icon = {},
-            ) { Text(label, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text(label, style = androidx.compose.material3.MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

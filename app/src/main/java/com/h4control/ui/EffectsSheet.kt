@@ -463,12 +463,12 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
                         }
                     }
                 },
-                fontSize = 34.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.displaySmall, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             val now = sendingText.getOrNull(cursor)?.let { Morse.TABLE[it] }
             Text(
                 now?.map { if (it == '-') "−" else "·" }?.joinToString("  ") ?: " ",
-                color = H4.Accent, fontSize = 40.sp, fontWeight = FontWeight.Black,
+                color = H4.Accent, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black,
             )
         }
     }

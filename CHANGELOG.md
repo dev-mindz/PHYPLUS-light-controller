@@ -7,15 +7,18 @@
   or a custom colour (hue / saturation / brightness picker with preview). It is remembered and drives
   buttons, switches, sliders and highlights. Lamp colours (3000K yellow, cool white) and the
   "connecting" status colour never change with it. Text on the accent picks black or white for contrast.
-- Material 3 restyle, step 2: every screen now uses real Material 3 components.
-  Setup: segmented buttons (grid layout, strobe off level), tonal SCAN / Assign buttons, outlined cards
-  for nearby devices, outlined Blink / PIN buttons, filled DONE button.
-  Main: status chip, power toggle button, SELECT ALL filter chip, tonal EFFECTS & STROBE button.
-  Effects: tab row, segmented PER LIGHT / SYNCED, filter chips for MULTICOLOR / ALTERNATE / INVERT,
-  M3 STOP button and speed slider (accent coloured).
-  Custom effect editor: block cards, filter chips for targets and colours, add-block chips, M3 buttons.
-  Debug: segmented LOG / TOOLS / TEST, M3 buttons, chips and progress bar.
-  Dialogs use the Material 3 default colours.
+- Material 3 redesign (not just a reskin), every screen: one spacing scale on the 8 dp grid (`Space` in
+  `ui/Design.kt`), the M3 type scale instead of loose font sizes, sentence case, top app bars, section
+  headers with their value or hint on the right, filled tiles without outlines at rest (outline only when
+  selected), 16 dp screen margins and 56 dp main actions. No shadows (tonal surfaces only). Functions
+  and gestures are unchanged.
+  - Main: app bar with the connection chip and power toggle, "Now" card (with the double-tap hint),
+    rounder lamp tiles, compact colour temperature buttons, inverse-coloured active brightness,
+    full-width Effects & strobe button.
+  - Effects sheet: full-width tabs, options grouped in a card, 96 dp effect tiles, speed / sensitivity /
+    delay values in the section headers, filled start and tonal stop buttons, big SOS button.
+  - Setup: app bar with back and Scan, device cards, Show all in the section header, Done button.
+  - Effect editor and Debug: app bars, section headers, M3 buttons and steppers.
 - The Material 3 Claude skill (hamen/material-3-skill, MIT) is included in `.claude/skills/material-3/`
   as the design guide for this restyle.
 - Effects sheet: every tab (EFFECTS, PADS, MUSIC, MORSE) is full height, so the sheet no longer

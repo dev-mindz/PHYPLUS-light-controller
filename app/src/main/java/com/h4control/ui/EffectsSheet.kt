@@ -721,7 +721,7 @@ private fun PadGrid(
 
 @Composable
 private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) =
-    BeamSegmented(labels, selected, modifier, height = 40.dp, onSelect = onSelect)
+    BeamSegmented(labels, selected, modifier, onSelect = onSelect)
 
 /** A button-group toggle with a text glyph as its icon. */
 private fun glyphToggle(label: String, on: Boolean, glyph: String, onChange: (Boolean) -> Unit) =

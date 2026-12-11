@@ -30,10 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Material 3 single-choice segmented button row. [selected] -1 = none selected.
- * No check icon: the labels are short and need the room.
+ * Single choice from a few options, drawn as a Material 3 connected button group (the Expressive
+ * replacement for segmented buttons): the chosen button is fully round with the accent fill.
+ * [selected] -1 = none selected.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BeamSegmented(
     options: List<String>,
@@ -41,19 +41,12 @@ fun BeamSegmented(
     modifier: Modifier = Modifier.fillMaxWidth(),
     height: Dp = 48.dp,
     onSelect: (Int) -> Unit,
-) {
-    SingleChoiceSegmentedButtonRow(modifier.height(height)) {
-        options.forEachIndexed { i, label ->
-            SegmentedButton(
-                selected = i == selected,
-                onClick = { onSelect(i) },
-                shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
-                modifier = Modifier.fillMaxHeight(),
-                icon = {},
-            ) { Text(label, style = androidx.compose.material3.MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        }
-    }
-}
+) = BeamToggleGroup(
+    options.mapIndexed { i, label -> GroupToggle(label, i == selected) { onSelect(i) } },
+    modifier,
+    height,
+    equalWidth = true,
+)
 
 /** One toggle in a [BeamToggleGroup]. */
 class GroupToggle(
@@ -75,6 +68,7 @@ fun BeamToggleGroup(
     items: List<GroupToggle>,
     modifier: Modifier = Modifier.fillMaxWidth(),
     height: Dp = 48.dp,
+    equalWidth: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -89,7 +83,7 @@ fun BeamToggleGroup(
                 checked = item.checked,
                 onCheckedChange = item.onChange,
                 // Longer labels get a little more room so nothing is cut.
-                modifier = Modifier.weight(item.label.length + 6f).fillMaxHeight(),
+                modifier = Modifier.weight(if (equalWidth) 1f else item.label.length + 6f).fillMaxHeight(),
                 shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end),
                 color = bg,
                 contentColor = fg,

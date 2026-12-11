@@ -7,17 +7,25 @@ The owner talks Dutch; reply in Dutch in chat. Everything in the repo (app UI te
 comments, README, CHANGELOG, docs, commit messages) is in English.
 
 ## Branches (owner's rule)
-- Never commit or push to `main` directly. Work on a branch (`feature/<topic>` or `fix/<topic>`),
-  push the branch, and only merge into `main` when the owner says so.
-- Every push to a branch makes a signed test APK: pre-release `preview-<branch>` on the Releases page
-  (Preview workflow). Point the owner there to test before merging.
-- After the owner approves: merge the branch into `main` (fast-forward or merge commit) and push `main`;
-  that triggers the real release.
+- `main` = released versions only. `dev` = integration branch where finished work of all chats comes
+  together and is tested as a whole. Never commit or push to `main` directly.
+- Several chats work at the same time, each on its own branch (`feature/<topic>`, `fix/<topic>`, or a
+  `claude/...` branch). Start a new branch from the latest `dev` (or merge `dev` into it before
+  merging back).
+- When the owner says a branch is done: merge it into `dev` and push `dev`. Keep both sides in
+  `## Unreleased` of the CHANGELOG and in the README feature list; let the Screenshots workflow
+  regenerate the PNGs instead of resolving image conflicts.
+- When the owner says `dev` is tested: bump the version (see Versions) on `dev`, merge `dev` into
+  `main` and push `main`; that triggers the real release. Then merge `main` back into `dev`.
+- Every push to any branch other than `main` (feature branches and `dev`) makes a signed test APK:
+  pre-release `preview-<branch>` on the Releases page (Preview workflow). These builds are named
+  "BeamCtl Pre" (launcher, title; file `BeamCtl-pre-v<version>.apk`, gradle `-Pprerelease=true`);
+  only builds from main are called "BeamCtl". `preview-dev` is the one to test everything together.
 
 ## Versions (owner's rule)
 - On a work branch, do NOT touch `version.properties`: it holds main's version (e.g. 0.18).
   Write changes in `CHANGELOG.md` under `## Unreleased`.
-- The Preview workflow numbers each branch build itself: 0.18.1, 0.18.2, 0.18.3 … (pre-release
+- The Preview workflow numbers every branch build from one shared counter: 0.18.1, 0.18.2 … (pre-release
   `preview-<branch>`, versionCode major*10000 + minor*100 + N, e.g. 1803).
 - Only when merging into main (after the owner's go): bump `version.properties` to the next version
   (0.19 / versionCode 1900 = major*10000 + minor*100) and rename `## Unreleased` to `## 0.19`.
@@ -26,9 +34,9 @@ comments, README, CHANGELOG, docs, commit messages) is in English.
 This repository is PUBLIC. The signing key is not in it and must never be committed
 (`keystore/`, `*.jks` are git-ignored). Never print, log or paste the key or its base64.
 1. Check locally: `./gradlew testReleaseUnitTest assembleRelease` (debug-signed without the key).
-2. On the branch: commit and push; the owner tests the preview APK.
-3. After the owner's go: bump the version and the CHANGELOG heading (see Versions), merge into `main`
-   and push `main` (do not push tags: the cloud session may not, and the workflow makes the tag).
+2. On the branch: commit and push; the owner tests the preview APK, then it goes into `dev`.
+3. After the owner's go for `dev`: bump the version and the CHANGELOG heading (see Versions) on
+   `dev`, merge `dev` into `main` and push `main` (do not push tags: the cloud session may not, and the workflow makes the tag).
    The Release workflow sees the new versionName, builds the APK, signs it with the
    `KEYSTORE_BASE64` secret and publishes it on the Releases page.
    Tell the owner to download it from there (a locally built APK is NOT signed with the release key

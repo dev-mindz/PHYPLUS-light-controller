@@ -4,7 +4,6 @@ import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -103,9 +102,16 @@ class ScreenshotTest {
             withTimeout(10_000) { c.config.first { it.assignedMacs.size == 2 } }
         }
         main { c.bus.sync(setOf(left, right), emptySet()) }
-        // Presets P2 (white 100 %) and P3 (mix 50 %), then the main look 3000K 75 % saved as P1.
+        // Presets P2 (white 100 %), P3 (mix 50 %), P4 (white + WIG-WAG), then the main look
+        // 3000K 75 % saved as P1.
         look(100f, 100f); savePreset(1)
         look(50f, 50f); savePreset(2)
+        look(100f, 100f)
+        main { c.startEffect(Effect.WIG_WAG) }
+        runBlocking { withTimeout(10_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
+        savePreset(3)
+        main { c.stopEffect() }
+        runBlocking { withTimeout(10_000) { c.engine.running.first { it == null } } }
         look(0f, 75f); savePreset(0)
         settle()
     }
@@ -151,9 +157,8 @@ class ScreenshotTest {
     @Test fun effects() {
         launch()
         openSheet()
-        compose.onNodeWithText("WIG-WAG").performClick()
+        compose.onNodeWithText("L ⇄ R flash").performClick() // unique: preset P4 also says WIG-WAG
         settle()
-        compose.onNodeWithText("PREVIEW").performScrollTo() // keep the top of the sheet in view
         shot("effects")
     }
 

@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
                     vm.stopEffect()
                     Toast.makeText(this, "Panic reset: solid lights restored", Toast.LENGTH_SHORT).show()
                 },
+                onStartMusic = { startMusic(it) },
             )
             if (effectsOpen) {
                 EffectsSheet(

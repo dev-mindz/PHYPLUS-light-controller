@@ -67,6 +67,9 @@ data class PreviewFrame(val color: Float, val brightness: Float)
 private const val WHITE = 100f
 private const val YELLOW = 0f
 
+/** Effect speed at start: 0.625 = 240 ms per on/off cycle. */
+const val DEFAULT_SPEED = 0.625f
+
 class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOutput) {
     private val _running = MutableStateFlow<Effect?>(null)
     val running: StateFlow<Effect?> = _running
@@ -76,7 +79,8 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
     val padMode: StateFlow<Boolean> = _padMode
 
     /** 0 = slow … 1 = fast ("rave"). */
-    val speed = MutableStateFlow(0.4f)
+    /** 0..1; the default 0.625 gives a 240 ms cycle (see [periodMs]). */
+    val speed = MutableStateFlow(DEFAULT_SPEED)
     val mode = MutableStateFlow(EffectMode.INDEPENDENT)
 
     /** Every new flash alternates white / yellow instead of using the lamp's own colour. */

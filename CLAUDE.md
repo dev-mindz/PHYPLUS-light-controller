@@ -1,17 +1,35 @@
 # Instructions for Claude
 
-Android app (Kotlin/Compose) for PHYPLUS-based SPM LED / KVD H4 lights. Protocol: `docs/BLE_PROTOCOL.md`.
+BeamCtl: Android app (Kotlin/Compose) for LED headlight bulbs with the PHYPLUS BLE chip (H1, H3,
+H4, H7, H8 … sold as KLightPlus / SPM LED / KVD). The code package stays `com.h4control` and the
+applicationId must never change (installed apps could not update). Protocol: `docs/BLE_PROTOCOL.md`.
 The owner talks Dutch; reply in Dutch in chat. Everything in the repo (app UI text, code,
 comments, README, CHANGELOG, docs, commit messages) is in English.
+
+## Branches (owner's rule)
+- Never commit or push to `main` directly. Work on a branch (`feature/<topic>` or `fix/<topic>`),
+  push the branch, and only merge into `main` when the owner says so.
+- Every push to a branch makes a signed test APK: pre-release `preview-<branch>` on the Releases page
+  (Preview workflow). Point the owner there to test before merging.
+- After the owner approves: merge the branch into `main` (fast-forward or merge commit) and push `main`;
+  that triggers the real release.
+
+## Versions (owner's rule)
+- On a work branch, do NOT touch `version.properties`: it holds main's version (e.g. 0.18).
+  Write changes in `CHANGELOG.md` under `## Unreleased`.
+- The Preview workflow numbers each branch build itself: 0.18.1, 0.18.2, 0.18.3 … (pre-release
+  `preview-<branch>`, versionCode major*10000 + minor*100 + N, e.g. 1803).
+- Only when merging into main (after the owner's go): bump `version.properties` to the next version
+  (0.19 / versionCode 1900 = major*10000 + minor*100) and rename `## Unreleased` to `## 0.19`.
 
 ## Every release
 This repository is PUBLIC. The signing key is not in it and must never be committed
 (`keystore/`, `*.jks` are git-ignored). Never print, log or paste the key or its base64.
-1. Bump `versionCode` (+1, never reuse) and `versionName` in `version.properties`.
-2. Add the release to `CHANGELOG.md` under `## <versionName>`.
-3. Check locally: `./gradlew testReleaseUnitTest assembleRelease` (debug-signed without the key).
-4. Commit and push `main` (do not push tags: the cloud session may not, and the workflow makes
-   the tag). The Release workflow sees the new versionName, builds the APK, signs it with the
+1. Check locally: `./gradlew testReleaseUnitTest assembleRelease` (debug-signed without the key).
+2. On the branch: commit and push; the owner tests the preview APK.
+3. After the owner's go: bump the version and the CHANGELOG heading (see Versions), merge into `main`
+   and push `main` (do not push tags: the cloud session may not, and the workflow makes the tag).
+   The Release workflow sees the new versionName, builds the APK, signs it with the
    `KEYSTORE_BASE64` secret and publishes it on the Releases page.
    Tell the owner to download it from there (a locally built APK is NOT signed with the release key
    and cannot update the installed app).
@@ -20,10 +38,14 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
 - `app/src/test/.../screens/ScreenshotTest.kt` renders the real app in demo mode (Robolectric +
   Roborazzi, fake lamps). It only runs with `-Pscreenshots`; locally Maven Central may rate-limit
   the Robolectric jar, so let CI do it.
-- The Screenshots workflow runs on a version bump (or by hand) and force-pushes the PNGs to the
-  `screenshots` branch. Review them (`git fetch origin screenshots`), show them to the owner, and
-  only after the owner approves copy `docs/screenshots/*.png` (not the .txt files) to main.
+- The Screenshots workflow runs on every push that touches the app, the screens test or the version
+  (any branch), force-pushes the PNGs to the `screenshots` branch and commits them to the work
+  branch itself. No owner approval needed (owner's decision): the README must never show an outdated
+  app. After a push, `git pull --rebase` before the next push (the bot may have added a commit).
+- Look at the new screenshots after each run (`git fetch origin screenshots`) to catch broken renders.
 - New screen or changed flow: update the test so the README stays accurate.
+- Show the owner every screenshot you look at while testing (send the PNG files in chat), not
+  only the ones meant for the README, and not only a description of them.
 
 ## Decisions already made
 - Scanner filters on service UUID `FF01` only. Do NOT add a device-name filter: names differ per

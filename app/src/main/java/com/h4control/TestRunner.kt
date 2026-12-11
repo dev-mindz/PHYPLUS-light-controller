@@ -144,7 +144,7 @@ class TestRunner(private val c: LightController) {
         val links = c.bus.links.value
         val ready = macs.filter { links[it]?.state == LinkState.READY }
 
-        out.appendLine("H4 CONTROL TEST REPORT (sequence v2)")
+        out.appendLine("BEAMCTL TEST REPORT (sequence v2)")
         out.appendLine(c.exportHeader())
         macs.forEach { m ->
             val s = BleLog.stats(m)

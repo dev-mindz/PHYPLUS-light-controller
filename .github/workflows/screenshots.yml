@@ -1,12 +1,12 @@
 name: Screenshots
 
 # Renders the real app (demo mode, fake lamps) with Robolectric and pushes the PNGs to the
-# `screenshots` branch for review. They reach main / the README only after approval.
+# `screenshots` branch, and commits them to the work branch so the README is never out of date.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['version.properties', 'app/src/test/java/com/h4control/screens/**', '.github/workflows/screenshots.yml']
+    branches-ignore: [screenshots]
+    paths: ['version.properties', 'app/src/main/**', 'app/src/test/java/com/h4control/screens/**', '.github/workflows/screenshots.yml']
 
 permissions:
   contents: write
@@ -69,6 +69,21 @@ jobs:
           git add -A
           git commit -qm "Screenshots v$v (${GITHUB_SHA::7})"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:screenshots
+
+      # Keep the README current without a manual step: a work branch gets the new PNGs as a commit
+      # (they reach main with the merge). Pushes made with this token do not start new workflows.
+      - name: Commit screenshots to the branch
+        if: steps.render.outcome == 'success' && github.ref_name != 'main'
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/*.png
+          if git diff --cached --quiet; then echo "Screenshots unchanged."; exit 0; fi
+          git commit -qm "Update README screenshots (${GITHUB_SHA::7})"
+          git push origin "HEAD:refs/heads/$BRANCH" \
+            || echo "::warning::Branch moved on; the next screenshot run will commit them."
 
       - name: Fail if rendering failed
         if: steps.render.outcome != 'success'

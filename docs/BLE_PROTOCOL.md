@@ -104,6 +104,12 @@ Presets in the original app: brightness 100 / 75 / 50 %, "FLASH" preset = 30 %.
 - Exact content of the `0x66` response besides the string `"150w"`.
 - There is no separate "off" command among the constants; off = minimum `BR` (`0x00` or `0x01`, both measured as fully off).
 
+### Power-on colour
+When the bulb gets power it boots in white and switches to the last used setting within about
+0.5 s (observed by the owner, e.g. white, then yellow at 25 %). The lamp restores that setting by
+itself, before any app is connected. None of the commands the original app uses (table in §3)
+sets a power-on colour, so this is firmware behaviour that the app cannot change.
+
 ## 7. Measured on real lamps (KLightPlus, test report v1, app v0.9)
 
 - Advertised name `KLightPlus<MAC tail>`, e.g. `KLightPlus1A2B3C`. GATT layout:

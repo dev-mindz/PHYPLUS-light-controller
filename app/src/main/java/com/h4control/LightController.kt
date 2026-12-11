@@ -7,10 +7,14 @@ import com.h4control.ble.ColorCmd
 import com.h4control.ble.LightBus
 import com.h4control.ble.Protocol
 import com.h4control.data.AppConfig
+import com.h4control.data.EffectSettings
+import com.h4control.data.Preset
 import com.h4control.data.SettingsRepository
 import com.h4control.data.SlotState
 import com.h4control.effects.CustomEffect
+import com.h4control.effects.DEFAULT_SPEED
 import com.h4control.effects.Effect
+import com.h4control.effects.EffectMode
 import com.h4control.effects.EffectOutput
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.EffectsEngine
@@ -76,6 +80,7 @@ class LightController(context: Context) {
 
     val music = MusicInput()
     private val musicPrefs = app.getSharedPreferences("music", Context.MODE_PRIVATE)
+    private val effectPrefs = app.getSharedPreferences("effects", Context.MODE_PRIVATE)
 
     /** Source chosen in the MUSIC tab. */
     val musicSource = MutableStateFlow(
@@ -144,6 +149,14 @@ class LightController(context: Context) {
             }
         }
         scope.launch { config.map { it.debug }.distinctUntilChanged().collect { BleLog.verbose = it } }
+        // Effect speed survives an app restart: start where it was left.
+        engine.speed.value = effectPrefs.getFloat("speed", DEFAULT_SPEED).coerceIn(0f, 1f)
+        scope.launch {
+            engine.speed.collectLatest { s ->
+                delay(400) // the slider sends many values while dragging: store the last one
+                effectPrefs.edit().putFloat("speed", s).apply()
+            }
+        }
         BleLog.info("app start v${BuildConfig.VERSION_NAME}")
         // Keep connections in step with the saved MAC → slot mapping.
         scope.launch {
@@ -232,20 +245,129 @@ class LightController(context: Context) {
         }
     }
 
-    /** Save what the lamps show now (solid settings, not an effect frame) as preset [n]. */
+    /**
+     * Save the whole current state as preset [n]: power, the solid colour + brightness of every
+     * slot, what runs (effect, custom effect or music mode) and the effect settings.
+     * Drum pads are a live instrument, not a state: while they are open nothing "runs".
+     */
     fun savePreset(n: Int) = scope.launch {
-        val p = com.h4control.data.Preset(config.value.slots.associate { it.index to stateOf(it.index) })
+        val cfg = config.value
+        val running = engine.running.value?.takeIf { cfg.powerOn && !engine.padMode.value }
+        val p = Preset(
+            states = cfg.slots.associate { it.index to stateOf(it.index) },
+            power = cfg.powerOn,
+            effect = running?.name,
+            customId = if (running == Effect.CUSTOM) lastCustom?.id else null,
+            musicMode = if (running == Effect.MUSIC) engine.musicMode.value.name else null,
+            musicSource = if (running == Effect.MUSIC) (music.source.value ?: musicSource.value).name else null,
+            settings = EffectSettings(
+                speed = engine.speed.value,
+                mode = engine.mode.value.name,
+                multicolor = engine.multicolor.value,
+                alternate = engine.alternate.value,
+                invert = engine.invert.value,
+                flashCount = engine.flashCount.value,
+            ),
+        )
         repo.savePreset(n, p)
-        BleLog.info("preset ${n + 1} saved")
+        BleLog.info("preset ${n + 1} saved: ${presetLabel(p) ?: "solid"}")
     }
 
-    /** Apply preset [n] to every slot it has a value for (also switches the lights on). */
-    fun applyPreset(n: Int) {
-        val p = config.value.presets.getOrNull(n) ?: return
-        val states = p.states.filterKeys { it < config.value.slots.size }
-        if (states.isEmpty()) return
-        if (!config.value.powerOn) setPower(true)
-        commit(states)
+    /** What applying a preset still needs from the screen. */
+    data class PresetResult(
+        /** Music mode must be started by the activity (it may have to ask for the audio permission). */
+        val startMusic: MusicInput.Source? = null,
+        /** Something to tell the user (e.g. the saved custom effect was deleted). */
+        val message: String? = null,
+    )
+
+    /** Bring back everything preset [n] holds. */
+    fun applyPreset(n: Int): PresetResult {
+        val cfg = config.value
+        val p = cfg.presets.getOrNull(n) ?: return PresetResult()
+        val states = p.states.filterKeys { it < cfg.slots.size }
+
+        // 1. Effect settings first: effects read some of them only when they start.
+        p.settings?.let { st ->
+            engine.speed.value = st.speed
+            engine.mode.value = runCatching { EffectMode.valueOf(st.mode) }.getOrDefault(EffectMode.INDEPENDENT)
+            engine.multicolor.value = st.multicolor
+            engine.alternate.value = st.alternate && !st.multicolor
+            engine.invert.value = st.invert
+            engine.flashCount.value = st.flashCount
+        }
+        // 2. Solid colour + brightness (sent now only if no effect owns the lamps).
+        if (states.isNotEmpty()) commit(states)
+
+        // 3. Power and what runs.
+        if (!p.power) {
+            setPower(false)
+            return PresetResult()
+        }
+        val fx = p.effect?.let { name -> runCatching { Effect.valueOf(name) }.getOrNull() }
+        val custom = if (fx == Effect.CUSTOM) cfg.customEffects.firstOrNull { it.id == p.customId } else null
+        if (fx == Effect.CUSTOM && custom == null) {
+            backToSolid()
+            return PresetResult(message = "The custom effect of P${n + 1} was deleted: solid light only")
+        }
+        if (fx != null && !cfg.powerOn) scope.launch { repo.setPower(true) } // the effect takes over the lamps
+        return when (fx) {
+            null -> { backToSolid(); PresetResult() }
+            Effect.CUSTOM -> { startCustom(custom!!); PresetResult() }
+            Effect.MUSIC -> {
+                p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m) }.getOrNull() }?.let(::setMusicMode)
+                val src = p.musicSource?.let { s -> runCatching { MusicInput.Source.valueOf(s) }.getOrNull() }
+                    ?: musicSource.value
+                setMusicSource(src)
+                if (engine.running.value == Effect.MUSIC && music.source.value == src) {
+                    PresetResult() // already listening: the new music mode applies live
+                } else {
+                    if (music.source.value != null) music.stop()
+                    PresetResult(startMusic = src)
+                }
+            }
+            else -> { startEffect(fx); PresetResult() }
+        }
+    }
+
+    /** Preset without effect: stop what runs (pads stay the pads' business) and show the solid light. */
+    private fun backToSolid() {
+        if (engine.running.value != null) {
+            stopEffect()
+        } else if (!config.value.powerOn) {
+            setPower(true)
+        }
+    }
+
+    /** Short name of what a preset runs, or null for solid light. */
+    fun presetLabel(p: Preset, cfg: AppConfig = config.value): String? {
+        val fx = p.effect?.let { runCatching { Effect.valueOf(it) }.getOrNull() } ?: return null
+        val count = p.settings?.flashCount ?: engine.flashCount.value
+        return when (fx) {
+            Effect.CUSTOM -> cfg.customEffects.firstOrNull { it.id == p.customId }?.name ?: "deleted effect"
+            Effect.MUSIC -> "♫ " + (p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m).title }.getOrNull() } ?: "MUSIC")
+            else -> fx.title(count)
+        }
+    }
+
+    /** True when the app shows exactly what preset [p] holds (for the highlight on its tile). */
+    fun presetActive(p: Preset): Boolean {
+        val cfg = config.value
+        val states = p.states.filterKeys { it < cfg.slots.size }
+        if (states.isEmpty() || p.power != cfg.powerOn) return false
+        val statesMatch = states.all { (i, s) ->
+            val c = stateOf(i)
+            kotlin.math.abs(c.color - s.color) < 0.5f && kotlin.math.abs(c.brightness - s.brightness) < 0.5f
+        }
+        if (!statesMatch) return false
+        if (!p.power) return true
+        val running = engine.running.value?.takeIf { !engine.padMode.value }
+        if (running?.name != p.effect) return false
+        return when (running) {
+            Effect.CUSTOM -> lastCustom?.id == p.customId
+            Effect.MUSIC -> p.musicMode == null || engine.musicMode.value.name == p.musicMode
+            else -> true
+        }
     }
 
     fun setPower(on: Boolean) {
@@ -417,7 +539,7 @@ class LightController(context: Context) {
 
     fun exportHeader(): String = buildString {
         val cfg = config.value
-        appendLine("H4 Control v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
+        appendLine("BeamCtl v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
         appendLine("Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
         appendLine("Exported ${java.util.Date()}")
         appendLine("Grid ${cfg.rows}x${cfg.cols}, power=${cfg.powerOn}, offByte=0x%02X, effect=${engine.running.value}, pads=${engine.padMode.value}".format(cfg.offByte))

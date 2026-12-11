@@ -1,0 +1,90 @@
+name: Preview
+
+# Every push to a work branch (not main) publishes a signed test APK as a pre-release named
+# preview-<branch>. It replaces the previous preview of that branch, never becomes "latest",
+# and installs over the app like a normal update. The real release only comes from main.
+on:
+  push:
+    branches-ignore: [main, screenshots]
+    paths: ['app/**', 'version.properties', 'CHANGELOG.md', '.github/workflows/preview.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: preview-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Preview number: main's version + .N, N = previous preview of this branch + 1
+      # (0.18 -> 0.18.1, 0.18.2 …). versionCode = major*10000 + minor*100 + N.
+      - name: Version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          base=$(grep '^versionName=' version.properties | cut -d= -f2)
+          tag="preview-$(echo "$BRANCH" | tr -c 'A-Za-z0-9.\n-' '-')"
+          prev=$(gh release view "$tag" --json name -q .name 2>/dev/null || true)
+          n=$(echo "$prev" | sed -n "s/^Preview v${base//./\\.}\.\([0-9]*\) .*/\1/p")
+          n=$(( ${n:-0} + 1 ))
+          major=${base%%.*}; minor=${base#*.}; minor=${minor%%.*}
+          echo "name=$base.$n" >> "$GITHUB_OUTPUT"
+          echo "code=$(( major * 10000 + minor * 100 + n ))" >> "$GITHUB_OUTPUT"
+          echo "version=v$base.$n" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Preview v$base.$n (previous: ${prev:-none})"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret KEYSTORE_BASE64 is missing. Without it the APK could not update installed copies."
+            exit 1
+          fi
+          mkdir -p keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore/h4control.jks
+
+      - name: Test and build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          # Empty secrets would override the defaults with "": drop them.
+          [ -n "$KEYSTORE_PASSWORD" ] || unset KEYSTORE_PASSWORD
+          [ -n "$KEY_ALIAS" ] || unset KEY_ALIAS
+          [ -n "$KEY_PASSWORD" ] || unset KEY_PASSWORD
+          ./gradlew testReleaseUnitTest assembleRelease \
+            -PversionNameOverride=${{ steps.v.outputs.name }} -PversionCodeOverride=${{ steps.v.outputs.code }}
+
+      - name: Publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+          VERSION: ${{ steps.v.outputs.version }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          awk '$0 == "## Unreleased" {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          { echo "**Test build of branch \`$BRANCH\` ($(git rev-parse --short HEAD)), not merged into main yet.**"; echo; cat notes.md; } > preview.md
+          gh release delete "$TAG" --cleanup-tag --yes >/dev/null 2>&1 || true
+          gh release create "$TAG" app/build/outputs/apk/release/BeamCtl-${VERSION}.apk \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Preview ${VERSION} ($BRANCH)" --notes-file preview.md
+
+      - name: Remove key
+        if: always()
+        run: rm -f keystore/h4control.jks

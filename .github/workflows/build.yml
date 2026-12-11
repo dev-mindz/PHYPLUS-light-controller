@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches-ignore: [screenshots]
   pull_request:
 
 jobs:

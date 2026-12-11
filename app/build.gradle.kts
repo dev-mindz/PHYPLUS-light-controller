@@ -16,8 +16,12 @@ android {
         applicationId = "com.h4control"
         minSdk = 26
         targetSdk = 35
-        versionCode = versionProps.getProperty("versionCode").toInt()
-        versionName = versionProps.getProperty("versionName")
+        // Preview builds of a work branch pass -PversionNameOverride / -PversionCodeOverride
+        // (e.g. 0.18.3 / 1803); main builds use version.properties.
+        versionCode = (findProperty("versionCodeOverride") as String?)?.toInt()
+            ?: versionProps.getProperty("versionCode").toInt()
+        versionName = (findProperty("versionNameOverride") as String?)
+            ?: versionProps.getProperty("versionName")
     }
 
     // Release signing. The key is NOT in this repo: put it at keystore/h4control.jks locally
@@ -70,7 +74,7 @@ android {
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "H4Control-v$versionName.apk"
+                "BeamCtl-v$versionName.apk"
         }
     }
 }

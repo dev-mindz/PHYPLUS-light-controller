@@ -1,6 +1,7 @@
-# H4 Control
+# BeamCtl
 
-Android app (Kotlin, Jetpack Compose, Material 3) to control KLightPlus / SPM LED / KVD H4 headlights
+Android app (Kotlin, Jetpack Compose, Material 3) to control LED headlight bulbs with the PHYPLUS BLE chip
+(H1, H3, H4, H7, H8 …, sold as KLightPlus / SPM LED / KVD)
 over Bluetooth Low Energy. Replaces the original "KVD" app (`com.spmled.lamp`). The protocol was
 recovered from that APK and then measured on real lamps: see [`docs/BLE_PROTOCOL.md`](docs/BLE_PROTOCOL.md).
 
@@ -8,7 +9,7 @@ Current version: see `version.properties`. What changed per version: [`CHANGELOG
 
 ## Install
 
-Download the latest `H4Control-v*.apk` from the [Releases](../../releases) page, open it on your phone and
+Download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
 allow "install unknown apps". Later releases install as an update over the previous one.
 Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
 
@@ -30,7 +31,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Grid of lamps (1x2, 2x2, 1x4 or custom), with connection status and brightness per lamp.
 - Colour temperature 6000K / 4300K / 3000K, or hold for a slider with any shade between white and yellow.
 - Brightness 100 / 75 / 50 / 25 %, or hold for a slider.
-- Four user presets (P1–P4): tap to apply, hold to save the current colour and brightness of every light.
+- Four user presets (P1–P4): hold to save the whole current state (lights on/off, colour and brightness
+  per light, the running effect or music mode and the effect settings), tap to bring it all back.
 - Power on/off, per-lamp selection, lock (hold 3 s), double-tap = panic reset to normal light.
 
 **Effects** (tap = on/off, hold = only while pressed)
@@ -65,7 +67,7 @@ Effects and music keep running with the screen off (foreground service with STOP
 ```
 export ANDROID_HOME=/path/to/android-sdk   # platform 35 + build-tools 35
 ./gradlew testReleaseUnitTest assembleRelease
-# → app/build/outputs/apk/release/H4Control-v<versionName>.apk (signed with keystore/h4control.jks)
+# → app/build/outputs/apk/release/BeamCtl-v<versionName>.apk (signed with keystore/h4control.jks)
 ```
 
 minSdk 26 (Android 8), target/compile SDK 35.
@@ -102,10 +104,15 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
 
 ## Releases & updates
 
-- The version lives in `version.properties`. Bump `versionCode` (always up) and `versionName` for every release.
+- `version.properties` holds the version of `main`. Work branches leave it alone; their preview APKs are
+  numbered automatically (0.18.1, 0.18.2 …). Merging into `main` bumps it to the next version (0.19).
+  versionCode = major*10000 + minor*100 + patch, so every build installs as an update.
 - When `main` gets a `versionName` that has no release yet, `.github/workflows/release.yml` runs the tests,
   builds and signs the APK and publishes it on the Releases page (tag `v<versionName>`) with the notes
   from `CHANGELOG.md`. It can also be started by hand from the Actions tab.
+- Work happens on branches; `main` only gets what the owner approved. Every push to a branch publishes a
+  signed test APK as a pre-release `preview-<branch>` (`.github/workflows/preview.yml`), so a branch can be
+  tried on the phone before it is merged. Merging into `main` then makes the real release.
 - The signing key is **not** in this repository. CI reads it from the repository secret `KEYSTORE_BASE64`
   (the `.jks` file, base64-encoded; optional `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
   For a local signed build put it at `keystore/h4control.jks` (git-ignored).

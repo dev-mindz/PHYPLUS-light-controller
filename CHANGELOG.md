@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+- The app is now called **BeamCtl**: the PHYPLUS chip is used in many bulb types (H1, H3, H4, H7,
+  H8 …), not only H4. It updates over H4 Control as usual; settings, presets and effects stay.
+- The effect speed is remembered: the app opens with the speed you left it at.
+- Presets now save the whole state, not just colour and brightness: lights on/off, colour and
+  brightness of every light, the running effect (built-in, your own or music mode with its mode and
+  source) and the effect settings (speed, per light/synced, flashes, multicolor/alternate/invert).
+  Tapping a preset brings all of it back. Presets saved with 0.18 still work (colour and brightness).
+- Preset tiles are taller: colour and brightness on the first line, the effect they run (e.g.
+  "WIG-WAG" or "♫ BASS FLASH") below it. A tile only lights up when the app shows exactly that preset.
+- Effects page: the live preview stays pinned at the top while you scroll down to the speed slider.
+- Effect speed starts at 240 ms per cycle (was 726 ms).
+- Work branches get a signed test APK on the Releases page ("Preview", pre-release) before they
+  are merged into main.
+
 ## 0.18
 - New effect DEMO: a showcase that sweeps through every colour and brightness, then plays each
   effect for a few seconds in a different look. Loops until stopped.

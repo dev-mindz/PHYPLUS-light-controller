@@ -19,7 +19,13 @@ Test reports (the debug log) are very welcome.
 
 ## Install
 
-Download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/dev-mindz/PHYPLUS-light-controller)
+
+**With [Obtainium](https://github.com/ImranR98/Obtainium)** (gets every new release automatically): tap the
+button above on your phone. Obtainium adds the app from this repository's Releases page and notifies you
+of updates. Leave "Include prereleases" off: pre-releases are test builds ("BeamCtl Pre").
+
+**By hand:** download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
 allow "install unknown apps". Later releases install as an update over the previous one.
 Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
 

@@ -7,6 +7,15 @@ recovered from that APK and then measured on real lamps: see [`docs/BLE_PROTOCOL
 
 Current version: see `version.properties`. What changed per version: [`CHANGELOG.md`](CHANGELOG.md).
 
+### Kingto lamps (experimental)
+
+A second family of bulbs (Shenzhen Kingto, controlled by the DRIVELIGHT and AI Tricolor apps) uses a
+different chip and protocol (service `FFD5`). BeamCtl recognises these lamps by their services when it
+connects and speaks their protocol: white/yellow mix, brightness, on/off and the lamp's built-in flash, so
+the effects and music mode work on them too. This protocol was recovered from the vendor APKs only and has
+**not been tested on a real lamp yet**: see [`docs/BLE_PROTOCOL_KINGTO.md`](docs/BLE_PROTOCOL_KINGTO.md).
+Test reports (the debug log) are very welcome.
+
 ## Install
 
 Download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
@@ -55,7 +64,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Sensitivity and sync delay (0–500 ms, to match the Bluetooth latency of a car radio).
 
 **Setup & debug**
-- Scan for service `FF01` (or "Show all"), stable list, sort by signal, Blink to identify a lamp,
+- Scan for service `FF01` and Kingto lamps (or "Show all"), stable list, sort by signal, Blink to identify a lamp,
   drag to swap lamps, names per slot.
 - Debug mode: live BLE log (TX/RX/CONN/ERR), raw hex console, speed test, test sequence with report,
   crash log, everything shareable as a text file.

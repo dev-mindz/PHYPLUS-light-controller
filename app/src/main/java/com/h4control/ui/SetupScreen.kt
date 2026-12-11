@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.ble.LampKind
 import com.h4control.ble.LinkState
 import com.h4control.data.MAX_DIM
 import com.h4control.data.Slot
@@ -242,7 +243,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         if (results.isEmpty()) {
             Text(
                 if (scanning) "Searching… make sure the lights are powered."
-                else "No devices found. Tap SCAN, or enable \"Show all\" if your lights don't advertise the FF01 service.",
+                else "No devices found. Tap SCAN, or enable \"Show all\" if your lights don't advertise a known lamp service (FF01 / FFD5).",
                 color = H4.Muted, fontSize = 13.sp,
             )
         }
@@ -250,6 +251,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             val slot = cfg.slots.firstOrNull { it.mac == d.mac }
             val state = d.mac.let { links[it]?.state }
             val isMax = links[d.mac]?.isMax == true || d.mac in cfg.maxMacs
+            val isKingto = d.kingto || links[d.mac]?.kind == LampKind.KINGTO
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -271,6 +273,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                             buildString {
                                 append(d.mac); append(" · ${d.rssi} dBm")
                                 if (isMax) append(" · MAX")
+                                if (isKingto) append(" · KINGTO (experimental)")
                                 if (slot != null) append(" · ${slot.name}")
                             },
                             color = H4.Muted, fontSize = 11.sp,

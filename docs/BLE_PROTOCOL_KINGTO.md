@@ -1,0 +1,106 @@
+# Kingto lamps – BLE protocol (recovered from the APKs, NOT tested on hardware)
+
+Second lamp family, made by Shenzhen Kingto Electronics. Controlled by two vendor apps that are the
+same code base (`com.fl.light`, BLE library `com.clj.fastble`), only re-skinned:
+
+| App | Package | Version analysed | Notes |
+|---|---|---|---|
+| DRIVELIGHT | `com.dl.drivelight` | 1.2.6 | older variant; verifies the challenge answer |
+| AI Tricolor | `com.lcsx.light` | 1.2.1 | newer variant; more lamp names, extra modes, broadcast mode |
+
+Classes: `utils/a` (DRIVELIGHT, "BleOperateFLTool"), `utils/e` + `utils/b` (AI Tricolor),
+`service/BluetoothScanFLService` + `service/a` (scanning), `ui/fragment/DimmingFragment` /
+`r0/a` (dimming UI), `ui/activity/PwdFLActivity` (PIN).
+
+Implementation: `app/src/main/java/com/h4control/ble/KingtoProtocol.kt`, tests in `KingtoProtocolTest`.
+
+## 1. GATT
+
+| Role | Service | Characteristic |
+|---|---|---|
+| Write | `0000ffd5-…` | `0000ffd9-…` (the app writes without splitting; write type from the characteristic) |
+| Notify | `0000ffd0-…` | `0000ffd4-…` |
+| Notify (lamps named `D36_…`, AI Tricolor only) | `0000ffe0-…` | `0000ffe1-…` |
+
+DRIVELIGHT drops the connection when the lamp has a service whose UUID contains `ff12` (some other product).
+
+## 2. Finding the lamps
+
+The vendor apps scan without a filter and pick lamps by name:
+- DRIVELIGHT: name contains `QStar~`.
+- AI Tricolor: name contains `QStar~`, `Lcsx`, `Ka0` or `D36_`, **and** the raw advertisement must start with
+  the flags `02 01 06` and contain either manufacturer data with company bytes `07 D7` (id `0xD707`) or
+  `4C 00` (Apple id, ignored by BeamCtl: far too common), or a complete local name starting with `QS` / `Lc`.
+
+BeamCtl does not filter on names (names differ per seller). The filtered scan also accepts service `FFD5`
+or `FFD0` and manufacturer id `0xD707`. It is not known whether the lamps put a service UUID in their
+advertisement; if they do not show up, "Show all" finds them. The lamp kind is decided after connecting:
+service `FF01` = PHYPLUS, service `FFD5` = Kingto.
+
+## 3. Frames
+
+No CRC: every frame has a fixed length with a start byte and an end byte.
+
+| Frame | Bytes | Meaning |
+|---|---|---|
+| Power | `DD 23 33` / `DD 24 33` | on / off |
+| Dim | `56 Y W BR MODE 00 AA` | Y = yellow %, W = 100 − Y (white %), BR = brightness 5..100 %, MODE see below |
+| RGB (music mode) | `78 R G B L F0 EE` | L = level (0..19), bit 7 set when not 0. Only used by the vendor mic mode |
+| Mic mode | `01 F0 32 01 00 18` / `01 0F 32 01 00 18` | music mode on / off (then RGB frames follow) |
+| Query state | `EF 01 77` | lamp answers `66 ?? 23|24 …` (byte 2: 0x23 = on, 0x24 = off) |
+| Query settings | `C5 F0 5C` | lamp answers 12 bytes `2F … X … ` where byte 8 = 1 means "PIN required" |
+| Challenge | `FB <16 bytes 1..90> FA` | lamp answers `F9 <16 bytes> F8` |
+| PIN login | `CF d1 d2 d3 d4 FC` | one digit per byte, default PIN `1234`; answer `A0 F0 …` = OK, `A0 xx …` = wrong |
+| Change PIN | `DF o1 o2 o3 o4 n1 n2 n3 n4 FD` | old PIN, new PIN |
+| PIN required on/off | `F2 00 00 00 00 00 00 00 X 00 00 2F` | X = 1 / 0 |
+
+Other replies the app reacts to (meaning not clear from the code): `70 F0 …`, `B0 F0|EE|xx …`.
+
+### MODE byte of the dim frame
+| MODE | Vendor UI |
+|---|---|
+| 0 | steady light (all sliders and presets) |
+| 1 | flash, white preset row ("flash_w" icon) |
+| 2 | flash, yellow preset row ("flash_y" icon) |
+| 3 | flash, mixed white/yellow row ("flash_yy" icon) |
+| 6 | AI Tricolor only, a preset with value 25 in a 4th row (label unclear) |
+
+Vendor presets (yellow %): white 0, yellow 100, mix 50; brightness 100 / 75 / 50.
+Weather: Sunny 0, Rain 67, Foggy 100, Snow 82. Road: City 20, Road 33, Expressway 0, Ghat 50.
+AI Tricolor adds +20 to Y (max 100) when BR ≤ 50 and Y ≥ 50 (visual correction); BeamCtl does not.
+
+## 4. Connection flow
+
+DRIVELIGHT:
+1. Connect; enable notify on FFD0/FFD4.
+2. On notify success: send the challenge with 16 fresh random bytes (1..90). Repeat every 1 s; after
+   3 tries without answer, disconnect.
+3. On `F9 … F8`: the app compares the 16 bytes with AES-128-ECB(key in the APK, challenge). If they differ
+   it disconnects. This only checks that the *lamp* is genuine; the lamp does not check the app.
+4. 50 ms later `EF 01 77`, 300 ms later `C5 F0 5C`.
+5. Settings answer with byte 8 = 1 → 500 ms later send the stored PIN (`CF …`, default `1234`).
+6. `A0 xx` with xx ≠ F0 → the app asks the user for the PIN.
+
+AI Tricolor: same, but sends `EF 01 77` / `C5 F0 5C` straight after notify success, does not verify the
+challenge answer, and sends the fixed challenge `FB 02 05 05 10 08 23 01 02 00 05 55 22 01 12 13 14 FA`
+to all lamps every 15 s.
+
+BeamCtl: steps 1–2 and 4–6 like DRIVELIGHT, but never disconnects on a missing or "wrong" challenge answer
+(no AES key needed), plus the 15 s keep-alive of AI Tricolor. Writes at most one frame per 30 ms (the vendor
+apps use 20–50 ms; these lamps send no ACKs, so there is no flow control like on PHYPLUS).
+
+Brightness 0 in BeamCtl = `DD 24 33` (power off); the next non-zero brightness sends `DD 23 33` first.
+The firmware flash (HW FLASH effect) maps to MODE 1/2/3 depending on the colour.
+
+## 5. Broadcast lamps (not supported)
+
+AI Tricolor does not connect to lamps named `AIStar…` or `TRI…`. It sends their commands as a BLE
+*advertisement* from the phone instead: service UUID `FFD5`, manufacturer data id `0x4567` (17767) with the
+same command bytes, non-connectable, at most once per second. BeamCtl does not do this (yet).
+
+## 6. Not known / to check on a real lamp
+
+- Whether the lamps accept commands at all without the challenge or PIN step.
+- What the advertisement contains (service UUIDs? manufacturer data?), so the filtered scan can find them.
+- Whether `56` with MODE 1–3 really is the built-in flash, and how fast it flashes.
+- How many frames per second a lamp handles.

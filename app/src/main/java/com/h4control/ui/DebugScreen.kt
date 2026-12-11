@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.H4App
 import com.h4control.ble.BleLog
 import com.h4control.ble.LinkState
+import com.h4control.ble.KingtoProtocol
 import com.h4control.ble.Protocol
 import kotlinx.coroutines.delay
 import java.io.File
@@ -217,7 +218,7 @@ private fun ToolsTab(vm: MainViewModel) {
                     Text(mac, color = H4.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                 }
                 Mono(
-                    "state=${l?.state ?: "-"}  max=${l?.isMax == true}  highlight=${l?.supportsHighLight == true}\n" +
+                    "state=${l?.state ?: "-"}  kind=${l?.kind ?: "-"}  max=${l?.isMax == true}  highlight=${l?.supportsHighLight == true}\n" +
                         "tx=${s.tx.get()}  fail=${s.txFail.get()}  noAck=${s.noCallback.get()}  " +
                         "ack≈${"%.1f".format(s.avgLatencyMs)}ms  rx=${s.rx.get()}\n" +
                         "last disconnect=${s.lastDisconnectStatus?.let(BleLog::gattStatus) ?: "-"}\n" +
@@ -251,6 +252,21 @@ private fun ToolsTab(vm: MainViewModel) {
             SmallButton("HW FLASH OFF") { quick { Protocol.firmwareFlash(it, false) } }
             SmallButton("HIGHLIGHT ON") { quick { Protocol.highLight(true) } }
             SmallButton("HIGHLIGHT OFF") { quick { Protocol.highLight(false) } }
+        }
+        Spacer(Modifier.height(10.dp))
+        SectionLabel("KINGTO LAMPS (EXPERIMENTAL)")
+        Spacer(Modifier.height(6.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("K POWER ON") { quick { KingtoProtocol.POWER_ON } }
+            SmallButton("K POWER OFF") { quick { KingtoProtocol.POWER_OFF } }
+            SmallButton("K WHITE 100%") { quick { KingtoProtocol.dim(100f, 100f) } }
+            SmallButton("K YELLOW 100%") { quick { KingtoProtocol.dim(0f, 100f) } }
+            SmallButton("K MIX 50%") { quick { KingtoProtocol.dim(50f, 50f) } }
+            SmallButton("K FLASH") { quick { KingtoProtocol.dim(50f, 100f, KingtoProtocol.MODE_FLASH_MIX) } }
+            SmallButton("K QUERY STATE") { quick { KingtoProtocol.QUERY_STATE } }
+            SmallButton("K QUERY SETTINGS") { quick { KingtoProtocol.QUERY_SETTINGS } }
+            SmallButton("K CHALLENGE") { quick { KingtoProtocol.challenge() } }
+            SmallButton("K PIN 1234") { quick { KingtoProtocol.pin("1234")!! } }
         }
         Text(
             "Replies from the lamp show up in the LOG tab as green RX lines.",

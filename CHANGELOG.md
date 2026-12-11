@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+- Experimental: support for the second lamp family, Kingto bulbs (DRIVELIGHT / AI Tricolor apps, service
+  `FFD5`). The protocol was recovered from both vendor APKs (they share the same code) and is **not tested
+  on hardware yet**. The app sees which kind a lamp is when it connects; colour, brightness, on/off, the
+  built-in flash, effects and music mode work the same as on the PHYPLUS lamps. Lamps that ask for a PIN
+  get the vendor default `1234`.
+- Scan: also finds lamps that advertise the Kingto service `FFD5`/`FFD0` or manufacturer id `0xD707`.
+  If yours do not show up, use "Show all". The list marks them "KINGTO (experimental)".
+- Debug screen: shows the lamp kind and has quick buttons for Kingto lamps; the log decodes their frames.
+- Protocol write-up: `docs/BLE_PROTOCOL_KINGTO.md`.
+
 ## 0.19
 - The app is now called **BeamCtl**: the PHYPLUS chip is used in many bulb types (H1, H3, H4, H7,
   H8 …), not only H4. It updates over H4 Control as usual; settings, presets and effects stay.

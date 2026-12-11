@@ -157,7 +157,7 @@ class ScreenshotTest {
     @Test fun effects() {
         launch()
         openSheet()
-        compose.onNodeWithText("WIG-WAG").performClick()
+        compose.onNodeWithText("L ⇄ R flash").performClick() // unique: preset P4 also says WIG-WAG
         settle()
         shot("effects")
     }

@@ -128,3 +128,20 @@ be read (the Dart 3.13 snapshot format is not supported by the blutter decompile
 - Other labels: STROBE COLOR, BULB STROBE, HOLD STROBE, FLASH THE CAR, COLOR TEMP, LIGHTS ON/OFF,
   RIGHT LOW / RIGHT FOG. Unknown purpose: the string `LightsUp-QSTAR-2026`.
 
+### Captured LightsUp traffic (fake lamp in nRF Connect, 2026-12-11)
+
+The owner ran a fake lamp (GATT server FFD5/FFD9 + FFD0/FFD4, name `QStar~TEST`) and logged what LightsUp writes.
+All writes are *write without response* to FFD9.
+
+- Dim: `56 Y W BR 00 03 AA`, e.g. `56 2D 37 41 00 03 AA` (Y 45 %, W 55 %, 65 %). Y + W = 100 as in DRIVELIGHT, but
+  LightsUp puts **`03` in byte 5** where DRIVELIGHT/AI Tricolor always send `00`. Meaning unknown (transition speed?);
+  BeamCtl keeps `00` like the original apps. Brightness went down to `0A` (10 %). Frames are often sent 2–3 times.
+- Flash: `DD 23 33`, `56 14 50 64 01 00 AA` (MODE 1, byte 5 = `00`), `DD 24 33` in the same millisecond.
+- Strobe: only power frames, `DD 23 33` / `DD 24 33` alternating every 50–400 ms, then `DD 23 33` + the old dim frame.
+  So the lamp keeps its dim setting while off; BeamCtl now also skips an unchanged dim frame after power on.
+- Code login: `CF 01 02 03 04 FC` (1234) twice, then **`CF 07 01 02 09 FC` (code 7129)**, about 0.7 s apart. Without an
+  answer the app shows "no answer to code login" and "LOCKED BY ANOTHER CODE". So LightsUp tries the default and then
+  its own code. Where 7129 comes from (fixed, per phone, or derived from the lamp, e.g. `LightsUp-QSTAR-2026` + MAC)
+  is not known yet.
+- The connect handshake (challenge / queries) was not captured: the fake lamp refused writes at that moment.
+

@@ -95,6 +95,7 @@ class LightConnection(
 
     // Kingto lamps: power state we last sent (null = unknown) and the lamp's own flash on/off.
     @Volatile private var kingtoPowered: Boolean? = null
+    @Volatile private var lastKingtoDim: ByteArray? = null
     @Volatile private var kingtoFlash = false
     @Volatile private var lastColor: ColorCmd? = null
     @Volatile private var lastWriteAt = 0L
@@ -154,7 +155,10 @@ class LightConnection(
     }
 
     /** Debug console: send these exact bytes (no prefix / CRC added). */
-    fun sendRaw(bytes: ByteArray) = sendControl { bytes }
+    fun sendRaw(bytes: ByteArray) {
+        lastKingtoDim = null // a raw frame may have changed the lamp: send the next colour in full
+        sendControl { bytes }
+    }
 
     /** Queue a control frame; the builder receives "isMax" at send time. */
     fun sendControl(builder: (isMax: Boolean) -> ByteArray) {
@@ -278,6 +282,7 @@ class LightConnection(
         inFlight.set(0)
         acksSeen = false
         kingtoPowered = null
+        lastKingtoDim = null
         challengeAnswered = null
         setInfo { it.copy(pinRejected = false, pinAccepted = false) }
 
@@ -365,7 +370,11 @@ class LightConnection(
         }
         if (kingtoPowered != true && write(KingtoProtocol.POWER_ON)) kingtoPowered = true
         val mode = if (kingtoFlash) KingtoProtocol.flashModeFor(col.color) else KingtoProtocol.MODE_STEADY
-        write(KingtoProtocol.dim(col.color, col.brightness, mode))
+        val dim = KingtoProtocol.dim(col.color, col.brightness, mode)
+        // The lamp keeps its dim setting while switched off (the LightsUp app strobes with power
+        // frames only), so a strobe that does not change colour costs one frame per step.
+        if (lastKingtoDim?.contentEquals(dim) == true) return
+        if (write(dim)) lastKingtoDim = dim
     }
 
     @Suppress("DEPRECATION")

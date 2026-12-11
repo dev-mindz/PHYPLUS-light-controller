@@ -8,6 +8,8 @@
 - Kingto lamps can be locked with a 4-digit code. Setup has a PIN button per Kingto lamp to enter that
   code (stored per lamp, sent right away); it turns red ("PIN WRONG") when the lamp rejects the code.
   Without a code the app uses the vendor default `1234`.
+- Kingto strobes are faster: when the colour does not change, only the on/off frame is sent (the lamp keeps
+  its colour while off, as seen in traffic from the LightsUp app).
 - Scan: also finds lamps that advertise the Kingto service `FFD5`/`FFD0` or manufacturer id `0xD707`.
   If yours do not show up, use "Show all". The list marks them "KINGTO (experimental)".
 - Debug screen: shows the lamp kind and has quick buttons for Kingto lamps; the log decodes their frames.

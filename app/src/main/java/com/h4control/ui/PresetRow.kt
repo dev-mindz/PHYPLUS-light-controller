@@ -68,28 +68,24 @@ fun PresetRow(
 
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         presets.forEachIndexed { n, p ->
             val states = p?.states?.filterKeys { it in current.keys }.orEmpty()
             val first = states.values.firstOrNull()
             val mixed = states.values.distinct().size > 1
             val active = p != null && isActive(p)
             val fx = p?.let(effectLabel)
-            // M3 standard button group of toggle buttons: round at rest, squeezes while pressed,
-            // the preset that matches the lights now turns square-ish with the accent fill.
+            // M3 connected button group (like colour temperature and brightness): the preset that
+            // matches the lights now is fully round with the accent fill.
             val interaction = remember { MutableInteractionSource() }
-            val pressed by interaction.collectIsPressedAsState()
-            val corner by animateDpAsState(
-                when { pressed -> 12.dp; active -> 16.dp; else -> 28.dp },
-                spring(stiffness = Spring.StiffnessMediumLow), label = "corner",
-            )
-            val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHigh, label = "bg")
+            val shape = connectedItemShape(n, presets.size, active, 72.dp)
+            val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHighest, label = "bg")
             val fg by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurface, label = "fg")
             Column(
                 Modifier
                     .weight(1f)
                     .height(72.dp)
-                    .clip(RoundedCornerShape(corner))
+                    .clip(shape)
                     .background(bg)
                     .combinedClickable(
                         interactionSource = interaction,

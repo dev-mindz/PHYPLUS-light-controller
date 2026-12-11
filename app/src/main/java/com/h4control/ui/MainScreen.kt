@@ -259,16 +259,8 @@ fun MainScreen(
                 }
             }
 
-            // ------------------------------------------------------ colour temperature
-            SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.M)
-            ColorTempControl(
-                value = focusState.color,
-                enabled = controlsEnabled,
-                onChange = { v, final -> vm.setColor(v, final) },
-            )
-
             // ------------------------------------------------------ user presets
-            SectionHeader("Presets", hint = "Hold to save", top = Space.L)
+            SectionHeader("Presets", hint = "Hold to save", top = Space.M)
             PresetRow(
                 presets = cfg.presets,
                 current = cfg.slots.associate { it.index to stateOf(it.index) },
@@ -286,6 +278,14 @@ fun MainScreen(
                     }
                 },
                 onSave = { n -> vm.c.savePreset(n) },
+            )
+
+            // ------------------------------------------------------ colour temperature
+            SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.L)
+            ColorTempControl(
+                value = focusState.color,
+                enabled = controlsEnabled,
+                onChange = { v, final -> vm.setColor(v, final) },
             )
 
             // ------------------------------------------------------ brightness

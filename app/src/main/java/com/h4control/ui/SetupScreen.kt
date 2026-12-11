@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,9 +63,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.ble.DEFAULT_KINGTO_PIN
+import com.h4control.ble.LampKind
 import com.h4control.ble.LinkState
 import com.h4control.data.MAX_DIM
 import com.h4control.data.Slot
@@ -80,6 +84,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
 
     var target by rememberSaveable { mutableStateOf(focusSlot) }
     var showAll by rememberSaveable { mutableStateOf(false) }
+    var pinFor by rememberSaveable { mutableStateOf<String?>(null) } // MAC whose PIN dialog is open
     var custom by rememberSaveable {
         mutableStateOf((cfg.rows to cfg.cols) !in listOf(1 to 2, 2 to 2, 1 to 4))
     }
@@ -242,7 +247,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         if (results.isEmpty()) {
             Text(
                 if (scanning) "Searching… make sure the lights are powered."
-                else "No devices found. Tap SCAN, or enable \"Show all\" if your lights don't advertise the FF01 service.",
+                else "No devices found. Tap SCAN, or enable \"Show all\" if your lights don't advertise a known lamp service (FF01 / FFD5).",
                 color = H4.Muted, fontSize = 13.sp,
             )
         }
@@ -250,6 +255,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             val slot = cfg.slots.firstOrNull { it.mac == d.mac }
             val state = d.mac.let { links[it]?.state }
             val isMax = links[d.mac]?.isMax == true || d.mac in cfg.maxMacs
+            val isKingto = d.kingto || links[d.mac]?.kind == LampKind.KINGTO
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -271,6 +277,8 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                             buildString {
                                 append(d.mac); append(" · ${d.rssi} dBm")
                                 if (isMax) append(" · MAX")
+                                if (isKingto) append(" · KINGTO (experimental)")
+                                if (links[d.mac]?.pinAccepted == true) append(" · PIN OK")
                                 if (slot != null) append(" · ${slot.name}")
                             },
                             color = H4.Muted, fontSize = 11.sp,
@@ -284,6 +292,18 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                             Modifier.clip(RoundedCornerShape(4.dp)).background(H4.Amber)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) { Text("LAMP", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    if (isKingto && slot != null) {
+                        Gap(8.dp)
+                        val rejected = links[d.mac]?.pinRejected == true
+                        Box(
+                            Modifier.clip(RoundedCornerShape(50))
+                                .border(1.dp, if (rejected) H4.Red else H4.Muted, RoundedCornerShape(50))
+                                .clickable { pinFor = d.mac }.padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(if (rejected) "PIN WRONG" else "PIN", color = if (rejected) H4.Red else H4.Text,
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
                     }
                     Spacer(Modifier.weight(1f))
                     BlinkButton(identifying[d.mac]) { vm.c.identify(d.mac) }
@@ -303,6 +323,14 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                 }
             }
         } }
+        pinFor?.let { mac ->
+            KingtoPinDialog(
+                current = cfg.kingtoPins[mac],
+                rejected = links[mac]?.pinRejected == true,
+                onSave = { vm.c.setKingtoPin(mac, it); pinFor = null },
+                onDismiss = { pinFor = null },
+            )
+        }
 
         // ---------------------------------------------------------------- advanced
         Spacer(Modifier.height(16.dp))
@@ -546,6 +574,55 @@ fun TileEditDialog(
         },
         confirmButton = {
             TextButton(onClick = { onRename(name.ifBlank { null }) }) { Text("SAVE", color = H4.Text) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = H4.Muted) } },
+    )
+}
+
+/** Enter the 4-digit code of a Kingto lamp that was locked (e.g. with the LightsUp or DRIVELIGHT app). */
+@Composable
+private fun KingtoPinDialog(
+    current: String?,
+    rejected: Boolean,
+    onSave: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pin by remember { mutableStateOf(current ?: "") }
+    val valid = pin.isEmpty() || (pin.length == 4 && pin.all { it.isDigit() })
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = H4.Surface,
+        title = { Text("Lamp PIN", color = H4.Text) },
+        text = {
+            Column {
+                Text(
+                    "Kingto lamps can be locked with a 4-digit code. If yours is locked, enter its code here. " +
+                        "Leave empty for the default code $DEFAULT_KINGTO_PIN.",
+                    color = H4.Muted, fontSize = 13.sp,
+                )
+                if (rejected) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("The lamp rejected the current code.", color = H4.Red, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = pin,
+                    onValueChange = { v -> pin = v.filter { it.isDigit() }.take(4) },
+                    placeholder = { Text(DEFAULT_KINGTO_PIN) },
+                    label = { Text("PIN (4 digits)") },
+                    singleLine = true,
+                    isError = !valid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = H4.Amber, focusedLabelColor = H4.Amber, cursorColor = H4.Amber,
+                    ),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(pin.ifEmpty { null }) }, enabled = valid) {
+                Text("SAVE & SEND", color = if (valid) H4.Text else H4.Muted)
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = H4.Muted) } },
     )

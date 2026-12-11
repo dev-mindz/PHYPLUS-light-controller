@@ -30,6 +30,14 @@ import java.util.concurrent.atomic.AtomicReference
 
 enum class LinkState { DISCONNECTED, CONNECTING, READY }
 
+/** Which chip/protocol a lamp speaks; found from its GATT services on connect. */
+enum class LampKind {
+    /** SPM LED / KLightPlus, PHYPLUS chip, service FF01 (docs/BLE_PROTOCOL.md). */
+    PHYPLUS,
+    /** Kingto (DRIVELIGHT / AI Tricolor apps), service FFD5 (docs/BLE_PROTOCOL_KINGTO.md). Experimental. */
+    KINGTO,
+}
+
 data class LinkInfo(
     val mac: String,
     val state: LinkState = LinkState.DISCONNECTED,
@@ -37,6 +45,11 @@ data class LinkInfo(
     val supportsHighLight: Boolean = false,
     /** GATT Device Name (0x2A00), read once per connection. */
     val deviceName: String? = null,
+    val kind: LampKind = LampKind.PHYPLUS,
+    /** Kingto: the lamp rejected the PIN we sent (locked with another code). */
+    val pinRejected: Boolean = false,
+    /** Kingto: the lamp accepted the PIN. */
+    val pinAccepted: Boolean = false,
 )
 
 /** Desired colour state; the frame is built at send time so it follows late MAX detection. */
@@ -54,6 +67,8 @@ class LightConnection(
     private val scope: CoroutineScope,
     knownMax: Boolean,
     private val onInfo: (LinkInfo) -> Unit,
+    /** PIN sent to Kingto lamps that ask for one (vendor default "1234"). */
+    private val kingtoPin: () -> String = { "1234" },
 ) {
     private val _info = MutableStateFlow(LinkInfo(mac, isMax = knownMax))
     val info: StateFlow<LinkInfo> = _info
@@ -77,6 +92,14 @@ class LightConnection(
     private val inFlight = java.util.concurrent.atomic.AtomicInteger(0)
     private val ackSignal = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var acksSeen = false
+
+    // Kingto lamps: power state we last sent (null = unknown) and the lamp's own flash on/off.
+    @Volatile private var kingtoPowered: Boolean? = null
+    @Volatile private var lastKingtoDim: ByteArray? = null
+    @Volatile private var kingtoFlash = false
+    @Volatile private var lastColor: ColorCmd? = null
+    @Volatile private var lastWriteAt = 0L
+    private val kind get() = _info.value.kind
 
     @Volatile private var wanted = false
     private var job: Job? = null
@@ -106,6 +129,24 @@ class LightConnection(
         wake.trySend(Unit)
     }
 
+    /** Kingto: (re)send the current PIN now, e.g. right after the user typed a new one. */
+    fun resendPin() {
+        if (kind != LampKind.KINGTO) return
+        val pin = KingtoProtocol.pin(kingtoPin()) ?: return
+        setInfo { it.copy(pinRejected = false) }
+        sendControl { pin }
+    }
+
+    /**
+     * Kingto lamps have no separate flash command: the flash is a mode byte in the dim frame.
+     * Switches it and re-sends the last colour so the change takes effect.
+     */
+    fun setKingtoFlash(on: Boolean) {
+        kingtoFlash = on
+        lastColor?.let { pendingColor.compareAndSet(null, it) }
+        wake.trySend(Unit)
+    }
+
     /** Suspend until nothing is queued or in flight (or [timeoutMs] passes). */
     suspend fun awaitIdle(timeoutMs: Long = 400) {
         withTimeoutOrNull(timeoutMs) {
@@ -114,7 +155,10 @@ class LightConnection(
     }
 
     /** Debug console: send these exact bytes (no prefix / CRC added). */
-    fun sendRaw(bytes: ByteArray) = sendControl { bytes }
+    fun sendRaw(bytes: ByteArray) {
+        lastKingtoDim = null // a raw frame may have changed the lamp: send the next colour in full
+        sendControl { bytes }
+    }
 
     /** Queue a control frame; the builder receives "isMax" at send time. */
     fun sendControl(builder: (isMax: Boolean) -> ByteArray) {
@@ -186,11 +230,27 @@ class LightConnection(
         BleLog.stats(mac).services = layout
         BleLog.conn(mac, "services: $layout")
         val service = g.getService(Protocol.SERVICE_UUID)
-        if (service == null) { BleLog.err(mac, "service FF01 not found"); return@coroutineScope false }
-        val w = service.getCharacteristic(Protocol.WRITE_UUID)
-        if (w == null) { BleLog.err(mac, "write characteristic FF02 not found"); return@coroutineScope false }
-        val n = service.getCharacteristic(Protocol.NOTIFY_UUID)
-        if (n == null) BleLog.err(mac, "notify characteristic FF03 not found (no replies possible)")
+        val kService = g.getService(KingtoProtocol.WRITE_SERVICE_UUID)
+        val w: BluetoothGattCharacteristic
+        val n: BluetoothGattCharacteristic?
+        if (service != null) {
+            setInfo { it.copy(kind = LampKind.PHYPLUS) }
+            w = service.getCharacteristic(Protocol.WRITE_UUID)
+                ?: run { BleLog.err(mac, "write characteristic FF02 not found"); return@coroutineScope false }
+            n = service.getCharacteristic(Protocol.NOTIFY_UUID)
+            if (n == null) BleLog.err(mac, "notify characteristic FF03 not found (no replies possible)")
+        } else if (kService != null) {
+            setInfo { it.copy(kind = LampKind.KINGTO) }
+            BleLog.conn(mac, "Kingto lamp (service FFD5): experimental protocol")
+            w = kService.getCharacteristic(KingtoProtocol.WRITE_UUID)
+                ?: run { BleLog.err(mac, "write characteristic FFD9 not found"); return@coroutineScope false }
+            n = g.getService(KingtoProtocol.NOTIFY_SERVICE_UUID)?.getCharacteristic(KingtoProtocol.NOTIFY_UUID)
+                ?: g.getService(KingtoProtocol.ALT_NOTIFY_SERVICE_UUID)?.getCharacteristic(KingtoProtocol.ALT_NOTIFY_UUID)
+            if (n == null) BleLog.err(mac, "notify characteristic FFD4/FFE1 not found (no replies possible)")
+        } else {
+            BleLog.err(mac, "no known lamp service (FF01 or FFD5) found")
+            return@coroutineScope false
+        }
         writeChar = w
 
         // Handshake step 1: enable notifications on FF03 (CCCD).
@@ -221,17 +281,55 @@ class LightConnection(
         BleLog.conn(mac, "connection priority HIGH requested: $prio")
         inFlight.set(0)
         acksSeen = false
+        kingtoPowered = null
+        lastKingtoDim = null
+        challengeAnswered = null
+        setInfo { it.copy(pinRejected = false, pinAccepted = false) }
 
         val writer = launch { writerLoop() }
-        // Handshake step 2/3, exactly like the vendor app.
-        sendControl { Protocol.QUERY_HIGHLIGHT }
-        launch { delay(200); sendControl { Protocol.QUERY_MODEL } }
+        var keepAlive: Job? = null
+        if (kind == LampKind.KINGTO) {
+            keepAlive = launch { kingtoHandshake() }
+        } else {
+            // Handshake step 2/3, exactly like the vendor app.
+            sendControl { Protocol.QUERY_HIGHLIGHT }
+            launch { delay(200); sendControl { Protocol.QUERY_MODEL } }
+        }
 
         setInfo { it.copy(state = LinkState.READY) }
         BleLog.conn(mac, "READY (${System.currentTimeMillis() - t0}ms total)")
         d.await()
+        keepAlive?.cancel()
         writer.cancel()
         true
+    }
+
+    @Volatile private var challengeAnswered: CompletableDeferred<Unit>? = null
+
+    /**
+     * Kingto handshake as DRIVELIGHT does it: challenge (up to 3 tries, 1 s apart), then the
+     * state and settings queries. DRIVELIGHT drops the link when the lamp never answers the
+     * challenge; we keep it (and log it), the lamp may still accept commands. Afterwards the
+     * challenge is repeated every 15 s as keep-alive, like AI Tricolor does.
+     */
+    private suspend fun kingtoHandshake() {
+        val answered = CompletableDeferred<Unit>().also { challengeAnswered = it }
+        val ch = KingtoProtocol.challenge()
+        var ok = false
+        for (attempt in 1..3) {
+            sendControl { ch }
+            if (withTimeoutOrNull(1_000) { answered.await() } != null) { ok = true; break }
+        }
+        if (ok) BleLog.conn(mac, "Kingto challenge answered")
+        else BleLog.err(mac, "Kingto lamp did not answer the challenge (vendor app would disconnect)")
+        delay(50)
+        sendControl { KingtoProtocol.QUERY_STATE }
+        delay(250)
+        sendControl { KingtoProtocol.QUERY_SETTINGS }
+        while (currentCoroutineContext().isActive) {
+            delay(15_000)
+            sendControl { KingtoProtocol.CHALLENGE_FIXED }
+        }
     }
 
     /** Wait until the lamp has room for another frame (or give up waiting after a while). */
@@ -255,17 +353,41 @@ class LightConnection(
             }
             val col = pendingColor.getAndSet(null)
             if (col != null) {
-                write(Protocol.setColor(_info.value.isMax, col.color, col.brightness, col.offByte))
+                lastColor = col
+                if (kind == LampKind.KINGTO) writeKingtoColor(col)
+                else write(Protocol.setColor(_info.value.isMax, col.color, col.brightness, col.offByte))
                 continue
             }
             wake.receive()
         }
     }
 
+    /** Kingto: brightness 0 = power off; anything else = power on (if needed) + dim frame. */
+    private suspend fun writeKingtoColor(col: ColorCmd) {
+        if (col.brightness <= 0f) {
+            if (kingtoPowered != false && write(KingtoProtocol.POWER_OFF)) kingtoPowered = false
+            return
+        }
+        if (kingtoPowered != true && write(KingtoProtocol.POWER_ON)) kingtoPowered = true
+        val mode = if (kingtoFlash) KingtoProtocol.flashModeFor(col.color) else KingtoProtocol.MODE_STEADY
+        val dim = KingtoProtocol.dim(col.color, col.brightness, mode)
+        // The lamp keeps its dim setting while switched off (the LightsUp app strobes with power
+        // frames only), so a strobe that does not change colour costs one frame per step.
+        if (lastKingtoDim?.contentEquals(dim) == true) return
+        if (write(dim)) lastKingtoDim = dim
+    }
+
     @Suppress("DEPRECATION")
     private suspend fun write(data: ByteArray): Boolean {
         val g = gatt ?: return false
         val ch = writeChar ?: return false
+        if (kind == LampKind.KINGTO) {
+            // The vendor apps never send faster than one frame per 20-50 ms and these lamps send
+            // no ACKs, so there is no flow control to lean on: keep a fixed gap.
+            val wait = lastWriteAt + KINGTO_MIN_GAP_MS - System.currentTimeMillis()
+            if (wait > 0) delay(wait)
+            lastWriteAt = System.currentTimeMillis()
+        }
         repeat(3) { attempt ->
             val done = CompletableDeferred<Int>().also { opDone = it }
             val t0 = System.nanoTime()
@@ -319,6 +441,33 @@ class LightConnection(
     private fun handleNotify(value: ByteArray) {
         val hex = value.joinToString("") { "%02x".format(it) }
         BleLog.rx(mac, value)
+        if (kind == LampKind.KINGTO) {
+            // Kingto lamps only answer queries, they do not ACK every frame: no flow control.
+            if (KingtoProtocol.isChallengeAnswer(value)) challengeAnswered?.complete(Unit)
+            if (value.size >= 3 && value[0] == 0x66.toByte()) {
+                when (value[2]) {
+                    0x23.toByte() -> kingtoPowered = true
+                    0x24.toByte() -> kingtoPowered = false
+                }
+            }
+            if (KingtoProtocol.wantsPin(value)) {
+                val pin = KingtoProtocol.pin(kingtoPin())
+                if (pin != null) {
+                    BleLog.conn(mac, "Kingto lamp wants a PIN, sending it")
+                    scope.launch { delay(500); sendControl { pin } }
+                } else BleLog.err(mac, "Kingto lamp wants a PIN but the stored PIN is not 4 digits")
+            }
+            if (value.size >= 2 && value[0] == 0xA0.toByte()) {
+                if (value[1] == 0xF0.toByte()) {
+                    BleLog.conn(mac, "Kingto lamp accepted the PIN")
+                    setInfo { it.copy(pinRejected = false, pinAccepted = true) }
+                } else {
+                    BleLog.err(mac, "Kingto lamp rejected the PIN (locked with another code?)")
+                    setInfo { it.copy(pinRejected = true, pinAccepted = false) }
+                }
+            }
+            return
+        }
         acksSeen = true
         if (inFlight.decrementAndGet() < 0) inFlight.set(0)
         ackSignal.trySend(Unit)
@@ -417,6 +566,7 @@ class LightConnection(
         private const val OP_INTERVAL_MS = 10L
         private const val ACK_WINDOW = 2
         private const val ACK_TIMEOUT_MS = 400L
+        private const val KINGTO_MIN_GAP_MS = 30L
         private val GAP_SERVICE = java.util.UUID.fromString("00001800-0000-1000-8000-00805f9b34fb")
         private val DEVICE_NAME = java.util.UUID.fromString("00002a00-0000-1000-8000-00805f9b34fb")
     }

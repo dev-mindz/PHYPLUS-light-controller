@@ -7,6 +7,19 @@
 - New MORSE tab next to EFFECTS / PADS / MUSIC: a big SOS button and a text field to flash your own
   message in Morse code on all lamps. Shows the letter being sent, speed 5–30 WPM, repeat or once.
   Text, speed and repeat are remembered, and a preset can store a Morse message.
+- Experimental: support for the second lamp family, Kingto bulbs (DRIVELIGHT / AI Tricolor apps, service
+  `FFD5`). The protocol was recovered from both vendor APKs (they share the same code) and is **not tested
+  on hardware yet**. The app sees which kind a lamp is when it connects; colour, brightness, on/off, the
+  built-in flash, effects and music mode work the same as on the PHYPLUS lamps.
+- Kingto lamps can be locked with a 4-digit code. Setup has a PIN button per Kingto lamp to enter that
+  code (stored per lamp, sent right away); it turns red ("PIN WRONG") when the lamp rejects the code.
+  Without a code the app uses the vendor default `1234`.
+- Kingto strobes are faster: when the colour does not change, only the on/off frame is sent (the lamp keeps
+  its colour while off, as seen in traffic from the LightsUp app).
+- Scan: also finds lamps that advertise the Kingto service `FFD5`/`FFD0` or manufacturer id `0xD707`.
+  If yours do not show up, use "Show all". The list marks them "KINGTO (experimental)".
+- Debug screen: shows the lamp kind and has quick buttons for Kingto lamps; the log decodes their frames.
+- Protocol write-up: `docs/BLE_PROTOCOL_KINGTO.md`.
 
 ## 0.19
 - The app is now called **BeamCtl**: the PHYPLUS chip is used in many bulb types (H1, H3, H4, H7,

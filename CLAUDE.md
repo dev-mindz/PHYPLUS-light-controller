@@ -56,8 +56,11 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
   only the ones meant for the README, and not only a description of them.
 
 ## Decisions already made
-- Scanner filters on service UUID `FF01` only. Do NOT add a device-name filter: names differ per
-  manufacturer while the chip/service stays the same.
+- Scanner filters on service UUID `FF01` (PHYPLUS) and, for Kingto lamps, service `FFD5`/`FFD0` or
+  manufacturer id `0xD707`. Do NOT add a device-name filter: names differ per manufacturer while the
+  chip/service stays the same. The lamp kind is decided from the GATT services after connecting.
+- Kingto lamps (DRIVELIGHT / AI Tricolor): `docs/BLE_PROTOCOL_KINGTO.md`, frames in `KingtoProtocolTest`.
+  Recovered from the APKs only; the owner has no such lamp, so keep it marked experimental.
 - Protocol frames are covered by `ProtocolTest`; keep it passing. Audio detection: `AudioAnalyzerTest`.
 - Music mode "phone audio" uses `android.media.audiofx.Visualizer` (session 0). Do NOT go back to
   MediaProjection / AudioPlaybackCapture: Spotify blocks it and the cast prompt blocks screen recording.

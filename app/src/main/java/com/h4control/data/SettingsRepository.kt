@@ -145,6 +145,8 @@ data class AppConfig(
     val debug: Boolean = false,
     /** Advertised BLE name per MAC, remembered at assign time (connected lamps stop advertising). */
     val deviceNames: Map<String, String> = emptyMap(),
+    /** PIN per MAC for Kingto lamps that are locked with a code (default "1234" when absent). */
+    val kingtoPins: Map<String, String> = emptyMap(),
     /** User-made effects (kept across app updates: stored in the app's settings). */
     val customEffects: List<com.h4control.effects.CustomEffect> = emptyList(),
     /** User presets on the main screen; null = empty. */
@@ -189,6 +191,8 @@ class SettingsRepository(private val context: Context) {
         fun bright(i: Int) = floatPreferencesKey("slot_${i}_bright")
         const val DEV_PREFIX = "devname_"
         fun devName(mac: String) = stringPreferencesKey(DEV_PREFIX + mac)
+        const val PIN_PREFIX = "kingto_pin_"
+        fun pin(mac: String) = stringPreferencesKey(PIN_PREFIX + mac)
         fun preset(n: Int) = stringPreferencesKey("preset_$n")
     }
 
@@ -216,6 +220,8 @@ class SettingsRepository(private val context: Context) {
             presets = List(PRESET_COUNT) { n -> Preset.decode(this[K.preset(n)]) },
             deviceNames = asMap().entries.filter { it.key.name.startsWith(K.DEV_PREFIX) }
                 .associate { it.key.name.removePrefix(K.DEV_PREFIX) to it.value.toString() },
+            kingtoPins = asMap().entries.filter { it.key.name.startsWith(K.PIN_PREFIX) }
+                .associate { it.key.name.removePrefix(K.PIN_PREFIX) to it.value.toString() },
             loaded = true,
         )
     }
@@ -263,6 +269,11 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun saveCustomEffects(list: List<com.h4control.effects.CustomEffect>) =
         context.store.edit { it[K.custom] = com.h4control.effects.CustomCodec.encode(list) }
+
+    /** Store the PIN of a Kingto lamp; null or blank = back to the default "1234". */
+    suspend fun setKingtoPin(mac: String, pin: String?) = context.store.edit {
+        if (pin.isNullOrBlank()) it.remove(K.pin(mac)) else it[K.pin(mac)] = pin
+    }
 
     suspend fun setDebug(on: Boolean) = context.store.edit { it[K.debug] = on }
 

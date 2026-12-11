@@ -93,6 +93,7 @@ object Protocol {
     /** Short human-readable meaning of a frame, for the debug log. */
     fun describe(frame: ByteArray, fromLamp: Boolean = false): String {
         if (frame.isEmpty()) return "(empty)"
+        if (KingtoProtocol.looksLikeOurs(frame)) return KingtoProtocol.describe(frame, fromLamp)
         val u = frame.map { it.toInt() and 0xFF }
         val crc = if (frame.size >= 2) (if (verify(frame)) "" else "  [CRC BAD]") else ""
         val text = String(frame, Charsets.UTF_8)

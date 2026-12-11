@@ -196,6 +196,7 @@ class LightController(context: Context) {
             }
         }
         BleLog.info("app start v${BuildConfig.VERSION_NAME}")
+        scope.launch { config.map { it.kingtoPins }.distinctUntilChanged().collect { bus.kingtoPins = it } }
         // Keep connections in step with the saved MAC → slot mapping.
         scope.launch {
             config.map { it.loaded to it.assignedMacs }.distinctUntilChanged().collect { (loaded, macs) ->
@@ -525,6 +526,15 @@ class LightController(context: Context) {
         }
     }
     fun rename(index: Int, name: String?) = scope.launch { repo.rename(index, name) }
+
+    /** Save the PIN of a Kingto lamp and send it straight away (blank = back to "1234"). */
+    fun setKingtoPin(mac: String, pin: String?) = scope.launch {
+        val p = pin?.trim()?.takeIf { it.isNotEmpty() }
+        repo.setKingtoPin(mac, p)
+        bus.kingtoPins = if (p == null) bus.kingtoPins - mac else bus.kingtoPins + (mac to p)
+        BleLog.info("Kingto PIN for $mac ${if (p == null) "reset to default" else "changed"}")
+        bus.resendKingtoPin(mac)
+    }
     fun setOffByte(v: Int) = scope.launch { repo.setOffByte(v) }
     fun setDebug(on: Boolean) = scope.launch { repo.setDebug(on) }
 

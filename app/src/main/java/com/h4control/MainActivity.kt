@@ -122,7 +122,9 @@ class MainActivity : ComponentActivity() {
                         delay(2_000)
                     }
                 }
-                Box(Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding()) { App() }
+                androidx.compose.runtime.CompositionLocalProvider(com.h4control.ui.LocalShowHints provides themeCfg.debug) {
+                    Box(Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding()) { App() }
+                }
             }
         }
     }

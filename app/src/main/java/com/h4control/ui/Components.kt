@@ -15,6 +15,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,10 +79,7 @@ fun BeamToggleGroup(
     val scheme = MaterialTheme.colorScheme
     Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         items.forEachIndexed { i, item ->
-            val full = height / 2
-            val inner = 8.dp
-            val start by animateDpAsState(if (i == 0 || item.checked) full else inner, spring(stiffness = Spring.StiffnessMediumLow), label = "start")
-            val end by animateDpAsState(if (i == items.lastIndex || item.checked) full else inner, spring(stiffness = Spring.StiffnessMediumLow), label = "end")
+            val shape = connectedItemShape(i, items.size, item.checked, height)
             val bg by animateColorAsState(if (item.checked) scheme.primary else scheme.surfaceContainerHighest, label = "bg")
             val fg by animateColorAsState(if (item.checked) scheme.onPrimary else scheme.onSurfaceVariant, label = "fg")
             Surface(
@@ -84,7 +87,7 @@ fun BeamToggleGroup(
                 onCheckedChange = item.onChange,
                 // Longer labels get a little more room so nothing is cut.
                 modifier = Modifier.weight(if (equalWidth) 1f else item.label.length + 6f).fillMaxHeight(),
-                shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end),
+                shape = shape,
                 color = bg,
                 contentColor = fg,
             ) {
@@ -99,6 +102,48 @@ fun BeamToggleGroup(
                     }
                     Text(item.label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Shape of item [index] of [count] in a connected button group: fully round outer corners, 8 dp
+ * inner corners, and a checked item morphs to fully round (spring).
+ */
+@Composable
+fun connectedItemShape(index: Int, count: Int, checked: Boolean, height: Dp): RoundedCornerShape {
+    val full = height / 2
+    val inner = 8.dp
+    val start by animateDpAsState(if (index == 0 || checked) full else inner, spring(stiffness = Spring.StiffnessMediumLow), label = "start")
+    val end by animateDpAsState(if (index == count - 1 || checked) full else inner, spring(stiffness = Spring.StiffnessMediumLow), label = "end")
+    return RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
+}
+
+/**
+ * The look of a connected single-choice button group, without touch handling: for controls whose
+ * parent handles the gestures (tap = preset, hold = slider, see HoldSlider). The chosen item is
+ * fully round with the accent fill.
+ */
+@Composable
+fun ConnectedGroupFace(
+    count: Int,
+    selected: Int,
+    height: Dp,
+    modifier: Modifier = Modifier.fillMaxSize(),
+    item: @Composable (index: Int, checked: Boolean) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (i in 0 until count) {
+            val checked = i == selected
+            val bg by animateColorAsState(if (checked) scheme.primary else scheme.surfaceContainerHighest, label = "bg")
+            val fg by animateColorAsState(if (checked) scheme.onPrimary else scheme.onSurface, label = "fg")
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(connectedItemShape(i, count, checked, height)).background(bg),
+                contentAlignment = Alignment.Center,
+            ) {
+                CompositionLocalProvider(LocalContentColor provides fg) { item(i, checked) }
             }
         }
     }

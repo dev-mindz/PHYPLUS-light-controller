@@ -171,7 +171,11 @@ fun MainScreen(
                     !cfg.powerOn -> "Lights off"
                     else -> "${colorLabel(focusState.color)} · ${focusState.brightness.roundToInt()}%"
                 },
-                label = if (running != null) "Effect running · double-tap background = stop" else "Now · double-tap background = panic reset",
+                label = when {
+                    !showHints() -> if (running != null) "Effect running" else "Now"
+                    running != null -> "Effect running · double-tap background = stop"
+                    else -> "Now · double-tap background = panic reset"
+                },
                 tint = lampColor(focusState.color),
                 level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
             )
@@ -243,12 +247,12 @@ fun MainScreen(
                     } else if (locked) {
                         Icon(Icons.Filled.Lock, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                         Gap(Space.XS)
-                        Text("Locked · hold 3 s", style = type.labelLarge, color = scheme.primary)
+                        Text(if (showHints()) "Locked · hold 3 s" else "Locked", style = type.labelLarge, color = scheme.primary)
                     } else {
                         Dot(if (cfg.powerOn) H4.Green else scheme.error, 8.dp)
                         Gap(Space.S)
                         Text(
-                            "${if (cfg.powerOn) "On" else "Off"} · hold 3 s to lock",
+                            (if (cfg.powerOn) "On" else "Off") + (if (showHints()) " · hold 3 s to lock" else ""),
                             style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,
                         )
                     }
@@ -256,7 +260,7 @@ fun MainScreen(
             }
 
             // ------------------------------------------------------ colour temperature
-            SectionHeader("Colour temperature", supporting = "Hold to slide", top = Space.M)
+            SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.M)
             ColorTempControl(
                 value = focusState.color,
                 enabled = controlsEnabled,
@@ -264,7 +268,7 @@ fun MainScreen(
             )
 
             // ------------------------------------------------------ user presets
-            SectionHeader("Presets", supporting = "Hold to save", top = Space.L)
+            SectionHeader("Presets", hint = "Hold to save", top = Space.L)
             PresetRow(
                 presets = cfg.presets,
                 current = cfg.slots.associate { it.index to stateOf(it.index) },
@@ -285,7 +289,7 @@ fun MainScreen(
             )
 
             // ------------------------------------------------------ brightness
-            SectionHeader("Brightness", supporting = "Hold to slide", top = Space.L)
+            SectionHeader("Brightness", hint = "Hold to slide", top = Space.L)
             BrightnessControl(
                 value = focusState.brightness,
                 tint = lampColor(focusState.color),

@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,6 +67,8 @@ fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     supporting: String? = null,
+    /** Gesture hint ("Hold to slide"): shown on the right only in debug mode. */
+    hint: String? = null,
     top: Dp = Space.XL,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -73,6 +76,7 @@ fun SectionHeader(
         modifier.fillMaxWidth().padding(top = top, bottom = Space.S),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val right = supporting ?: hint?.takeIf { LocalShowHints.current }
         // The title never shrinks; the supporting text takes what is left and is cut if needed.
         Text(
             title,
@@ -82,9 +86,9 @@ fun SectionHeader(
         )
         Spacer(Modifier.width(Space.M))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            if (supporting != null) {
+            if (right != null) {
                 Text(
-                    supporting,
+                    right,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -97,10 +101,31 @@ fun SectionHeader(
     }
 }
 
-/** Body-small helper text in on-surface-variant. */
+/**
+ * True when explanation texts are shown. The owner wants a clean UI: help texts, tile subtitles and
+ * gesture hints only appear while debug mode is on. Provided in MainActivity from the config.
+ */
+val LocalShowHints = compositionLocalOf { false }
+
+/** True when explanation texts are shown (debug mode). */
 @Composable
-fun SupportingText(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
-    Text(text, style = MaterialTheme.typography.bodySmall, color = color, modifier = modifier)
+fun showHints(): Boolean = LocalShowHints.current
+
+/**
+ * Body-small helper text in on-surface-variant. Only shown in debug mode, unless [always]
+ * (errors and live status that the user needs to act on).
+ */
+@Composable
+fun SupportingText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    always: Boolean = false,
+) {
+    if (always || LocalShowHints.current) {
+        Text(text, style = MaterialTheme.typography.bodySmall, color = color, modifier = modifier)
+    }
+}
 
 /** Filled Material 3 card (surface container) with 16 dp padding. */
 @Composable
@@ -145,3 +170,12 @@ fun BeamTopBar(
         ),
     )
 }
+
+/**
+ * Sentence case for names stored in capitals ("WIG-WAG" → "Wig-wag", "BASS + HATS" → "Bass + hats"),
+ * as Material 3 labels use. Short all-caps words stay (SOS, HW).
+ */
+fun displayName(s: String): String =
+    s.split(" ").joinToString(" ") { w ->
+        if (w.length <= 3 && w.any { it.isLetter() } && w.filter { it.isLetter() }.all { it.isUpperCase() }) w else w.lowercase()
+    }.replaceFirstChar { it.uppercase() }

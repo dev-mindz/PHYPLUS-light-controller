@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,7 +56,7 @@ fun ColorTempControl(
 
     HoldSlider(
         enabled = enabled,
-        height = 80.dp,
+        height = 56.dp,
         modifier = modifier,
         onTap = { f ->
             val idx = (f * COLOR_PRESETS.size).toInt().coerceIn(0, COLOR_PRESETS.lastIndex)
@@ -67,7 +68,7 @@ fun ColorTempControl(
             BoxWithConstraints(
                 Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(Brush.horizontalGradient(listOf(lampColor(100f), lampColor(50f), lampColor(0f)))),
             ) {
                 val x = maxWidth * f
@@ -86,46 +87,30 @@ fun ColorTempControl(
             }
         },
         presets = {
+            // Material 3 connected button group (single choice); the parent HoldSlider handles touch.
             val nearest = COLOR_PRESETS.minBy { abs(it.value - value) }
-            val scheme = MaterialTheme.colorScheme
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
-                COLOR_PRESETS.forEach { p ->
-                    val active = p == nearest
-                    val exact = abs(p.value - value) < 1f
-                    val tint = lampColor(p.value)
-                    val isYellow = p.value <= 25f
-                    val accent = if (isYellow) H4.Lamp else scheme.onSurface
-                    Row(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .card(
-                                selected = active,
-                                radius = 20.dp,
-                                fill = if (active && isYellow) H4.LampDim else scheme.surfaceContainerHigh,
-                                borderColor = if (active) accent else Color.Transparent,
-                            )
-                            .padding(horizontal = Space.M),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        HeadlightIcon(
-                            tint = if (active && !exact) lampColor(value) else tint,
-                            beamColor = if (p.value == 50f) H4.Lamp else tint,
-                            modifier = Modifier.width(28.dp).height(18.dp),
+            ConnectedGroupFace(COLOR_PRESETS.size, COLOR_PRESETS.indexOf(nearest), height = 56.dp) { i, active ->
+                val p = COLOR_PRESETS[i]
+                val exact = abs(p.value - value) < 1f
+                val tint = lampColor(p.value)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HeadlightIcon(
+                        tint = if (active && !exact) lampColor(value) else tint,
+                        beamColor = if (p.value == 50f) H4.Lamp else tint,
+                        modifier = Modifier.width(28.dp).height(18.dp),
+                    )
+                    Gap(Space.S)
+                    Column {
+                        Text(
+                            "${kelvinOf(if (active) value else p.value)}K",
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
                         )
-                        Gap(Space.S)
-                        Column {
-                            Text(
-                                "${kelvinOf(if (active) value else p.value)}K",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = if (active) accent else scheme.onSurface,
-                                maxLines = 1,
-                            )
+                        if (showHints()) {
                             Text(
                                 if (active && !exact) "Custom" else p.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (active && isYellow) H4.Lamp.copy(alpha = 0.8f) else scheme.onSurfaceVariant,
+                                color = LocalContentColor.current.copy(alpha = 0.75f),
                                 maxLines = 1,
                             )
                         }

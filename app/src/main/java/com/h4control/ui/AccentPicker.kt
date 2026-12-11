@@ -154,9 +154,9 @@ private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: 
                 PickerSlider("Hue", hue / 360f, picked, rainbow = true) { hue = it * 360f }
                 PickerSlider("Saturation", sat, picked) { sat = it.coerceAtLeast(0.05f) }
                 PickerSlider("Brightness", value, picked) { value = it.coerceAtLeast(0.35f) }
-                Text(
+                SupportingText(
                     "Very dark colours are limited so buttons stay readable on the dark background.",
-                    style = MaterialTheme.typography.bodySmall, color = H4.Muted, modifier = Modifier.padding(top = Space.XS),
+                    Modifier.padding(top = Space.XS),
                 )
             }
         },

@@ -164,8 +164,9 @@ class ScreenshotTest {
     @Test fun effects() {
         launch()
         openSheet()
-        compose.onNodeWithText("L ⇄ R flash").performClick() // unique: preset P4 also says WIG-WAG
-        settle()
+        // Started in code: tapping the tile would scroll the sheet, and tile subtitles are hidden.
+        main { c.startEffect(Effect.WIG_WAG) }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
         shot("effects")
     }
 

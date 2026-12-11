@@ -78,25 +78,13 @@ fun BrightnessControl(
             }
         },
         presets = {
-            val scheme = MaterialTheme.colorScheme
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
-                BRIGHTNESS_PRESETS.forEach { p ->
-                    val active = p == nearest
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(50))
-                            .background(if (active) scheme.inverseSurface else scheme.surfaceContainerHigh),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (active && value.roundToInt() != p) "${value.roundToInt()}%" else "$p%",
-                            color = if (active) scheme.inverseOnSurface else scheme.onSurface,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
+            // Material 3 connected button group (single choice); the parent HoldSlider handles touch.
+            ConnectedGroupFace(BRIGHTNESS_PRESETS.size, BRIGHTNESS_PRESETS.indexOf(nearest), height = 56.dp) { i, active ->
+                val p = BRIGHTNESS_PRESETS[i]
+                Text(
+                    if (active && value.roundToInt() != p) "${value.roundToInt()}%" else "$p%",
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         },
     )

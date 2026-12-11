@@ -132,7 +132,7 @@ fun PresetRow(
                 )
                 if (fx != null && p?.power != false) {
                     Text(
-                        fx, style = type.labelSmall, color = if (active) fg else scheme.primary,
+                        displayName(fx), style = type.labelSmall, color = if (active) fg else scheme.primary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }

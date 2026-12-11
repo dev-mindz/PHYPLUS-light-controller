@@ -7,6 +7,10 @@
   or a custom colour (hue / saturation / brightness picker with preview). It is remembered and drives
   buttons, switches, sliders and highlights. Lamp colours (3000K yellow, cool white) and the
   "connecting" status colour never change with it. Text on the accent picks black or white for contrast.
+- Clean screens: help texts, tile subtitles ("L ⇄ R flash"), gesture hints ("Hold to slide") and the
+  option explanations only show while Debug mode is on. Errors and live status always show.
+- Colour temperature and brightness presets are Material 3 connected button groups (hold still slides).
+  Effect and music mode names in sentence case ("Wig-wag", "Bass + hats").
 - Material 3 redesign (not just a reskin), every screen: one spacing scale on the 8 dp grid (`Space` in
   `ui/Design.kt`), the M3 type scale instead of loose font sizes, sentence case, top app bars, section
   headers with their value or hint on the right, filled tiles without outlines at rest (outline only when

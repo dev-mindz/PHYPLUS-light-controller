@@ -220,7 +220,7 @@ private fun EffectPreviewCard(
             Text(
                 when {
                     pads -> if (padsStrobe) "Pads · strobe" else "Pads"
-                    else -> runningTitle ?: "Tap an effect"
+                    else -> runningTitle?.let(::displayName) ?: "Tap an effect"
                 },
                 color = if (running != null || pads) H4.Accent else H4.Muted,
                 style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -273,7 +273,7 @@ private fun EffectsTab(
     )
         hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
     }
-    SectionHeader("Effects", supporting = "Tap = on / off · hold = while pressed")
+    SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed")
 
     Effect.entries.filter { it.builtIn }.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
@@ -281,8 +281,8 @@ private fun EffectsTab(
                 // Effects that look exactly like another one on this grid are greyed out.
                 val dup = vm.c.engine.duplicateOf(e, rows, cols, mode)
                 EffectTile(
-                    e.glyph, e.title(count),
-                    if (dup != null) "= ${dup.title(count)} on ${rows}x$cols" else e.subtitle(count),
+                    e.glyph, displayName(e.title(count)),
+                    if (dup != null) "= ${displayName(dup.title(count))} on ${rows}x$cols" else e.subtitle(count),
                     active = running == e, modifier = Modifier.weight(1f),
                     enabled = dup == null,
                     onStart = { vm.startEffect(e) }, onStop = { vm.stopEffect() },
@@ -319,7 +319,7 @@ private fun EffectsTab(
                 } else {
                     Box(Modifier.weight(1f)) {
                         EffectTile(
-                            "✎", ce.name.uppercase(), "${ce.steps.size} blocks",
+                            "✎", ce.name, "${ce.steps.size} blocks",
                             active = running == Effect.CUSTOM && runningTitle == ce.name,
                             modifier = Modifier.fillMaxWidth(),
                             onStart = { vm.startCustom(ce) }, onStop = { vm.stopEffect() },
@@ -373,14 +373,14 @@ private fun ColumnScope.PadsTab(
         multicolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() },
         glyphToggle("Invert", padsInvert, "◑") { vm.setPadsInvert(it) },
     ))
-    Text(
+    SupportingText(
         when {
             padsStrobe -> "Hold a pad = that light strobes (speed below)." +
                 if (padsInvert) " Lights off otherwise." else " Lights on otherwise."
             padsInvert -> "Lights off. Hold a pad = that light ON."
             else -> "Lights on. Hold a pad = that light OFF."
         } + " Multi-touch works; colours from the main screen.",
-        style = MaterialTheme.typography.bodySmall, color = H4.Muted, modifier = Modifier.padding(top = Space.S),
+        Modifier.padding(top = Space.S),
     )
     VGap(Space.L)
     PadGrid(rows, cols, slots, preview, Modifier.weight(1f)) { i, on -> vm.pad(i, on) }
@@ -457,9 +457,9 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
     ) {
         if (!sending || sendingText.isEmpty()) {
             Text("Ready", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-            Text(
+            SupportingText(
                 "Tap SOS, or type a text and tap Flash text. The letter being sent lights up here.",
-                style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = Space.XS),
+                Modifier.padding(top = Space.XS),
             )
         } else {
             Text("Sending", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
@@ -490,10 +490,11 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
         valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
     )
     SliderEnds("Slow", "Fast")
-    Text(
+    SupportingText(
         if (repeat) "Repeats until you stop it." else "Sends the text once, then back to the normal light.",
-        style = MaterialTheme.typography.bodySmall, color = H4.Muted, modifier = Modifier.padding(top = Space.S, bottom = Space.L),
+        Modifier.padding(top = Space.S),
     )
+    VGap(Space.L)
 }
 
 @Composable
@@ -530,11 +531,11 @@ private fun MusicTab(
             if (on) onStart(s) // switch source on the fly
         }
     }
-    Text(
+    SupportingText(
         if (source == MusicInput.Source.PHONE)
             "Everything this phone plays (Spotify, YouTube…), also over Bluetooth or aux."
         else "The microphone hears the room: use this when the music doesn't come from this phone.",
-        style = MaterialTheme.typography.bodySmall, color = H4.Muted, modifier = Modifier.padding(top = Space.S, start = Space.XS),
+        Modifier.padding(top = Space.S),
     )
     VGap(Space.L)
 
@@ -553,7 +554,7 @@ private fun MusicTab(
         }
     }
     status?.takeIf { on }?.let {
-        SupportingText(it, Modifier.padding(top = Space.S), color = MaterialTheme.colorScheme.error)
+        SupportingText(it, Modifier.padding(top = Space.S), color = MaterialTheme.colorScheme.error, always = true)
     }
     VGap(Space.L)
     PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth()) {
@@ -586,10 +587,12 @@ private fun MusicTab(
                     ) {
                         Text(m.glyph, style = MaterialTheme.typography.titleLarge, maxLines = 1)
                         VGap(Space.XS)
-                        Text(m.title, style = MaterialTheme.typography.labelLarge,
+                        Text(displayName(m.title), style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(m.subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (showHints()) {
+                            Text(m.subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -618,8 +621,8 @@ private fun MusicTab(
     )
     SupportingText(
         "Lights ahead of the music? Bluetooth radios play late: slide right until the flash lands on the kick (often 150–300 ms).",
-        Modifier.padding(bottom = Space.L),
     )
+    VGap(Space.L)
 }
 
 /** Horizontal level bar; the dot lights up briefly on every detected hit. */
@@ -880,9 +883,11 @@ private fun EffectTile(
             title, color = fg, style = MaterialTheme.typography.labelLarge,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        if (showHints()) {
+            Text(
+                subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

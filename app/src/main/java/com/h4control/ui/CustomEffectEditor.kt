@@ -185,7 +185,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             }
             if (dirty && running == Effect.CUSTOM) {
                 SupportingText("Changed while playing: tap Stop, then Try it to see the new version.",
-                    Modifier.padding(top = Space.S))
+                    Modifier.padding(top = Space.S), always = true)
             }
             VGap(Space.XXL)
         }

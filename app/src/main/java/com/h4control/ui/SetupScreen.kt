@@ -155,10 +155,10 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
 
         // ---------------------------------------------------------------- mapping
         SectionHeader("Grid mapping")
-        Text(
+        SupportingText(
             "Tap a slot to pick it, then tap a device below to assign it. " +
                 "Lights the wrong way round? Hold a slot and drag it onto another to swap.",
-            style = type.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Space.M),
+            Modifier.padding(bottom = Space.M),
         )
         val bounds = remember { mutableStateMapOf<Int, Rect>() }
         var dragFrom by remember { mutableStateOf<Int?>(null) }
@@ -231,7 +231,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         }
         if (results.size > 1) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SupportingText("New devices are added at the bottom.", Modifier.weight(1f))
+                Box(Modifier.weight(1f)) { SupportingText("New devices are added at the bottom.") }
                 TextButton(onClick = { vm.sortBySignal() }) { Text("Sort by signal") }
             }
             VGap(Space.S)
@@ -239,6 +239,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         if (results.isEmpty()) {
             Text(
                 if (scanning) "Searching… make sure the lights are powered."
+                else if (!showHints()) "No devices found."
                 else "No devices found. Tap Scan, or turn on \"Show all\" if your lights don't advertise a known lamp service (FF01 / FFD5).",
                 style = type.bodyMedium, color = scheme.onSurfaceVariant,
             )

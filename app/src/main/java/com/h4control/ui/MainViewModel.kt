@@ -85,6 +85,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (running.value == Effect.TRIPLE_STROBE || running.value == Effect.STACK) c.restartCurrent()
     }
 
+    fun setPadsStrobe(on: Boolean) {
+        c.engine.padsStrobe.value = on
+        c.engine.refreshPads()
+    }
+
     fun setPadsInvert(on: Boolean) {
         padsInvert.value = on
         c.engine.refreshPads()

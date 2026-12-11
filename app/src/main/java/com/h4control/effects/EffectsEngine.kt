@@ -245,6 +245,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         val was = _running.value
         job?.cancelAndJoin()
         job = null
+        stopPadStrobes()
         if (was == Effect.HW_FLASH) {
             out.hwFlash(false)
             delay(150)
@@ -302,19 +303,50 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
 
     private val held = HashSet<Int>()
 
+    /** Pads: holding a pad strobes that lamp (at the effect speed) instead of switching it. */
+    val padsStrobe = MutableStateFlow(false)
+    private val padStrobeJobs = java.util.concurrent.ConcurrentHashMap<Int, Job>()
+
+    private fun startPadStrobe(t: EffectTarget) {
+        padStrobeJobs.remove(t.index)?.cancel()
+        padStrobeJobs[t.index] = scope.launch {
+            var lit = true
+            while (true) {
+                emit(t, t.color, if (lit) 100f else 0f, invertible = false)
+                lit = !lit
+                delay((periodMs() / 2).coerceAtLeast(30))
+            }
+        }
+    }
+
+    private fun stopPadStrobes() {
+        padStrobeJobs.values.forEach { it.cancel() }
+        padStrobeJobs.clear()
+    }
+
     /** Lamp level for a pad: lamps on by default, a held pad switches it off (inverted: the other way). */
     private fun padLevelOn(pressed: Boolean) = if (padsInvert.value) (if (pressed) 100f else 0f) else (if (pressed) 0f else 100f)
 
     /** Re-apply all pads (after entering pad mode or flipping the invert toggle). */
     fun refreshPads() {
         if (!_padMode.value) return
-        padTargets.forEach { emit(it, it.color, padLevelOn(it.index in held), allowMulti = true, invertible = false) }
+        stopPadStrobes()
+        padTargets.forEach {
+            if (padsStrobe.value && it.index in held) startPadStrobe(it)
+            else emit(it, it.color, padLevelOn(it.index in held), allowMulti = true, invertible = false)
+        }
     }
 
     fun pad(index: Int, on: Boolean) {
         if (!_padMode.value) return
         val t = padTargets.firstOrNull { it.index == index } ?: return
         if (on) held += index else held -= index
+        if (padsStrobe.value) {
+            padStrobeJobs.remove(index)?.cancel()
+            if (on) { startPadStrobe(t); return }
+            emit(t, t.color, padLevelOn(false), invertible = false) // released: back to rest
+            return
+        }
         emit(t, t.color, padLevelOn(on), invertible = false)
     }
 

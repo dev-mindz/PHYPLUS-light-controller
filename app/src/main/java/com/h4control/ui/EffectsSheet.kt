@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -67,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,7 +108,8 @@ fun EffectsSheet(
         containerColor = H4.Surface,
         scrimColor = Color.Black.copy(alpha = 0.25f), // keep the grid visible as live preview
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
+        // Full height on every tab, so switching tabs never makes the sheet jump.
+        Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp).navigationBarsPadding()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⚡", color = H4.Amber, fontSize = 22.sp)
                 Gap(12.dp)
@@ -114,17 +118,18 @@ fun EffectsSheet(
                 ) { tab = it }
             }
             Spacer(Modifier.height(12.dp))
-            if (tab == TAB_EFFECTS || tab == TAB_MORSE) {
+            if (tab != TAB_MUSIC) { // MUSIC has its own card with the dots and the meters
                 // Stays in view while the list scrolls (e.g. down to the speed slider).
                 EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
                 Spacer(Modifier.height(10.dp))
             }
 
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            if (tab == TAB_PADS) {
+                // No scrolling here: the pads take all the room that is left.
+                Column(Modifier.weight(1f)) { PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor) }
+            } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 if (tab == TAB_EFFECTS) {
                     EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom)
-                } else if (tab == TAB_PADS) {
-                    PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor)
                 } else if (tab == TAB_MORSE) {
                     MorseTab(vm, running)
                 } else {
@@ -284,10 +289,17 @@ private fun EffectsTab(
     }
     Text("Tap = on / off  ·  Hold = only while pressed", color = H4.Muted, fontSize = 12.sp)
 
-    val period = vm.c.engine.periodMs(speed)
     Spacer(Modifier.height(8.dp))
+    SpeedSlider(vm)
+}
+
+/** Effect speed; shared by the effects and the pad strobe. */
+@Composable
+private fun SpeedSlider(vm: MainViewModel, label: String = "EFFECT SPEED") {
+    val speed by vm.speed.collectAsStateWithLifecycle()
+    val period = vm.c.engine.periodMs(speed)
     Text(
-        "EFFECT SPEED: ${String.format(Locale.US, "%.1f", 1000.0 / period)} Hz (${period}ms)",
+        "$label: ${String.format(Locale.US, "%.1f", 1000.0 / period)} Hz (${period}ms)",
         color = H4.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
     )
     Slider(
@@ -303,7 +315,7 @@ private fun EffectsTab(
 }
 
 @Composable
-private fun PadsTab(
+private fun ColumnScope.PadsTab(
     vm: MainViewModel,
     rows: Int,
     cols: Int,
@@ -317,24 +329,26 @@ private fun PadsTab(
         onDispose { vm.exitPads() }
     }
     val padsInvert by vm.padsInvert.collectAsStateWithLifecycle()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (padsInvert) "Lights off. Hold a pad = that light ON." else "Lights on. Hold a pad = that light OFF.",
-            color = H4.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f),
-        )
-        Gap(8.dp)
-        ToggleChip("INVERT", padsInvert, "◑") { vm.setPadsInvert(it) }
+    val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
+    val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ToggleChip("STROBE", padsStrobe, "✺", Modifier.weight(1f)) { vm.setPadsStrobe(it) }
+        MulticolorToggle(padsMulti, Modifier.weight(1.1f)) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() }
+        ToggleChip("INVERT", padsInvert, "◑", Modifier.weight(0.9f)) { vm.setPadsInvert(it) }
     }
-    Spacer(Modifier.height(8.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Multi-touch works.", color = H4.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-        val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
-        MulticolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() }
-    }
-    Text("Pads use the colours from the main screen. MULTICOLOR here is separate from the effects.",
-        color = H4.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-    Spacer(Modifier.height(12.dp))
-    PadGrid(rows, cols, slots, preview) { i, on -> vm.pad(i, on) }
+    Text(
+        when {
+            padsStrobe -> "Hold a pad = that light strobes (speed below)." +
+                if (padsInvert) " Lights off otherwise." else " Lights on otherwise."
+            padsInvert -> "Lights off. Hold a pad = that light ON."
+            else -> "Lights on. Hold a pad = that light OFF."
+        } + " Multi-touch works; colours from the main screen.",
+        color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
+    )
+    Spacer(Modifier.height(10.dp))
+    PadGrid(rows, cols, slots, preview, Modifier.weight(1f)) { i, on -> vm.pad(i, on) }
+    Spacer(Modifier.height(10.dp))
+    SpeedSlider(vm, if (padsStrobe) "STROBE SPEED" else "STROBE SPEED (STROBE OFF)")
 }
 
 @Composable
@@ -353,7 +367,7 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
 
     // SOS: one tap, keeps the typed text.
     Row(
-        Modifier.fillMaxWidth().height(64.dp)
+        Modifier.fillMaxWidth().height(96.dp)
             .shadow(10.dp, RoundedCornerShape(14.dp), ambientColor = H4.Red, spotColor = H4.Red)
             .clip(RoundedCornerShape(14.dp))
             .background(if (sending && sendingText == "SOS") Color(0xFF3A1010) else H4.Red)
@@ -362,9 +376,9 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("SOS", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Gap(14.dp)
-        Text("· · ·  − − −  · · ·", color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("SOS", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Black)
+        Gap(18.dp)
+        Text("· · ·  − − −  · · ·", color = Color.White.copy(alpha = 0.85f), fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
     Spacer(Modifier.height(14.dp))
 
@@ -412,9 +426,16 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
     }
 
     // What is being flashed right now: the current letter lights up.
-    if (sending && sendingText.isNotEmpty()) {
-        Spacer(Modifier.height(10.dp))
-        Column(Modifier.fillMaxWidth().card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 14.dp, vertical = 10.dp)) {
+    // Always there (fixed place on the page); shows the letter being sent while MORSE runs.
+    Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxWidth().heightIn(min = 104.dp).card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        if (!sending || sendingText.isEmpty()) {
+            Text("READY", style = H4.Label)
+            Text(
+                "Tap SOS, or type a text and tap FLASH TEXT. The letter being sent lights up here.",
+                color = H4.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
+            )
+        } else {
             Text("SENDING", style = H4.Label)
             Text(
                 buildAnnotatedString {
@@ -623,14 +644,16 @@ private fun PadGrid(
     cols: Int,
     slots: List<Slot>,
     frames: Map<Int, PreviewFrame>,
+    modifier: Modifier = Modifier,
     onPad: (Int, Boolean) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val currentOnPad by rememberUpdatedState(onPad)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val gap = 10.dp
         val padW = (maxWidth - gap * (cols - 1)) / cols
-        val padH = min(padW, if (rows > 2) 90.dp else 150.dp)
+        // Pads share all the height they get (big targets to hit without looking).
+        val padH = if (maxHeight != Dp.Infinity) (maxHeight - gap * (rows - 1)) / rows else min(padW, 150.dp)
         val totalH = padH * rows + gap * (rows - 1)
         Box(
             Modifier
@@ -686,11 +709,11 @@ private fun PadGrid(
                                     )
                                     .padding(10.dp),
                             ) {
-                                Text("${i + 1}", color = H4.Muted, fontSize = 12.sp)
+                                Text("${i + 1}", color = H4.Muted, fontSize = 14.sp)
                                 Text(
                                     slots.getOrNull(i)?.name?.uppercase() ?: "",
                                     color = if (lit) H4.Text else H4.Muted,
-                                    fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                    fontSize = if (rows > 2) 16.sp else 22.sp, fontWeight = FontWeight.Bold,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.align(Alignment.BottomStart),
                                 )

@@ -596,6 +596,9 @@ class LightController(context: Context) {
 
     val tests by lazy { TestRunner(this) }
 
+    /** Debug → DIAGNOSE: read-only scan + GATT dump of any BLE device. */
+    val diagnoser by lazy { com.h4control.ble.BulbDiagnoser(app, scope) { exportHeader() } }
+
     fun exportHeader(): String = buildString {
         val cfg = config.value
         appendLine("${BuildConfig.APP_NAME} v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")

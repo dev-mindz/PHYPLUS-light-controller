@@ -13,7 +13,13 @@ import com.h4control.H4App
 import com.h4control.LightController
 import com.h4control.MainActivity
 import com.h4control.audio.MusicFrame
+import com.h4control.ble.AdvertData
+import com.h4control.ble.BulbFingerprint
+import com.h4control.ble.BulbReport
+import com.h4control.ble.CharacteristicDump
+import com.h4control.ble.DiagDevice
 import com.h4control.ble.ScannedDevice
+import com.h4control.ble.ServiceDump
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.MusicMode
@@ -213,5 +219,38 @@ class ScreenshotTest {
             )
         }
         shot("connect")
+    }
+
+    @Test fun diagnose() {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        compose.onNodeWithText("OPEN LOG", substring = true).performClick()
+        settle()
+        compose.onNodeWithText("DIAGNOSE").performClick()
+        val u = BulbFingerprint::short
+        fun adv(name: String?, rssi: Int, uuids: List<Int>, mfr: Map<Int, ByteArray> = emptyMap()) =
+            AdvertData(name, rssi, true, null, uuids.map(u), mfr, emptyMap(), null)
+        val lamp = DiagDevice(left, adv("KLightPlus1A2B3C", -52, listOf(0xFF01)))
+        val devices = listOf(
+            lamp,
+            DiagDevice("D7:07:00:11:22:33", adv("D36_1122", -63, listOf(0xFFD5), mapOf(0xD707 to byteArrayOf(1, 2)))),
+            DiagDevice("5A:00:12:34:56:78", adv(null, -77, emptyList(), mapOf(0x004C to byteArrayOf(0x10, 0x05)))),
+            DiagDevice("E4:11:22:33:44:55", adv("ELK-BLEDOM", -81, listOf(0xFFF0))),
+        )
+        main { c.diagnoser.demo(devices, null) }
+        shot("diagnose")
+        fun ch(id: Int, props: Int, v: ByteArray?) = CharacteristicDump(u(id), props, v, if (v == null) "not readable" else null, emptyList())
+        val report = BulbReport(
+            c.exportHeader(), left, lamp.advert,
+            listOf(
+                ServiceDump(u(0x1800), true, listOf(ch(0x2A00, 0x02, "KLightPlus1A2B3C".toByteArray()))),
+                ServiceDump(u(0x180A), true, listOf(ch(0x2A26, 0x02, "V2.3".toByteArray()))),
+                ServiceDump(u(0xFF01), true, listOf(ch(0xFF02, 0x0C, null), ch(0xFF03, 0x10, null), ch(0xFF10, 0x0A, byteArrayOf(1)))),
+            ),
+            null, 2140,
+        )
+        main { c.diagnoser.demo(devices, report) }
+        shot("diagnose-report")
     }
 }

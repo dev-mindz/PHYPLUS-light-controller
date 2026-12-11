@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Debug screen: new DIAGNOSE tab ("Diagnose a bulb"). Scans every Bluetooth device, not only known lamps.
+  Tap one to connect read-only: it records name, RSSI, raw advertisement (service UUIDs, manufacturer and
+  service data) and every service, characteristic (with properties), readable value and descriptor. It never
+  writes anything to the device. Shows which family the device matches (KVD/PHYPLUS, pwmLight, Kingto or
+  Triones, JieLi, Telink, ELK-BLEDOM, Zengge, Nordic UART …, or unknown) and shares the report as text or
+  JSON via the share sheet, so owners of unsupported bulbs can send their data without nRF Connect.
 - Effects sheet: every tab (EFFECTS, PADS, MUSIC, MORSE) is full height, so the sheet no longer
   changes size when you switch tabs. The live preview dots sit at the top of PADS too.
 - Pads are much bigger: they fill all the free space.

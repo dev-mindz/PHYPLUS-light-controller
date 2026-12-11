@@ -86,6 +86,9 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
   drag to swap lamps, names per slot.
 - Debug mode: live BLE log (TX/RX/CONN/ERR), raw hex console, speed test, test sequence with report,
   crash log, everything shareable as a text file.
+- Diagnose a bulb (debug screen, DIAGNOSE tab): scans every Bluetooth device, reads the advertisement and
+  the full GATT table of the one you tap (read-only, nothing is written), shows which lamp family it
+  matches (PHYPLUS, Kingto, other known families or unknown) and shares the report as text or JSON.
 
 Effects and music keep running with the screen off (foreground service with STOP in the notification).
 

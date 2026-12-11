@@ -97,7 +97,7 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
             Gap(8.dp)
         }
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("LOG", "TOOLS", "TEST").forEachIndexed { i, label ->
+            listOf("LOG", "TOOLS", "TEST", "DIAGNOSE").forEachIndexed { i, label ->
                 Toggle(label, tab == i, Modifier.weight(1f)) { tab = i }
             }
         }
@@ -105,7 +105,8 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
         when (tab) {
             0 -> LogTab()
             1 -> ToolsTab(vm)
-            else -> TestTab(vm)
+            2 -> TestTab(vm)
+            else -> DiagnoseTab(vm)
         }
     }
 }
@@ -420,13 +421,13 @@ private fun TestTab(vm: MainViewModel) {
 // ---------------------------------------------------------------------- bits
 
 @Composable
-private fun Mono(text: String) = Text(
+internal fun Mono(text: String) = Text(
     text, color = H4.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 15.sp,
     modifier = Modifier.padding(top = 6.dp),
 )
 
 @Composable
-private fun SmallButton(label: String, onClick: () -> Unit) {
+internal fun SmallButton(label: String, onClick: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(50)).border(1.dp, H4.Border, RoundedCornerShape(50))
             .background(H4.Surface2).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -434,7 +435,7 @@ private fun SmallButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Toggle(label: String, on: Boolean, modifier: Modifier = Modifier, small: Boolean = false, onClick: () -> Unit) {
+internal fun Toggle(label: String, on: Boolean, modifier: Modifier = Modifier, small: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier.clip(RoundedCornerShape(50))
             .background(if (on) H4.Text else H4.Surface2)
@@ -451,11 +452,11 @@ private fun Toggle(label: String, on: Boolean, modifier: Modifier = Modifier, sm
 }
 
 /** Save text in the cache and open Android's share sheet (WhatsApp, mail, Drive, Claude app, …). */
-private fun shareText(context: Context, prefix: String, text: String) {
+internal fun shareText(context: Context, prefix: String, text: String, ext: String = "txt") {
     val dir = File(context.cacheDir, "logs").apply { mkdirs() }
     dir.listFiles()?.sortedBy { it.lastModified() }?.dropLast(5)?.forEach { it.delete() }
     val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-    val file = File(dir, "$prefix-$stamp.txt").apply { writeText(text) }
+    val file = File(dir, "$prefix-$stamp.$ext").apply { writeText(text) }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.logs", file)
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"

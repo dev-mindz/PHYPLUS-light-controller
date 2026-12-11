@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -151,6 +152,8 @@ class ScreenshotTest {
         launch()
         openSheet()
         compose.onNodeWithText("WIG-WAG").performClick()
+        settle()
+        compose.onNodeWithText("PREVIEW").performScrollTo() // keep the top of the sheet in view
         shot("effects")
     }
 

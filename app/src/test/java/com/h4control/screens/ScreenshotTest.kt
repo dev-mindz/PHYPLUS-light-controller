@@ -173,6 +173,29 @@ class ScreenshotTest {
         shot("effects")
     }
 
+    // Landscape (phone on its side): checks the 640 dp max width and how the sheet fits.
+    @Config(qualifiers = "w860dp-h400dp-xhdpi-land")
+    @Test fun landscapeMain() {
+        launch()
+        shot("landscape-main")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-xhdpi-land")
+    @Test fun landscapeEffects() {
+        launch()
+        openSheet()
+        main { c.startEffect(Effect.WIG_WAG) }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
+        shot("landscape-effects")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-xhdpi-land")
+    @Test fun landscapeMusic() {
+        launch()
+        openSheet("Music")
+        shot("landscape-music")
+    }
+
     @Test fun pads() {
         launch()
         openSheet("Pads")

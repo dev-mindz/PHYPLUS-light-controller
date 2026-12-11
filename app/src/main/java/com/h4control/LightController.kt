@@ -539,7 +539,7 @@ class LightController(context: Context) {
 
     fun exportHeader(): String = buildString {
         val cfg = config.value
-        appendLine("BeamCtl v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
+        appendLine("${BuildConfig.APP_NAME} v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
         appendLine("Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
         appendLine("Exported ${java.util.Date()}")
         appendLine("Grid ${cfg.rows}x${cfg.cols}, power=${cfg.powerOn}, offByte=0x%02X, effect=${engine.running.value}, pads=${engine.padMode.value}".format(cfg.offByte))

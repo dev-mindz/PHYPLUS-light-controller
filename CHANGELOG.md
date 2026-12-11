@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Test builds (feature branches and `dev`) are called "BeamCtl Pre" (app name, title and APK file),
+  so they can't be mistaken for a release. They still install as an update over the normal app.
+- New `dev` branch: finished work from all chats is merged and tested there together before a release.
+
 ## 0.19
 - The app is now called **BeamCtl**: the PHYPLUS chip is used in many bulb types (H1, H3, H4, H7,
   H8 …), not only H4. It updates over H4 Control as usual; settings, presets and effects stay.

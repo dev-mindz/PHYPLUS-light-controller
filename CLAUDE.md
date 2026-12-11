@@ -10,7 +10,9 @@ comments, README, CHANGELOG, docs, commit messages) is in English.
 - Never commit or push to `main` directly. Work on a branch (`feature/<topic>` or `fix/<topic>`),
   push the branch, and only merge into `main` when the owner says so.
 - Every push to a branch makes a signed test APK: pre-release `preview-<branch>` on the Releases page
-  (Preview workflow). Point the owner there to test before merging.
+  (Preview workflow). Point the owner there to test before merging. These builds are named
+  "BeamCtl Pre" (launcher, title; file `BeamCtl-pre-v<version>.apk`, gradle `-Pprerelease=true`);
+  only builds from main are called "BeamCtl".
 - After the owner approves: merge the branch into `main` (fast-forward or merge commit) and push `main`;
   that triggers the real release.
 - Several branches can be open at once (other chats work on their own branch). Start every new branch

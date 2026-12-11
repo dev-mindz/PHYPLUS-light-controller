@@ -6,6 +6,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val prerelease = (findProperty("prerelease") as String?) == "true"
+val appLabel = if (prerelease) "BeamCtl Pre" else "BeamCtl"
 val versionProps = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 
 android {
@@ -14,6 +16,11 @@ android {
 
     defaultConfig {
         applicationId = "com.h4control"
+        // Branch previews (-Pprerelease=true) are called "BeamCtl Pre", so they can't be mistaken
+        // for a release. Same applicationId: a preview still installs as an update over the app.
+        resValue("string", "app_name", appLabel)
+        buildConfigField("String", "APP_NAME", "\"$appLabel\"")
+        buildConfigField("boolean", "PRERELEASE", prerelease.toString())
         minSdk = 26
         targetSdk = 35
         // Preview builds of a work branch pass -PversionNameOverride / -PversionCodeOverride
@@ -74,7 +81,7 @@ android {
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "BeamCtl-v$versionName.apk"
+                "${if (prerelease) "BeamCtl-pre" else "BeamCtl"}-v$versionName.apk"
         }
     }
 }

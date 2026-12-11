@@ -93,6 +93,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -469,7 +470,7 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
     // Always there (fixed place on the page); shows the letter being sent while MORSE runs.
     VGap(Space.L)
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 160.dp).card(fill = scheme.surfaceContainer)
+        Modifier.fillMaxWidth().heightIn(min = 124.dp).card(fill = scheme.surfaceContainer)
             .padding(Space.L),
     ) {
         if (!sending || sendingText.isEmpty()) {
@@ -490,12 +491,12 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
                         }
                     }
                 },
-                style = MaterialTheme.typography.displaySmall, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             val now = sendingText.getOrNull(cursor)?.let { Morse.TABLE[it] }
             Text(
                 now?.map { if (it == '-') "−" else "·" }?.joinToString("  ") ?: " ",
-                color = H4.Accent, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black,
+                color = H4.Accent, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black,
             )
         }
     }
@@ -721,12 +722,9 @@ private fun PadGrid(
                                     .height(padH)
                                     .card(
                                         radius = Corner.XL,
-                                        // Lit = filled with the lamp colour (no outline), like every other on-state.
-                                        fill = if (lit) tint.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    )
-                                    .background(
-                                        if (lit) Brush.radialGradient(listOf(tint.copy(alpha = 0.55f), Color.Transparent))
-                                        else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
+                                        // Lit = a flat tonal fill in the lamp colour (M3: no glow, no outline).
+                                        fill = if (lit) lerp(MaterialTheme.colorScheme.surfaceContainerHigh, tint, 0.45f)
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh,
                                     )
                                     .padding(Space.L),
                             ) {

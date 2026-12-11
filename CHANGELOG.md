@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- No more glows or gradients: lit pads, lamp tiles and the "Now" card use flat Material 3 fills (the
+  card shows a small colour swatch). The Morse "Sending" card is shorter so the speed slider fits.
 - Material 3 Expressive: toolchain moved to Android Gradle plugin 9.1, Gradle 9.3, compileSdk 37 and
   the latest Compose BOM. Option rows now use the official Expressive ToggleButton with connected
   button-group shapes, and the theme uses the expressive (spring) motion scheme.

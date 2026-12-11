@@ -63,7 +63,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -422,11 +422,8 @@ private fun LightTile(
     Box(
         modifier
             // Selected = tonal accent fill (no outline), the same "on" language as the button groups.
+            // Flat M3 fill, no glow: the lamp icon shows the colour and brightness.
             .card(radius = Corner.XL, fill = if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
-            .background(
-                if (on) Brush.radialGradient(listOf(tint.copy(alpha = 0.18f * level), Color.Transparent))
-                else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
-            )
             .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress)
             .padding(Space.M),
     ) {
@@ -477,16 +474,14 @@ private fun CurrentCard(title: String, label: String, tint: Color, level: Float)
             .height(72.dp)
             .card(fill = scheme.surfaceContainer),
     ) {
+        // Flat swatch of the current lamp colour (no gradient), dimmed with the brightness.
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .fillMaxWidth(0.45f)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, tint.copy(alpha = 0.10f + 0.35f * level), tint.copy(alpha = 0.05f))
-                    )
-                ),
+                .padding(end = Space.L)
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(lerp(scheme.surfaceContainerHighest, tint, 0.25f + 0.75f * level)),
         )
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = Space.L)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,

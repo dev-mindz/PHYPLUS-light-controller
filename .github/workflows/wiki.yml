@@ -1,12 +1,12 @@
 name: Wiki
 
 # Publishes the pages in wiki/ to the GitHub wiki of this repository.
-# Runs on every push that changes wiki/ (any branch, so research can be published before a merge),
-# or by hand (Actions > Wiki > Run workflow).
+# Runs on main when wiki/ changes (so the wiki only shows approved pages), or by hand
+# (Actions > Wiki > Run workflow). Edit the files in wiki/, not the wiki itself: each run overwrites it.
 # The wiki must exist first: create one page in the Wiki tab once, this workflow then replaces it.
 on:
   push:
-    branches-ignore: [screenshots]
+    branches: [main]
     paths: ['wiki/**', '.github/workflows/wiki.yml']
   workflow_dispatch:
 

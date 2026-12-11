@@ -518,8 +518,25 @@ private fun MusicTab(
     val invert by vm.invert.collectAsStateWithLifecycle()
     val on = running == Effect.MUSIC
 
+    // Live dots + meters: at the top, like the preview card on the other tabs
+    Row(
+        Modifier.fillMaxWidth().card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = Space.L, vertical = Space.M),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 12.dp else 18.dp, gap = 10.dp)
+        Gap(Space.L)
+        Column(Modifier.weight(1f)) {
+            Meter("Bass", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
+            VGap(Space.S)
+            Meter("Hi-hat", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
+        }
+    }
+    status?.takeIf { on }?.let {
+        SupportingText(it, Modifier.padding(top = Space.S), color = MaterialTheme.colorScheme.error, always = true)
+    }
     // Source
-    SectionHeader("Sound from", top = Space.S)
+    SectionHeader("Sound from", top = Space.L)
     Segmented(
         listOf("Phone audio", "Microphone"),
         if (source == MusicInput.Source.PHONE) 0 else 1,
@@ -537,25 +554,7 @@ private fun MusicTab(
         else "The microphone hears the room: use this when the music doesn't come from this phone.",
         Modifier.padding(top = Space.S),
     )
-    VGap(Space.L)
 
-    // Live dots + meters
-    Row(
-        Modifier.fillMaxWidth().card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = Space.L, vertical = Space.M),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 12.dp else 18.dp, gap = 10.dp)
-        Gap(Space.L)
-        Column(Modifier.weight(1f)) {
-            Meter("Bass", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
-            VGap(Space.S)
-            Meter("Hi-hat", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
-        }
-    }
-    status?.takeIf { on }?.let {
-        SupportingText(it, Modifier.padding(top = Space.S), color = MaterialTheme.colorScheme.error, always = true)
-    }
     VGap(Space.L)
     PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth()) {
         if (on) vm.stopEffect() else onStart(source)

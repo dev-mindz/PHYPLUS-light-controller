@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.h4control.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -8,6 +10,11 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.OutlinedIconButton
@@ -558,21 +565,32 @@ private fun MusicTab(
     MusicMode.entries.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { m ->
+                // M3 standard button group of toggle buttons: round at rest, the chosen one turns
+                // square-ish with the accent fill (shape and colour both say "selected").
                 val sel = m == mode
-                Column(
-                    Modifier.weight(1f).height(96.dp)
-                        .card(selected = sel, fill = if (sel) H4.AccentDim else MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable { c.setMusicMode(m) }
-                        .padding(horizontal = Space.S, vertical = Space.S),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                val corner by animateDpAsState(if (sel) 16.dp else 32.dp, spring(stiffness = Spring.StiffnessMediumLow), label = "corner")
+                val bg by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "bg")
+                val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "fg")
+                Surface(
+                    selected = sel,
+                    onClick = { c.setMusicMode(m) },
+                    modifier = Modifier.weight(1f).height(96.dp),
+                    shape = RoundedCornerShape(corner),
+                    color = bg,
+                    contentColor = fg,
                 ) {
-                    Text(m.glyph, color = if (sel) H4.Accent else H4.Text, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                    VGap(Space.XS)
-                    Text(m.title, color = H4.Text, style = MaterialTheme.typography.labelLarge,
-                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(m.subtitle, color = H4.Muted, style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(
+                        Modifier.padding(horizontal = Space.S, vertical = Space.S),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(m.glyph, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        VGap(Space.XS)
+                        Text(m.title, style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(m.subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }

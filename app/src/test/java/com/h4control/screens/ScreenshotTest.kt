@@ -252,5 +252,8 @@ class ScreenshotTest {
         )
         main { c.diagnoser.demo(devices, report) }
         shot("diagnose-report")
+        // Settings survive between tests in this JVM: leave debug mode off for the others.
+        main { c.diagnoser.demo(emptyList(), null) }
+        runBlocking { c.setDebug(false).join() }
     }
 }

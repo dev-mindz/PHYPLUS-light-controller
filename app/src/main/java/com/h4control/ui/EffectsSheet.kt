@@ -383,10 +383,12 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
             focusedBorderColor = H4.Amber, unfocusedBorderColor = H4.Border, cursorColor = H4.Amber,
         ),
     )
-    val code = Morse.code(text)
+    // Shown with real dot / dash glyphs: "-" and "." are too small to read at a glance.
+    val code = Morse.code(text).map { when (it) { '.' -> '·'; '-' -> '−'; else -> it } }.joinToString("")
     Text(
         code.ifEmpty { "Letters, digits and . , ? ! / - @ & ' ( ) +" },
-        color = H4.Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+        color = if (code.isEmpty()) H4.Muted else H4.Text.copy(alpha = 0.8f),
+        fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
         maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
     )
     Spacer(Modifier.height(10.dp))
@@ -443,7 +445,6 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
         value = wpm.toFloat(),
         onValueChange = { c.setMorseWpm(it.roundToInt()) },
         valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
-        steps = Morse.MAX_WPM - Morse.MIN_WPM - 1,
         colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
     )
     Row(Modifier.fillMaxWidth()) {

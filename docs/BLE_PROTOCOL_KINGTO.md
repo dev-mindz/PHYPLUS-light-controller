@@ -147,8 +147,9 @@ All writes are *write without response* to FFD9.
   each ~0.7 s apart, **without waiting** for the settings answer. LightsUp sends **no challenge** (`FB … FA`).
 - The "own" code is not fixed: 7129 in the first session, 3231 in the second (same phone, same fake lamp). It is
   stored by the app (sent first at connect) and probably regenerated when the user presses the lock button. So a lamp
-  locked by LightsUp has a code only that phone knows; BeamCtl needs it in the PIN field. The real lock frames (change
-  PIN / PIN required) were not seen yet: the fake lamp never confirmed a login.
+  locked by LightsUp has a code only that phone knows; BeamCtl needs it in the PIN field. Third capture: when the fake lamp answered a
+  `CF 01 02 03 04 FC` login with `A0 F0 00 00`, LightsUp sent `F2 00 00 00 00 00 00 00 01 00 00 2F` right after
+  (PIN required on), the same frame as in DRIVELIGHT. Its own code was 2793 that time.
 - DEMO effect (532 frames in ~40 s):
   - Strobes with power frames `DD 23 33` / `DD 24 33`, usually 49 ms apart (one connection interval of 48.75 ms);
     several frames are often packed into the same connection event.

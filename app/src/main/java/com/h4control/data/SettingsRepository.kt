@@ -37,6 +37,10 @@ data class Preset(
     /** MusicMode / MusicInput.Source names when [effect] is "MUSIC". */
     val musicMode: String? = null,
     val musicSource: String? = null,
+    /** Morse text (already sanitized: no '|' or '='), repeat and speed when [effect] is "MORSE". */
+    val morseText: String? = null,
+    val morseRepeat: Boolean = true,
+    val morseWpm: Int? = null,
     /** Effect settings; null = keep whatever is set now (old presets). */
     val settings: EffectSettings? = null,
 ) {
@@ -48,6 +52,11 @@ data class Preset(
         customId?.let { add("custom=" + it.replace("|", "").replace("=", "")) }
         musicMode?.let { add("music=$it") }
         musicSource?.let { add("source=$it") }
+        morseText?.let {
+            add("morse=" + it.replace("|", "").replace("=", ""))
+            add("mrep=" + if (morseRepeat) "1" else "0")
+            morseWpm?.let { w -> add("wpm=$w") }
+        }
         settings?.let {
             add("speed=${it.speed}")
             add("mode=${it.mode}")
@@ -97,6 +106,9 @@ data class Preset(
                 customId = kv["custom"]?.takeIf { it.isNotBlank() },
                 musicMode = kv["music"]?.takeIf { it.isNotBlank() },
                 musicSource = kv["source"]?.takeIf { it.isNotBlank() },
+                morseText = kv["morse"]?.takeIf { it.isNotBlank() },
+                morseRepeat = kv["mrep"] != "0",
+                morseWpm = kv["wpm"]?.toIntOrNull(),
                 settings = settings,
             )
         }

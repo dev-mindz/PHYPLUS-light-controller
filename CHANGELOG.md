@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- New MORSE tab next to EFFECTS / PADS / MUSIC: a big SOS button and a text field to flash your own
+  message in Morse code on all lamps. Shows the letter being sent, speed 5–30 WPM, repeat or once.
+  Text, speed and repeat are remembered, and a preset can store a Morse message.
+
 ## 0.19
 - The app is now called **BeamCtl**: the PHYPLUS chip is used in many bulb types (H1, H3, H4, H7,
   H8 …), not only H4. It updates over H4 Control as usual; settings, presets and effects stay.

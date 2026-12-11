@@ -19,9 +19,9 @@ Android 8 or newer; Bluetooth, notification and (for music mode) audio permissio
 |---|---|---|
 | <img src="docs/screenshots/main.png" width="250" alt="Main screen"> | <img src="docs/screenshots/effects.png" width="250" alt="Effects"> | <img src="docs/screenshots/pads.png" width="250" alt="Pads"> |
 
-| Music mode | Connect lamps |
-|---|---|
-| <img src="docs/screenshots/music.png" width="250" alt="Music mode"> | <img src="docs/screenshots/connect.png" width="250" alt="BLE and grid setup"> |
+| Music mode | Morse code | Connect lamps |
+|---|---|---|
+| <img src="docs/screenshots/music.png" width="250" alt="Music mode"> | <img src="docs/screenshots/morse.png" width="250" alt="Morse code"> | <img src="docs/screenshots/connect.png" width="250" alt="BLE and grid setup"> |
 
 Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
 
@@ -32,7 +32,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Colour temperature 6000K / 4300K / 3000K, or hold for a slider with any shade between white and yellow.
 - Brightness 100 / 75 / 50 / 25 %, or hold for a slider.
 - Four user presets (P1–P4): hold to save the whole current state (lights on/off, colour and brightness
-  per light, the running effect or music mode and the effect settings), tap to bring it all back.
+  per light, the running effect, music mode or Morse text and the effect settings), tap to bring it all back.
 - Power on/off, per-lamp selection, lock (hold 3 s), double-tap = panic reset to normal light.
 
 **Effects** (tap = on/off, hold = only while pressed)
@@ -53,6 +53,12 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
   Android Visualizer) or MIC.
 - Modes: Bass flash, Bass pulse, Bounce, Bass + hats (kick yellow, hi-hat white), Split, Level meter.
 - Sensitivity and sync delay (0–500 ms, to match the Bluetooth latency of a car radio).
+
+**Morse code**
+- One-tap SOS button, or type your own text (letters, digits, common punctuation).
+- All lamps flash it together in their own colour; the current letter is highlighted while sending.
+- Speed 5–30 words per minute, repeat or send once. Text, speed and repeat are remembered;
+  presets can store a Morse message too.
 
 **Setup & debug**
 - Scan for service `FF01` (or "Show all"), stable list, sort by signal, Blink to identify a lamp,

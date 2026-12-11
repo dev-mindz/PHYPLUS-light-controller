@@ -13,6 +13,10 @@ comments, README, CHANGELOG, docs, commit messages) is in English.
   (Preview workflow). Point the owner there to test before merging.
 - After the owner approves: merge the branch into `main` (fast-forward or merge commit) and push `main`;
   that triggers the real release.
+- Several branches can be open at once (other chats work on their own branch). Start every new branch
+  from the latest `main`. When another branch has been merged first, merge `main` into yours before
+  asking for the merge: keep both sides in `## Unreleased` of the CHANGELOG and in the README feature
+  list, and let the Screenshots workflow regenerate the PNGs instead of resolving image conflicts.
 
 ## Versions (owner's rule)
 - On a work branch, do NOT touch `version.properties`: it holds main's version (e.g. 0.18).

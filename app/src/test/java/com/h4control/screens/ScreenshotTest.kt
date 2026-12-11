@@ -124,10 +124,12 @@ class ScreenshotTest {
     }
 
     private fun look(color: Float, brightness: Float) {
-        main {
-            c.setColor(listOf(0, 1), color)
-            c.setBrightness(listOf(0, 1), brightness, final = true)
-        }
+        // One write at a time: colour and brightness both rewrite the slot list, and two writes in
+        // flight could race (the second one then reads the old slots).
+        main { c.setColor(listOf(0, 1), color) }
+        runBlocking { withTimeout(10_000) { c.config.first { cfg -> cfg.slots.all { it.state.color == color } } } }
+        ShadowLooper.idleMainLooper()
+        main { c.setBrightness(listOf(0, 1), brightness, final = true) }
         runBlocking {
             withTimeout(10_000) {
                 c.config.first { cfg -> cfg.slots.all { it.state.color == color && it.state.brightness == brightness } }

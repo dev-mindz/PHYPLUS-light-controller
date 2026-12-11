@@ -5,6 +5,9 @@ Android app (Kotlin, Jetpack Compose, Material 3) to control LED headlight bulbs
 over Bluetooth Low Energy. Replaces the original "KVD" app (`com.spmled.lamp`). The protocol was
 recovered from that APK and then measured on real lamps: see [`docs/BLE_PROTOCOL.md`](docs/BLE_PROTOCOL.md).
 
+Research on other app-controlled white/yellow bulbs, apps, chips and protocols: see the
+[wiki](../../wiki) (sources in [`wiki/`](wiki/)).
+
 Current version: see `version.properties`. What changed per version: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Install

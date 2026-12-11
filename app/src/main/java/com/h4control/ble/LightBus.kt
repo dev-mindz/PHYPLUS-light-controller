@@ -40,8 +40,15 @@ class LightBus(
 ) {
     private val connections = ConcurrentHashMap<String, LightConnection>()
 
-    /** PIN for Kingto lamps that ask for one (vendor default). */
-    @Volatile var kingtoPin: String = "1234"
+    /** PIN per MAC for Kingto lamps that ask for one; the vendor default is "1234". */
+    @Volatile var kingtoPins: Map<String, String> = emptyMap()
+
+    fun kingtoPin(mac: String): String = kingtoPins[mac] ?: DEFAULT_KINGTO_PIN
+
+    /** Send the (new) PIN to this lamp now, if it is connected. */
+    fun resendKingtoPin(mac: String) {
+        connections[mac]?.resendPin()
+    }
 
     private val _links = MutableStateFlow<Map<String, LinkInfo>>(emptyMap())
     val links: StateFlow<Map<String, LinkInfo>> = _links
@@ -84,7 +91,7 @@ class LightBus(
         }
         macs.forEach { mac ->
             if (!connections.containsKey(mac)) {
-                val conn = LightConnection(context, mac, scope, mac in knownMax, onInfo = { info -> onInfo(info) }, kingtoPin = { kingtoPin })
+                val conn = LightConnection(context, mac, scope, mac in knownMax, onInfo = { info -> onInfo(info) }, kingtoPin = { kingtoPin(mac) })
                 connections[mac] = conn
                 _links.update { it + (mac to conn.info.value) }
                 conn.start()
@@ -116,7 +123,7 @@ class LightBus(
      */
     suspend fun identify(mac: String, knownMax: Boolean, offByte: Int, restore: ColorCmd?, onBlinking: () -> Unit): Boolean {
         val existing = connections[mac]
-        val conn = existing ?: LightConnection(context, mac, scope, knownMax, onInfo = { }, kingtoPin = { kingtoPin }).also { it.start() }
+        val conn = existing ?: LightConnection(context, mac, scope, knownMax, onInfo = { }, kingtoPin = { kingtoPin(mac) }).also { it.start() }
         BleLog.info("blink $mac (${if (existing != null) "assigned" else "temporary link"})")
         try {
             val ready = withTimeoutOrNull(15_000) { conn.info.first { it.state == LinkState.READY } } != null
@@ -254,3 +261,5 @@ class LightBus(
         _scanning.value = false
     }
 }
+
+const val DEFAULT_KINGTO_PIN = "1234"

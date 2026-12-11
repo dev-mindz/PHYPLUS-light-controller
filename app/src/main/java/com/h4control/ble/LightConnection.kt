@@ -46,6 +46,10 @@ data class LinkInfo(
     /** GATT Device Name (0x2A00), read once per connection. */
     val deviceName: String? = null,
     val kind: LampKind = LampKind.PHYPLUS,
+    /** Kingto: the lamp rejected the PIN we sent (locked with another code). */
+    val pinRejected: Boolean = false,
+    /** Kingto: the lamp accepted the PIN. */
+    val pinAccepted: Boolean = false,
 )
 
 /** Desired colour state; the frame is built at send time so it follows late MAX detection. */
@@ -122,6 +126,14 @@ class LightConnection(
     fun sendColor(cmd: ColorCmd) {
         pendingColor.set(cmd)
         wake.trySend(Unit)
+    }
+
+    /** Kingto: (re)send the current PIN now, e.g. right after the user typed a new one. */
+    fun resendPin() {
+        if (kind != LampKind.KINGTO) return
+        val pin = KingtoProtocol.pin(kingtoPin()) ?: return
+        setInfo { it.copy(pinRejected = false) }
+        sendControl { pin }
     }
 
     /**
@@ -267,6 +279,7 @@ class LightConnection(
         acksSeen = false
         kingtoPowered = null
         challengeAnswered = null
+        setInfo { it.copy(pinRejected = false, pinAccepted = false) }
 
         val writer = launch { writerLoop() }
         var keepAlive: Job? = null
@@ -435,8 +448,14 @@ class LightConnection(
                     scope.launch { delay(500); sendControl { pin } }
                 } else BleLog.err(mac, "Kingto lamp wants a PIN but the stored PIN is not 4 digits")
             }
-            if (value.size >= 2 && value[0] == 0xA0.toByte() && value[1] != 0xF0.toByte()) {
-                BleLog.err(mac, "Kingto lamp rejected the PIN")
+            if (value.size >= 2 && value[0] == 0xA0.toByte()) {
+                if (value[1] == 0xF0.toByte()) {
+                    BleLog.conn(mac, "Kingto lamp accepted the PIN")
+                    setInfo { it.copy(pinRejected = false, pinAccepted = true) }
+                } else {
+                    BleLog.err(mac, "Kingto lamp rejected the PIN (locked with another code?)")
+                    setInfo { it.copy(pinRejected = true, pinAccepted = false) }
+                }
             }
             return
         }

@@ -4,8 +4,10 @@
 - Experimental: support for the second lamp family, Kingto bulbs (DRIVELIGHT / AI Tricolor apps, service
   `FFD5`). The protocol was recovered from both vendor APKs (they share the same code) and is **not tested
   on hardware yet**. The app sees which kind a lamp is when it connects; colour, brightness, on/off, the
-  built-in flash, effects and music mode work the same as on the PHYPLUS lamps. Lamps that ask for a PIN
-  get the vendor default `1234`.
+  built-in flash, effects and music mode work the same as on the PHYPLUS lamps.
+- Kingto lamps can be locked with a 4-digit code. Setup has a PIN button per Kingto lamp to enter that
+  code (stored per lamp, sent right away); it turns red ("PIN WRONG") when the lamp rejects the code.
+  Without a code the app uses the vendor default `1234`.
 - Scan: also finds lamps that advertise the Kingto service `FFD5`/`FFD0` or manufacturer id `0xD707`.
   If yours do not show up, use "Show all". The list marks them "KINGTO (experimental)".
 - Debug screen: shows the lamp kind and has quick buttons for Kingto lamps; the log decodes their frames.

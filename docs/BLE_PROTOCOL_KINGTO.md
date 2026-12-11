@@ -88,7 +88,7 @@ AI Tricolor: same, but sends `EF 01 77` / `C5 F0 5C` straight after notify succe
 challenge answer, and sends the fixed challenge `FB 02 05 05 10 08 23 01 02 00 05 55 22 01 12 13 14 FA`
 to all lamps every 15 s.
 
-BeamCtl: steps 1–2 and 4–6 like DRIVELIGHT, but never disconnects on a missing or "wrong" challenge answer
+BeamCtl: steps 1–2 and 4–6 like DRIVELIGHT (PIN stored per lamp, entered in setup; default `1234`), but never disconnects on a missing or "wrong" challenge answer
 (no AES key needed), plus the 15 s keep-alive of AI Tricolor. Writes at most one frame per 30 ms (the vendor
 apps use 20–50 ms; these lamps send no ACKs, so there is no flow control like on PHYPLUS).
 
@@ -114,3 +114,17 @@ Caveats found in the code (AI Tricolor 1.2.1):
 - What the advertisement contains (service UUIDs? manufacturer data?), so the filtered scan can find them.
 - Whether `56` with MODE 1–3 really is the built-in flash, and how fast it flashes.
 - How many frames per second a lamp handles.
+
+## 7. LightsUp app (`pro.lightsup.lightsup_app` 1.0.0)
+
+A third app for these lamps, written in Flutter (`flutter_blue_plus`, obfuscated Dart). Only its strings could
+be read (the Dart 3.13 snapshot format is not supported by the blutter decompiler yet):
+- Same UUIDs `FFD0`/`FFD4`/`FFD5`/`FFD9` and name `QSTAR`; no `FF01`, so it does not control PHYPLUS lamps.
+- A lock feature: "LOCKING / UNLOCKING", "CODE ON (1234)", "UNLOCKED (code 1234, not required)",
+  "LOCKED BY ANOTHER CODE", "no answer to lock command", "unlock failed", "code change failed",
+  "bulb(s) already linked by the phone". Most likely it uses the PIN frames (`F2` PIN required, `DF` change PIN)
+  to bind a lamp to the owner's code. That is why BeamCtl lets the user enter a PIN per lamp.
+- "RUNS WITHOUT PHONE", "NO PHONE = SIMPLE BLINK ONLY": probably the built-in flash modes 1–3.
+- Other labels: STROBE COLOR, BULB STROBE, HOLD STROBE, FLASH THE CAR, COLOR TEMP, LIGHTS ON/OFF,
+  RIGHT LOW / RIGHT FOG. Unknown purpose: the string `LightsUp-QSTAR-2026`.
+

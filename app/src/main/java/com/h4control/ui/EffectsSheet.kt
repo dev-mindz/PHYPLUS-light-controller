@@ -302,7 +302,7 @@ private fun EffectsTab(
                     OutlinedCard(
                         onClick = { onEditCustom(null) },
                         modifier = Modifier.weight(1f).height(96.dp),
-                        shape = MaterialTheme.shapes.large,
+                        shape = RoundedCornerShape(32.dp),
                         colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
@@ -833,14 +833,20 @@ private fun EffectTile(
     val start by rememberUpdatedState(onStart)
     val stop by rememberUpdatedState(onStop)
     var pressed by remember { mutableStateOf(false) }
+    // M3 standard button group of toggle buttons: round at rest, squeezes while pressed, and the
+    // running effect turns square-ish with the accent fill.
+    val corner by animateDpAsState(
+        when { pressed -> 12.dp; active -> 16.dp; else -> 32.dp },
+        spring(stiffness = Spring.StiffnessMediumLow), label = "corner",
+    )
+    val scheme = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHigh, label = "bg")
+    val fg by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurface, label = "fg")
     Column(
         modifier
             .height(96.dp)
-            .card(
-                selected = active || pressed,
-                fill = if (active) H4.AccentDim else MaterialTheme.colorScheme.surfaceContainerHigh,
-                borderColor = if (active) H4.Accent else if (pressed) H4.Text else Color.Transparent,
-            )
+            .clip(RoundedCornerShape(corner))
+            .background(bg)
             .alpha(if (enabled || active) 1f else 0.35f)
             .pointerInput(enabled, active) {
                 if (!enabled && !active) return@pointerInput
@@ -868,14 +874,14 @@ private fun EffectTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(glyph, color = if (active) H4.Accent else H4.Text, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+        Text(glyph, color = fg, style = MaterialTheme.typography.titleLarge, maxLines = 1)
         VGap(Space.XS)
         Text(
-            title, color = H4.Text, style = MaterialTheme.typography.labelLarge,
+            title, color = fg, style = MaterialTheme.typography.labelLarge,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Text(
-            subtitle, color = H4.Muted, style = MaterialTheme.typography.labelSmall,
+            subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }

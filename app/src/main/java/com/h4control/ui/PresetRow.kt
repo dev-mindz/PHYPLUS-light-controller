@@ -2,7 +2,15 @@ package com.h4control.ui
 
 import androidx.compose.material3.MaterialTheme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,15 +75,25 @@ fun PresetRow(
             val mixed = states.values.distinct().size > 1
             val active = p != null && isActive(p)
             val fx = p?.let(effectLabel)
+            // M3 standard button group of toggle buttons: round at rest, squeezes while pressed,
+            // the preset that matches the lights now turns square-ish with the accent fill.
+            val interaction = remember { MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            val corner by animateDpAsState(
+                when { pressed -> 12.dp; active -> 16.dp; else -> 28.dp },
+                spring(stiffness = Spring.StiffnessMediumLow), label = "corner",
+            )
+            val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHigh, label = "bg")
+            val fg by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurface, label = "fg")
             Column(
                 Modifier
                     .weight(1f)
                     .height(72.dp)
-                    .card(
-                        selected = active,
-                        fill = if (active) H4.AccentDim else scheme.surfaceContainerHigh,
-                    )
+                    .clip(RoundedCornerShape(corner))
+                    .background(bg)
                     .combinedClickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
                         enabled = enabled,
                         onClick = { onApply(n) },
                         onLongClick = {
@@ -99,7 +117,7 @@ fun PresetRow(
                         )
                         Gap(Space.XS + 2.dp)
                     }
-                    Text("P${n + 1}", style = type.titleSmall, color = if (active) scheme.primary else scheme.onSurface)
+                    Text("P${n + 1}", style = type.titleSmall, color = fg)
                 }
                 // Line 1: the light. Line 2: the effect it runs (blank for solid light).
                 Text(
@@ -109,12 +127,12 @@ fun PresetRow(
                         mixed -> "Mixed"
                         else -> "${kelvinOf(first.color)}K ${first.brightness.roundToInt()}%"
                     },
-                    style = type.labelSmall, color = scheme.onSurfaceVariant,
+                    style = type.labelSmall, color = fg.copy(alpha = 0.75f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (fx != null && p?.power != false) {
                     Text(
-                        fx, style = type.labelSmall, color = scheme.primary,
+                        fx, style = type.labelSmall, color = if (active) fg else scheme.primary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }

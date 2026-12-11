@@ -20,7 +20,7 @@
     toggles (Strobe, Multicolor, Alternate, Invert) are an M3 connected button group: 2 dp gaps, round
     outer corners, and a toggle that is on morphs to fully round with the accent fill. Single-choice rows (sound source, grid layout, per
     light / synced, strobe "off" level, debug tabs) use the same connected button group;
-    the music modes are a standard button group of toggle buttons (round at rest, the chosen mode turns
+    the effect tiles, presets and music modes are a standard button group of toggle buttons (round at rest, the chosen mode turns
     square-ish with the accent fill); Morse Repeat is a 56 dp toggle button next to Flash text.
   - Setup: app bar with back and Scan, device cards, Show all in the section header, Done button.
   - Effect editor and Debug: app bars, section headers, M3 buttons and steppers.

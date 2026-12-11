@@ -171,7 +171,7 @@ fun MainScreen(
                     !cfg.powerOn -> "Lights off"
                     else -> "${colorLabel(focusState.color)} · ${focusState.brightness.roundToInt()}%"
                 },
-                label = if (running != null) "Effect running" else "Now",
+                label = if (running != null) "Effect running · double-tap background = stop" else "Now · double-tap background = panic reset",
                 tint = lampColor(focusState.color),
                 level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
             )
@@ -285,7 +285,7 @@ fun MainScreen(
             )
 
             // ------------------------------------------------------ brightness
-            SectionHeader("Brightness", supporting = "Hold to slide · double-tap screen = reset", top = Space.L)
+            SectionHeader("Brightness", supporting = "Hold to slide", top = Space.L)
             BrightnessControl(
                 value = focusState.brightness,
                 tint = lampColor(focusState.color),
@@ -476,7 +476,8 @@ private fun CurrentCard(title: String, label: String, tint: Color, level: Float)
                 ),
         )
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = Space.L)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
             VGap(Space.XS)
             Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)

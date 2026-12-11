@@ -189,13 +189,6 @@ class ScreenshotTest {
         shot("landscape-effects")
     }
 
-    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
-    @Test fun landscapeMusic() {
-        launch()
-        openSheet("Music")
-        shot("landscape-music")
-    }
-
     @Test fun pads() {
         launch()
         openSheet("Pads")

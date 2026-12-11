@@ -7,7 +7,15 @@
   or a custom colour (hue / saturation / brightness picker with preview). It is remembered and drives
   buttons, switches, sliders and highlights. Lamp colours (3000K yellow, cool white) and the
   "connecting" status colour never change with it. Text on the accent picks black or white for contrast.
-- Setup: DONE is a Material 3 button; switches use the Material 3 default colours.
+- Material 3 restyle, step 2: every screen now uses real Material 3 components.
+  Setup: segmented buttons (grid layout, strobe off level), tonal SCAN / Assign buttons, outlined cards
+  for nearby devices, outlined Blink / PIN buttons, filled DONE button.
+  Main: status chip, power toggle button, SELECT ALL filter chip, tonal EFFECTS & STROBE button.
+  Effects: tab row, segmented PER LIGHT / SYNCED, filter chips for MULTICOLOR / ALTERNATE / INVERT,
+  M3 STOP button and speed slider (accent coloured).
+  Custom effect editor: block cards, filter chips for targets and colours, add-block chips, M3 buttons.
+  Debug: segmented LOG / TOOLS / TEST, M3 buttons, chips and progress bar.
+  Dialogs use the Material 3 default colours.
 - The Material 3 Claude skill (hamen/material-3-skill, MIT) is included in `.claude/skills/material-3/`
   as the design guide for this restyle.
 - Effects sheet: every tab (EFFECTS, PADS, MUSIC, MORSE) is full height, so the sheet no longer

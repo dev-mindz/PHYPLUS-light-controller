@@ -1,5 +1,12 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -84,23 +91,19 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             SmallButton("CLEAR") { BleLog.clear() }
             Gap(8.dp)
-            Row(
-                Modifier.clip(RoundedCornerShape(50)).background(H4.Accent)
-                    .clickable { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Button(
+                onClick = { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) },
+                contentPadding = PaddingValues(horizontal = 14.dp),
             ) {
-                Icon(Icons.Filled.Share, null, tint = H4.OnAccent, modifier = Modifier.height(16.dp))
+                Icon(Icons.Filled.Share, null, modifier = Modifier.height(16.dp))
                 Gap(6.dp)
-                Text("SHARE LOG", color = H4.OnAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("SHARE LOG", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             Gap(8.dp)
         }
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("LOG", "TOOLS", "TEST").forEachIndexed { i, label ->
-                Toggle(label, tab == i, Modifier.weight(1f)) { tab = i }
-            }
-        }
+        BeamSegmented(
+            listOf("LOG", "TOOLS", "TEST"), tab, Modifier.fillMaxWidth().padding(horizontal = 16.dp), height = 40.dp,
+        ) { tab = it }
         Spacer(Modifier.height(8.dp))
         when (tab) {
             0 -> LogTab()
@@ -294,11 +297,10 @@ private fun ToolsTab(vm: MainViewModel) {
             )
             Gap(8.dp)
             Text("Add CRC-8", color = H4.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(if (parsed != null) H4.Accent else H4.Surface2)
-                    .clickable(enabled = parsed != null) { parsed?.let { b -> targets().forEach { vm.c.sendRaw(it, b) } } }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) { Text("SEND", color = if (parsed != null) H4.OnAccent else H4.Muted, fontWeight = FontWeight.Bold) }
+            Button(
+                onClick = { parsed?.let { b -> targets().forEach { vm.c.sendRaw(it, b) } } },
+                enabled = parsed != null,
+            ) { Text("SEND", fontWeight = FontWeight.Bold) }
         }
         Mono(
             if (parsed == null) "Not valid hex (pairs like 31 02 01 FE)"
@@ -367,28 +369,23 @@ private fun TestTab(vm: MainViewModel) {
         )
         Spacer(Modifier.height(14.dp))
         if (!st.running) {
-            Box(
-                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50)).background(H4.Accent)
-                    .clickable { runner.start() },
-                contentAlignment = Alignment.Center,
-            ) { Text("START TEST SEQUENCE", color = H4.OnAccent, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            Button(onClick = { runner.start() }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                Text("START TEST SEQUENCE", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
         } else {
             Column(Modifier.fillMaxWidth().card(borderColor = H4.Accent).padding(16.dp)) {
                 Text(st.step, color = H4.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(H4.Surface2)) {
-                    Box(Modifier.fillMaxWidth(st.progress).height(6.dp).background(H4.Accent))
-                }
+                LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth().height(6.dp))
                 st.question?.let { q ->
                     Spacer(Modifier.height(16.dp))
                     Text(q.text, color = H4.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
                     Spacer(Modifier.height(12.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         q.options.forEach { o ->
-                            Box(
-                                Modifier.clip(RoundedCornerShape(50)).background(H4.Text)
-                                    .clickable { runner.answer(o) }.padding(horizontal = 18.dp, vertical = 12.dp),
-                            ) { Text(o, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                            FilledTonalButton(onClick = { runner.answer(o) }) {
+                                Text(o, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
@@ -403,11 +400,9 @@ private fun TestTab(vm: MainViewModel) {
                     "Last report: " + SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(saved.lastModified())),
                     color = H4.Text, fontSize = 14.sp, modifier = Modifier.weight(1f),
                 )
-                Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(H4.Accent)
-                        .clickable { shareText(context, "h4-test-report", saved.readText() + "\n\n" + BleLog.export("---- full log ----")) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) { Text("SHARE REPORT", color = H4.OnAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                Button(
+                    onClick = { shareText(context, "h4-test-report", saved.readText() + "\n\n" + BleLog.export("---- full log ----")) },
+                ) { Text("SHARE REPORT", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.height(8.dp))
             Mono(saved.readLines().let { l -> l.dropWhile { !it.startsWith("== SUMMARY") }.take(14).joinToString("\n") })
@@ -426,27 +421,22 @@ private fun Mono(text: String) = Text(
 
 @Composable
 private fun SmallButton(label: String, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50)).border(1.dp, H4.Border, RoundedCornerShape(50))
-            .background(H4.Surface2).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
-    ) { Text(label, color = H4.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+    OutlinedButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 12.dp)) {
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
 private fun Toggle(label: String, on: Boolean, modifier: Modifier = Modifier, small: Boolean = false, onClick: () -> Unit) {
-    Box(
-        modifier.clip(RoundedCornerShape(50))
-            .background(if (on) H4.Text else H4.Surface2)
-            .border(1.dp, if (on) H4.Text else H4.Border, RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (small) 8.dp else 12.dp, vertical = if (small) 6.dp else 9.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label, color = if (on) Color.Black else H4.Text, fontSize = if (small) 11.sp else 13.sp,
-            fontWeight = FontWeight.SemiBold, maxLines = 1,
-        )
-    }
+    FilterChip(
+        selected = on,
+        onClick = onClick,
+        label = {
+            Text(label, fontSize = if (small) 11.sp else 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        },
+        modifier = modifier,
+        shape = CircleShape,
+    )
 }
 
 /** Save text in the cache and open Android's share sheet (WhatsApp, mail, Drive, Claude app, …). */

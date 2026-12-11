@@ -1,5 +1,18 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,11 +107,9 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 if (original == null) "NEW EFFECT" else "EDIT EFFECT",
                 color = H4.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
             )
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(H4.Accent)
-                    .clickable { vm.c.saveCustom(current()); close() }
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-            ) { Text("SAVE", color = H4.OnAccent, fontWeight = FontWeight.Bold) }
+            Button(onClick = { vm.c.saveCustom(current()); close() }) {
+                Text("SAVE", fontWeight = FontWeight.Bold)
+            }
             Gap(8.dp)
         }
 
@@ -109,10 +120,6 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 label = { Text("Name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = H4.Accent, focusedLabelColor = H4.Accent, cursorColor = H4.Accent,
-                    focusedTextColor = H4.Text, unfocusedTextColor = H4.Text,
-                ),
             )
             Text(
                 "Blocks play from top to bottom, then start again. Flash speed follows the EFFECT SPEED slider. " +
@@ -146,33 +153,40 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StepType.entries.forEach { t ->
-                    Box(
-                        Modifier.clip(RoundedCornerShape(50)).border(1.dp, typeColor(t), RoundedCornerShape(50))
-                            .clickable { steps.add(Step(t)); dirty = true }
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                    ) { Text("+ ${t.label}", color = typeColor(t), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    AssistChip(
+                        onClick = { steps.add(Step(t)); dirty = true },
+                        label = { Text(t.label, fontSize = 13.sp, fontWeight = FontWeight.Bold) },
+                        leadingIcon = { Icon(Icons.Filled.Add, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                        shape = CircleShape,
+                        colors = AssistChipDefaults.assistChipColors(labelColor = typeColor(t), leadingIconContentColor = typeColor(t)),
+                        border = BorderStroke(1.dp, typeColor(t)),
+                    )
                 }
             }
 
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val trying = running == Effect.CUSTOM
-                Box(
-                    Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(50))
-                        .background(if (trying) H4.Red else H4.Surface2)
-                        .border(1.dp, if (trying) H4.Red else H4.Text, RoundedCornerShape(50))
-                        .clickable { if (trying) vm.stopEffect() else vm.startCustom(current()) },
-                    contentAlignment = Alignment.Center,
+                val scheme = MaterialTheme.colorScheme
+                FilledTonalButton(
+                    onClick = { if (trying) vm.stopEffect() else vm.startCustom(current()) },
+                    modifier = Modifier.weight(1f).height(50.dp),
+                    colors = if (trying) {
+                        ButtonDefaults.filledTonalButtonColors(containerColor = scheme.error, contentColor = scheme.onError)
+                    } else {
+                        ButtonDefaults.filledTonalButtonColors()
+                    },
                 ) {
-                    Text(if (trying) "■ STOP" else "▶ TRY IT", color = H4.Text, fontWeight = FontWeight.Bold)
+                    Text(if (trying) "■ STOP" else "▶ TRY IT", fontWeight = FontWeight.Bold)
                 }
                 if (original != null) {
                     Gap(10.dp)
-                    Box(
-                        Modifier.height(50.dp).clip(RoundedCornerShape(50)).border(1.dp, H4.Red, RoundedCornerShape(50))
-                            .clickable { confirmDelete = true }.padding(horizontal = 18.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("DELETE", color = H4.Red, fontWeight = FontWeight.Bold) }
+                    OutlinedButton(
+                        onClick = { confirmDelete = true },
+                        modifier = Modifier.height(50.dp),
+                        border = BorderStroke(1.dp, H4.Red),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = H4.Red),
+                    ) { Text("DELETE", fontWeight = FontWeight.Bold) }
                 }
             }
             if (dirty && running == Effect.CUSTOM) {
@@ -186,14 +200,13 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            containerColor = H4.Surface,
-            title = { Text("Delete \"${original?.name}\"?", color = H4.Text) },
+            title = { Text("Delete \"${original?.name}\"?") },
             confirmButton = {
                 TextButton(onClick = { vm.c.deleteCustom(id); confirmDelete = false; close() }) {
                     Text("DELETE", color = H4.Red)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("CANCEL", color = H4.Muted) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("CANCEL") } },
         )
     }
 }
@@ -227,7 +240,12 @@ private fun BlockCard(
     onDelete: () -> Unit,
 ) {
     val tc = typeColor(step.type)
-    Column(Modifier.fillMaxWidth().card(borderColor = tc.copy(alpha = 0.6f)).padding(12.dp)) {
+    OutlinedCard(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.outlinedCardColors(containerColor = H4.Surface),
+        border = BorderStroke(1.dp, tc.copy(alpha = 0.6f)),
+    ) { Column(Modifier.padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${index + 1}", color = H4.Muted, fontSize = 12.sp)
             Gap(10.dp)
@@ -265,7 +283,7 @@ private fun BlockCard(
             }
             else -> Unit
         }
-    }
+    } }
 }
 
 private fun formatMs(ms: Int) = if (ms >= 1000) "${ms / 1000.0}".removeSuffix(".0") + " s" else "$ms ms"
@@ -283,31 +301,22 @@ private fun summary(s: Step, slots: List<Slot>): String {
 
 @Composable
 private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50))
-            .background(if (selected) H4.Text else H4.Surface2)
-            .border(1.dp, if (selected) H4.Text else H4.Border, RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) { Text(label, color = if (selected) Color.Black else H4.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+        shape = CircleShape,
+    )
 }
 
 @Composable
 private fun Stepper(label: String, value: String, canDec: Boolean, canInc: Boolean, onDec: () -> Unit, onInc: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = H4.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-        Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, H4.Border, RoundedCornerShape(10.dp))
-                .clickable(enabled = canDec, onClick = onDec),
-            contentAlignment = Alignment.Center,
-        ) { Text("−", color = if (canDec) H4.Text else H4.Border, fontSize = 20.sp) }
+        OutlinedIconButton(onClick = onDec, enabled = canDec, modifier = Modifier.size(36.dp)) { Text("−", fontSize = 20.sp) }
         Text(value, color = H4.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 14.dp))
-        Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, H4.Border, RoundedCornerShape(10.dp))
-                .clickable(enabled = canInc, onClick = onInc),
-            contentAlignment = Alignment.Center,
-        ) { Text("+", color = if (canInc) H4.Text else H4.Border, fontSize = 20.sp) }
+        OutlinedIconButton(onClick = onInc, enabled = canInc, modifier = Modifier.size(36.dp)) { Text("+", fontSize = 20.sp) }
     }
 }
 
@@ -318,8 +327,7 @@ private fun SmallIcon(
     onClick: () -> Unit,
     tint: Color = H4.Muted,
 ) {
-    Box(
-        Modifier.size(34.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = if (enabled) tint else H4.Border, modifier = Modifier.size(20.dp)) }
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(36.dp)) {
+        Icon(icon, null, tint = if (enabled) tint else H4.Border, modifier = Modifier.size(20.dp))
+    }
 }

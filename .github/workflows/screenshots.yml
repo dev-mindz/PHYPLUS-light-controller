@@ -53,19 +53,22 @@ jobs:
           path: app/build/reports/tests/
 
       - name: Push to the screenshots branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           v=$(grep '^versionName=' version.properties | cut -d= -f2)
-          mkdir -p /tmp/shots && cp docs/screenshots/* /tmp/shots/ 2>/dev/null || true
+          out=$(mktemp -d)
+          mkdir -p "$out/docs/screenshots"
+          cp docs/screenshots/*.png "$out/docs/screenshots/" 2>/dev/null || true
+          cp docs/screenshots/*.txt "$out/docs/screenshots/" 2>/dev/null || true
+          echo "Screenshots of v$v from ${GITHUB_SHA::7}. Review, then copy docs/screenshots to main." > "$out/README.md"
+          cd "$out"
+          git init -q -b screenshots
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan screenshots-tmp
-          git rm -rq --cached .
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          mkdir -p docs/screenshots && cp /tmp/shots/* docs/screenshots/
-          echo "Screenshots of v$v from ${GITHUB_SHA::7}. Review, then copy docs/screenshots to main." > README.md
-          git add docs README.md
+          git add -A
           git commit -qm "Screenshots v$v (${GITHUB_SHA::7})"
-          git push -f origin HEAD:screenshots
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:screenshots
 
       - name: Fail if rendering failed
         if: steps.render.outcome != 'success'

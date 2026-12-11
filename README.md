@@ -17,6 +17,11 @@ the effects and music mode work on them too. A lamp locked with a 4-digit code g
 **not been tested on a real lamp yet**: see [`docs/BLE_PROTOCOL_KINGTO.md`](docs/BLE_PROTOCOL_KINGTO.md).
 Test reports (the debug log) are very welcome.
 
+Which bulbs this probably covers: bulbs controlled by the **DRIVELIGHT**, **AI Tricolor** or **LightsUp**
+(lightsup.pro) apps. All three speak this same protocol (two share one code base, LightsUp was checked with a
+fake lamp). Auxbeam (auxbeam.com) bulbs are said to use the AI Tricolor app, so they will most likely work too.
+Not confirmed on real hardware yet.
+
 ## Install
 
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/dev-mindz/PHYPLUS-light-controller)

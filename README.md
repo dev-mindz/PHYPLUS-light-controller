@@ -12,6 +12,18 @@ Download the latest `H4Control-v*.apk` from the [Releases](../../releases) page,
 allow "install unknown apps". Later releases install as an update over the previous one.
 Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
 
+## Screenshots
+
+| Main | Effects | Pads |
+|---|---|---|
+| <img src="docs/screenshots/main.png" width="250" alt="Main screen"> | <img src="docs/screenshots/effects.png" width="250" alt="Effects"> | <img src="docs/screenshots/pads.png" width="250" alt="Pads"> |
+
+| Music mode | Connect lamps |
+|---|---|
+| <img src="docs/screenshots/music.png" width="250" alt="Music mode"> | <img src="docs/screenshots/connect.png" width="250" alt="BLE and grid setup"> |
+
+Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
+
 ## Features
 
 **Main screen**

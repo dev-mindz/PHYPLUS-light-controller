@@ -79,6 +79,22 @@ jobs:
           gh release create "$TAG" app/build/outputs/apk/release/BeamCtl-${TAG}.apk \
             --target "$GITHUB_SHA" --title "BeamCtl ${TAG}" --notes-file notes.md
 
+      # Preview pre-releases of branches that are now part of main are outdated: remove them.
+      - name: Remove merged previews
+        if: steps.v.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q --unshallow 2>/dev/null || true
+          gh release list --limit 100 --json tagName,isPrerelease -q '.[] | select(.isPrerelease) | .tagName' |
+          grep '^preview-' | while read -r tag; do
+            sha=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" -q .object.sha 2>/dev/null) || continue
+            if git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then
+              echo "Removing $tag (merged into main)"
+              gh release delete "$tag" --cleanup-tag --yes
+            fi
+          done
+
       - name: Remove key
         if: always()
         run: rm -f keystore/h4control.jks

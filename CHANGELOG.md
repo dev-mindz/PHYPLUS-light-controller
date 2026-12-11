@@ -1,8 +1,9 @@
 # Changelog
 
 ## Unreleased
-- Test builds of work branches are called "BeamCtl Pre" (app name, title and APK file), so they can't
-  be mistaken for a release. They still install as an update over the normal app.
+- Test builds (feature branches and `dev`) are called "BeamCtl Pre" (app name, title and APK file),
+  so they can't be mistaken for a release. They still install as an update over the normal app.
+- New `dev` branch: finished work from all chats is merged and tested there together before a release.
 - New MORSE tab next to EFFECTS / PADS / MUSIC: a big SOS button and a text field to flash your own
   message in Morse code on all lamps. Shows the letter being sent, speed 5–30 WPM, repeat or once.
   Text, speed and repeat are remembered, and a preset can store a Morse message.

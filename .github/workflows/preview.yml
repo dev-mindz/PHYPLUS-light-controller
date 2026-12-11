@@ -22,8 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Preview number: main's version + .N, N = previous preview of this branch + 1
-      # (0.18 -> 0.18.1, 0.18.2 …). versionCode = major*10000 + minor*100 + N.
+      # Preview number: main's version + .N, N = highest preview number of ANY branch + 1
+      # (0.18 -> 0.18.1, 0.18.2 …), so a newer test build always installs over an older one,
+      # whichever branch it came from. versionCode = major*10000 + minor*100 + N.
       - name: Version
         id: v
         env:
@@ -32,8 +33,9 @@ jobs:
         run: |
           base=$(grep '^versionName=' version.properties | cut -d= -f2)
           tag="preview-$(echo "$BRANCH" | tr -c 'A-Za-z0-9.\n-' '-')"
-          prev=$(gh release view "$tag" --json name -q .name 2>/dev/null || true)
-          n=$(echo "$prev" | sed -n "s/^Preview v${base//./\\.}\.\([0-9]*\) .*/\1/p")
+          prev=$(gh release list --limit 100 --json name -q '.[].name' 2>/dev/null \
+            | sed -n "s/^Preview v${base//./\\.}\.\([0-9]*\) .*/\1/p" | sort -n | tail -1)
+          n=$prev
           n=$(( ${n:-0} + 1 ))
           major=${base%%.*}; minor=${base#*.}; minor=${minor%%.*}
           echo "name=$base.$n" >> "$GITHUB_OUTPUT"

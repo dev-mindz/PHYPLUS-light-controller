@@ -116,9 +116,10 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
 - When `main` gets a `versionName` that has no release yet, `.github/workflows/release.yml` runs the tests,
   builds and signs the APK and publishes it on the Releases page (tag `v<versionName>`) with the notes
   from `CHANGELOG.md`. It can also be started by hand from the Actions tab.
-- Work happens on branches; `main` only gets what the owner approved. Every push to a branch publishes a
-  signed test APK named "BeamCtl Pre" (`BeamCtl-pre-v*.apk`) as a pre-release `preview-<branch>` (`.github/workflows/preview.yml`), so a branch can be
-  tried on the phone before it is merged. Merging into `main` then makes the real release.
+- Work happens on feature branches. Finished branches are merged into `dev`, where everything is tested
+  together; `main` only gets a tested `dev` and is what the Releases page publishes. Every push to a
+  feature branch or `dev` publishes a signed test APK named "BeamCtl Pre" (`BeamCtl-pre-v*.apk`) as a
+  pre-release `preview-<branch>` (`.github/workflows/preview.yml`); it installs as an update over the app.
 - The signing key is **not** in this repository. CI reads it from the repository secret `KEYSTORE_BASE64`
   (the `.jks` file, base64-encoded; optional `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
   For a local signed build put it at `keystore/h4control.jks` (git-ignored).

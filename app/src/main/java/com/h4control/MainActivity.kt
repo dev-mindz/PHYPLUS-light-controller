@@ -145,10 +145,10 @@ class MainActivity : ComponentActivity() {
 
         val banner: @Composable () -> Unit = {
             when {
-                !permsOk -> Banner("Bluetooth permission is needed to find and control the lights.", "GRANT") {
+                !permsOk -> Banner("Bluetooth permission is needed to find and control the lights.", "Grant") {
                     permLauncher.launch(requiredPerms)
                 }
-                !btOn -> Banner("Bluetooth is off.", "TURN ON") {
+                !btOn -> Banner("Bluetooth is off.", "Turn on") {
                     try {
                         enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
                     } catch (_: SecurityException) {
@@ -216,15 +216,16 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Banner(text: String, action: String, onClick: () -> Unit) {
         Row(
-            Modifier.fillMaxWidth().background(H4.Accent.copy(alpha = 0.12f)).padding(horizontal = 20.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().background(androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer)
+                .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text, color = H4.Accent, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Spacer(Modifier.padding(4.dp))
             Text(
-                action, color = H4.Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable(onClick = onClick).padding(6.dp),
+                text, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f),
             )
+            androidx.compose.material3.TextButton(onClick = onClick) { Text(action) }
         }
     }
 }

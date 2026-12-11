@@ -1,5 +1,7 @@
 package com.h4control.ui
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -79,32 +81,17 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(0) }
 
-    Column(Modifier.fillMaxSize().background(H4.Bg)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = H4.Text)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        BeamTopBar("Debug", onBack = onBack) {
+            TextButton(onClick = { BleLog.clear() }) { Text("Clear") }
+            IconButton(onClick = { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }) {
+                Icon(Icons.Filled.Share, "Share log")
             }
-            Text("DEBUG", color = H4.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            SmallButton("CLEAR") { BleLog.clear() }
-            Gap(8.dp)
-            Button(
-                onClick = { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) },
-                contentPadding = PaddingValues(horizontal = 14.dp),
-            ) {
-                Icon(Icons.Filled.Share, null, modifier = Modifier.height(16.dp))
-                Gap(6.dp)
-                Text("SHARE LOG", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            Gap(8.dp)
         }
         BeamSegmented(
-            listOf("LOG", "TOOLS", "TEST"), tab, Modifier.fillMaxWidth().padding(horizontal = 16.dp), height = 40.dp,
+            listOf("Log", "Tools", "Test"), tab, Modifier.fillMaxWidth().padding(horizontal = Space.Screen), height = 40.dp,
         ) { tab = it }
-        Spacer(Modifier.height(8.dp))
+        VGap(Space.S)
         when (tab) {
             0 -> LogTab()
             1 -> ToolsTab(vm)
@@ -204,8 +191,7 @@ private fun ToolsTab(vm: MainViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
     ) {
         // ------------------------------------------------ lamps
-        SectionLabel("LAMPS")
-        Spacer(Modifier.height(6.dp))
+        SectionHeader("Lamps", top = Space.L)
         if (assigned.isEmpty()) Text("No lamps assigned yet.", color = H4.Muted, fontSize = 13.sp)
         assigned.forEach { slot ->
             val mac = slot.mac!!
@@ -233,8 +219,7 @@ private fun ToolsTab(vm: MainViewModel) {
 
         // ------------------------------------------------ target
         Spacer(Modifier.height(10.dp))
-        SectionLabel("SEND TO")
-        Spacer(Modifier.height(6.dp))
+        SectionHeader("Send to", top = Space.L)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Toggle("ALL", target == null, small = true) { target = null }
             assigned.forEach { s -> Toggle(s.name.uppercase(), target == s.mac, small = true) { target = s.mac } }
@@ -242,8 +227,7 @@ private fun ToolsTab(vm: MainViewModel) {
 
         // ------------------------------------------------ quick commands
         Spacer(Modifier.height(14.dp))
-        SectionLabel("QUICK COMMANDS")
-        Spacer(Modifier.height(6.dp))
+        SectionHeader("Quick commands", top = Space.L)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("QUERY MODEL") { quick { Protocol.QUERY_MODEL } }
             SmallButton("QUERY HIGHLIGHT") { quick { Protocol.QUERY_HIGHLIGHT } }
@@ -257,8 +241,7 @@ private fun ToolsTab(vm: MainViewModel) {
             SmallButton("HIGHLIGHT OFF") { quick { Protocol.highLight(false) } }
         }
         Spacer(Modifier.height(10.dp))
-        SectionLabel("KINGTO LAMPS (EXPERIMENTAL)")
-        Spacer(Modifier.height(6.dp))
+        SectionHeader("Kingto lamps (experimental)", top = Space.L)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("K POWER ON") { quick { KingtoProtocol.POWER_ON } }
             SmallButton("K POWER OFF") { quick { KingtoProtocol.POWER_OFF } }
@@ -278,8 +261,7 @@ private fun ToolsTab(vm: MainViewModel) {
 
         // ------------------------------------------------ raw console
         Spacer(Modifier.height(14.dp))
-        SectionLabel("RAW FRAME")
-        Spacer(Modifier.height(6.dp))
+        SectionHeader("Raw frame", top = Space.L)
         OutlinedTextField(
             value = hexText,
             onValueChange = { hexText = it },
@@ -309,7 +291,7 @@ private fun ToolsTab(vm: MainViewModel) {
 
         // ------------------------------------------------ rate test
         Spacer(Modifier.height(14.dp))
-        SectionLabel("WRITE SPEED TEST")
+        SectionHeader("Write speed test", top = Space.L)
         Text(
             "Flashes all assigned lamps as fast as possible for 5 s and measures how many frames per second get through.",
             color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp),
@@ -322,8 +304,7 @@ private fun ToolsTab(vm: MainViewModel) {
 
         // ------------------------------------------------ settings / crash
         Spacer(Modifier.height(14.dp))
-        SectionLabel("OTHER")
-        Spacer(Modifier.height(6.dp))
+        SectionHeader("Other", top = Space.L)
         Text(
             "Debug mode also writes everything to logcat (tag H4BLE) and logs scan adverts with raw data. " +
                 "With a laptop: adb logcat -s H4BLE",

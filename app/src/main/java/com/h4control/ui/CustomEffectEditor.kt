@@ -1,6 +1,7 @@
 package com.h4control.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -100,20 +101,14 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     }
     BackHandler { close() }
 
-    Column(Modifier.fillMaxSize().background(H4.Bg)) {
-        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { close() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = H4.Text) }
-            Text(
-                if (original == null) "NEW EFFECT" else "EDIT EFFECT",
-                color = H4.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
-            )
-            Button(onClick = { vm.c.saveCustom(current()); close() }) {
-                Text("SAVE", fontWeight = FontWeight.Bold)
-            }
-            Gap(8.dp)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        BeamTopBar(if (original == null) "New effect" else "Edit effect", onBack = { close() }) {
+            Button(onClick = { vm.c.saveCustom(current()); close() }) { Text("Save") }
+            Gap(Space.S)
         }
 
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+            VGap(Space.S)
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(20); dirty = true },
@@ -121,11 +116,12 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                "Blocks play from top to bottom, then start again. Flash speed follows the EFFECT SPEED slider. " +
-                    "LEFT / RIGHT are the two halves of your grid.",
-                color = H4.Muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(vertical = 10.dp),
+            SupportingText(
+                "Blocks play from top to bottom, then start again. Flash speed follows the effect speed slider. " +
+                    "Left / right are the two halves of your grid.",
+                Modifier.padding(top = Space.S, start = Space.L, end = Space.L),
             )
+            SectionHeader("Blocks")
 
             steps.forEachIndexed { i, st ->
                 BlockCard(
@@ -140,60 +136,58 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                     onDelete = { steps.removeAt(i); dirty = true },
                 )
                 if (i < steps.lastIndex) {
-                    Text("↓", color = H4.Border, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Text("↓", style = MaterialTheme.typography.labelLarge, color = H4.Muted,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.XS))
                 }
             }
             if (steps.isNotEmpty()) {
-                Text("↻ back to block 1", color = H4.Muted, fontSize = 12.sp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
+                Text("↻ back to block 1", style = MaterialTheme.typography.labelMedium, color = H4.Muted,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.S))
             }
 
-            Spacer(Modifier.height(14.dp))
-            Text("ADD BLOCK", style = H4.Label)
-            Spacer(Modifier.height(6.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionHeader("Add block")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 StepType.entries.forEach { t ->
                     AssistChip(
                         onClick = { steps.add(Step(t)); dirty = true },
-                        label = { Text(t.label, fontSize = 13.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text(t.label, style = MaterialTheme.typography.labelLarge) },
                         leadingIcon = { Icon(Icons.Filled.Add, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
-                        shape = CircleShape,
                         colors = AssistChipDefaults.assistChipColors(labelColor = typeColor(t), leadingIconContentColor = typeColor(t)),
                         border = BorderStroke(1.dp, typeColor(t)),
                     )
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            VGap(Space.XL)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val trying = running == Effect.CUSTOM
                 val scheme = MaterialTheme.colorScheme
                 FilledTonalButton(
                     onClick = { if (trying) vm.stopEffect() else vm.startCustom(current()) },
-                    modifier = Modifier.weight(1f).height(50.dp),
+                    modifier = Modifier.weight(1f).height(56.dp),
                     colors = if (trying) {
                         ButtonDefaults.filledTonalButtonColors(containerColor = scheme.error, contentColor = scheme.onError)
                     } else {
                         ButtonDefaults.filledTonalButtonColors()
                     },
                 ) {
-                    Text(if (trying) "■ STOP" else "▶ TRY IT", fontWeight = FontWeight.Bold)
+                    Text(if (trying) "■  Stop" else "▶  Try it", style = MaterialTheme.typography.titleMedium)
                 }
                 if (original != null) {
-                    Gap(10.dp)
+                    Gap(Space.M)
                     OutlinedButton(
                         onClick = { confirmDelete = true },
-                        modifier = Modifier.height(50.dp),
+                        modifier = Modifier.height(56.dp),
                         border = BorderStroke(1.dp, H4.Red),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = H4.Red),
-                    ) { Text("DELETE", fontWeight = FontWeight.Bold) }
+                    ) { Text("Delete", style = MaterialTheme.typography.titleMedium) }
                 }
             }
             if (dirty && running == Effect.CUSTOM) {
-                Text("Changed while playing: tap STOP, then TRY IT to see the new version.",
-                    color = H4.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                SupportingText("Changed while playing: tap Stop, then Try it to see the new version.",
+                    Modifier.padding(top = Space.S))
             }
-            Spacer(Modifier.height(40.dp))
+            VGap(Space.XXL)
         }
     }
 
@@ -203,7 +197,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             title = { Text("Delete \"${original?.name}\"?") },
             confirmButton = {
                 TextButton(onClick = { vm.c.deleteCustom(id); confirmDelete = false; close() }) {
-                    Text("DELETE", color = H4.Red)
+                    Text("Delete", color = H4.Red)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("CANCEL") } },
@@ -244,40 +238,41 @@ private fun BlockCard(
         Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.outlinedCardColors(containerColor = H4.Surface),
-        border = BorderStroke(1.dp, tc.copy(alpha = 0.6f)),
-    ) { Column(Modifier.padding(12.dp)) {
+        border = BorderStroke(1.dp, tc.copy(alpha = 0.5f)),
+    ) { Column(Modifier.padding(start = Space.L, end = Space.S, top = Space.S, bottom = Space.M)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${index + 1}", color = H4.Muted, fontSize = 12.sp)
-            Gap(10.dp)
-            Text(step.type.label, color = tc, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Gap(8.dp)
-            Text(summary(step, slots), color = H4.Text, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("${index + 1}", style = MaterialTheme.typography.labelMedium, color = H4.Muted)
+            Gap(Space.M)
+            Text(step.type.label, style = MaterialTheme.typography.titleMedium, color = tc)
+            Gap(Space.S)
+            Text(summary(step, slots), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             SmallIcon(Icons.Filled.KeyboardArrowUp, canUp, onUp)
             SmallIcon(Icons.Filled.KeyboardArrowDown, canDown, onDown)
             SmallIcon(Icons.Filled.Delete, true, onDelete, H4.Red)
         }
         if (step.type != StepType.WAIT) {
-            Spacer(Modifier.height(8.dp))
+            VGap(Space.S)
             val targets = listOf(Target.All, Target.Left, Target.Right) + slots.map { Target.Slot(it.index) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                 targets.forEach { t -> Choice(targetLabel(t, slots), step.target == t) { onChange(step.copy(target = t)) } }
             }
         }
         when (step.type) {
             StepType.FLASH -> {
-                Spacer(Modifier.height(8.dp))
+                VGap(Space.S)
                 Stepper("TIMES", "${step.value}×", step.value > 1, step.value < 20,
                     { onChange(step.copy(value = step.value - 1)) }, { onChange(step.copy(value = step.value + 1)) })
             }
             StepType.WAIT -> {
-                Spacer(Modifier.height(8.dp))
+                VGap(Space.S)
                 val i = WAIT_CHOICES.indexOfFirst { it >= step.value }.let { if (it < 0) WAIT_CHOICES.lastIndex else it }
                 Stepper("DURATION", formatMs(step.value), i > 0, i < WAIT_CHOICES.lastIndex,
                     { onChange(step.copy(value = WAIT_CHOICES[i - 1])) }, { onChange(step.copy(value = WAIT_CHOICES[i + 1])) })
             }
             StepType.COLOR -> {
-                Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                VGap(Space.S)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                     COLOR_CHOICES.forEach { (v, label) -> Choice(label, step.value == v) { onChange(step.copy(value = v)) } }
                 }
             }
@@ -304,7 +299,7 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+        label = { Text(label, style = MaterialTheme.typography.labelLarge) },
         shape = CircleShape,
     )
 }
@@ -312,11 +307,11 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun Stepper(label: String, value: String, canDec: Boolean, canInc: Boolean, onDec: () -> Unit, onInc: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = H4.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-        OutlinedIconButton(onClick = onDec, enabled = canDec, modifier = Modifier.size(36.dp)) { Text("−", fontSize = 20.sp) }
-        Text(value, color = H4.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 14.dp))
-        OutlinedIconButton(onClick = onInc, enabled = canInc, modifier = Modifier.size(36.dp)) { Text("+", fontSize = 20.sp) }
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = H4.Muted, modifier = Modifier.weight(1f))
+        OutlinedIconButton(onClick = onDec, enabled = canDec) { Text("−", style = MaterialTheme.typography.titleLarge) }
+        Text(value, color = H4.Accent, style = MaterialTheme.typography.titleMedium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(72.dp))
+        OutlinedIconButton(onClick = onInc, enabled = canInc) { Text("+", style = MaterialTheme.typography.titleLarge) }
     }
 }
 

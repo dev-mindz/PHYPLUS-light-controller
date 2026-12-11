@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -198,8 +199,13 @@ private fun EffectsTab(
     Effect.entries.filter { it.builtIn }.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { e ->
+                // Effects that look exactly like another one on this grid are greyed out.
+                val dup = vm.c.engine.duplicateOf(e, rows, cols, mode)
                 EffectTile(
-                    e.glyph, e.title(count), e.subtitle(count), active = running == e, modifier = Modifier.weight(1f),
+                    e.glyph, e.title(count),
+                    if (dup != null) "= ${dup.title(count)} on ${rows}x$cols" else e.subtitle(count),
+                    active = running == e, modifier = Modifier.weight(1f),
+                    enabled = dup == null,
                     onStart = { vm.startEffect(e) }, onStop = { vm.stopEffect() },
                 )
             }
@@ -645,6 +651,7 @@ private fun EffectTile(
     subtitle: String,
     active: Boolean,
     modifier: Modifier,
+    enabled: Boolean = true,
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
@@ -661,7 +668,9 @@ private fun EffectTile(
                 fill = if (active) Color(0xFF221D0B) else H4.Surface2,
                 borderColor = if (active) H4.Amber else if (pressed) H4.Text else H4.Border,
             )
-            .pointerInput(Unit) {
+            .alpha(if (enabled || active) 1f else 0.35f)
+            .pointerInput(enabled, active) {
+                if (!enabled && !active) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()

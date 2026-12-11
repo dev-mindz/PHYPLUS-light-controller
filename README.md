@@ -30,10 +30,12 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Grid of lamps (1x2, 2x2, 1x4 or custom), with connection status and brightness per lamp.
 - Colour temperature 6000K / 4300K / 3000K, or hold for a slider with any shade between white and yellow.
 - Brightness 100 / 75 / 50 / 25 %, or hold for a slider.
+- Four user presets (P1–P4): tap to apply, hold to save the current colour and brightness of every light.
 - Power on/off, per-lamp selection, lock (hold 3 s), double-tap = panic reset to normal light.
 
 **Effects** (tap = on/off, hold = only while pressed)
-- Wig-wag, N× strobe, Stack, Sweep, Checker, Pulse, Color shift, Rapid strobe, firmware flash (HW flash).
+- Wig-wag, N× strobe, Stack, Sweep, Checker, Pulse, Color shift, Rapid strobe, firmware flash (HW flash),
+  and DEMO: a showcase that loops through every colour, brightness and effect.
 - Per light or synced, adjustable flash count (1–10), speed.
 - MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT.
 - Effects follow each lamp's live colour and brightness; smooth start and stop.
@@ -76,7 +78,7 @@ minSdk 26 (Android 8), target/compile SDK 35.
 | `ble/LightConnection.kt` | One GATT link: connect, CCCD, ACK flow control (max 2 frames in flight), "latest wins" colour frames, auto-reconnect |
 | `ble/LightBus.kt` | All links + scanner, Blink, synced firmware flash |
 | `ble/BleLog.kt` | Ring-buffer log and per-lamp statistics |
-| `data/SettingsRepository.kt` | DataStore: grid, MAC → slot, names, colour/brightness, custom effects |
+| `data/SettingsRepository.kt` | DataStore: grid, MAC → slot, names, colour/brightness, presets, custom effects |
 | `effects/EffectsEngine.kt` | All effects, pads and music mode (coroutines) |
 | `effects/CustomEffect.kt` | Model and storage format of custom effects |
 | `audio/AudioAnalyzer.kt` | Bass / hi-hat / level + beat detection with auto gain (pure Kotlin, unit-tested) |

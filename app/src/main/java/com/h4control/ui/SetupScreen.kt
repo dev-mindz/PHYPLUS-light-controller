@@ -477,10 +477,10 @@ private fun MappingTile(
                         "connecting" -> "connecting…"
                         "blinking" -> "blinking…"
                         "failed" -> "blink failed"
-                        else -> deviceName ?: slot.mac!!
+                        else -> deviceName ?: ("…" + slot.mac!!.takeLast(8))
                     },
                     color = if (blinkState != null) H4.Amber else H4.Muted, fontSize = 10.sp, lineHeight = 12.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             Box(

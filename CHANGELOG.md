@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18
+- New effect DEMO: a showcase that sweeps through every colour and brightness, then plays each
+  effect for a few seconds in a different look. Loops until stopped.
+- New: four user presets (P1–P4) on the main screen. Tap = apply, hold = save the current light
+  (asks for OK first). Presets store colour and brightness per light.
+- Effects that look exactly like another one on your grid are greyed out (e.g. on 1x2 SWEEP and
+  CHECKER are the same as WIG-WAG). DEMO skips them too.
+- Setup: the lamp tiles show the MAC address on one line.
+- Main screen: the hint line no longer gets cut off.
+
 ## 0.17
 - The status dot on the lamp tiles no longer jumps when switching on/off.
 - Music mode: removed an outdated note under PHONE AUDIO.

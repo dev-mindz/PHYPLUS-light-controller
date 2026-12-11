@@ -232,6 +232,22 @@ class LightController(context: Context) {
         }
     }
 
+    /** Save what the lamps show now (solid settings, not an effect frame) as preset [n]. */
+    fun savePreset(n: Int) = scope.launch {
+        val p = com.h4control.data.Preset(config.value.slots.associate { it.index to stateOf(it.index) })
+        repo.savePreset(n, p)
+        BleLog.info("preset ${n + 1} saved")
+    }
+
+    /** Apply preset [n] to every slot it has a value for (also switches the lights on). */
+    fun applyPreset(n: Int) {
+        val p = config.value.presets.getOrNull(n) ?: return
+        val states = p.states.filterKeys { it < config.value.slots.size }
+        if (states.isEmpty()) return
+        if (!config.value.powerOn) setPower(true)
+        commit(states)
+    }
+
     fun setPower(on: Boolean) {
         scope.launch {
             if (!on) engine.stop(fade = false)

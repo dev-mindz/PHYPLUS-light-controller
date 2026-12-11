@@ -101,13 +101,31 @@ class ScreenshotTest {
             c.assign(1, right).join()
             withTimeout(10_000) { c.config.first { it.assignedMacs.size == 2 } }
         }
-        main {
-            c.bus.sync(setOf(left, right), emptySet())
-            c.setColor(listOf(0, 1), 0f)
-            c.setBrightness(listOf(0, 1), 75f, final = true)
-        }
-        runBlocking { withTimeout(10_000) { c.config.first { cfg -> cfg.slots.all { it.state.brightness == 75f } } } }
+        main { c.bus.sync(setOf(left, right), emptySet()) }
+        // Presets P2 (white 100 %) and P3 (mix 50 %), then the main look 3000K 75 % saved as P1.
+        look(100f, 100f); savePreset(1)
+        look(50f, 50f); savePreset(2)
+        look(0f, 75f); savePreset(0)
         settle()
+    }
+
+    private fun look(color: Float, brightness: Float) {
+        main {
+            c.setColor(listOf(0, 1), color)
+            c.setBrightness(listOf(0, 1), brightness, final = true)
+        }
+        runBlocking {
+            withTimeout(10_000) {
+                c.config.first { cfg -> cfg.slots.all { it.state.color == color && it.state.brightness == brightness } }
+            }
+        }
+    }
+
+    private fun savePreset(n: Int) {
+        runBlocking {
+            c.savePreset(n).join()
+            withTimeout(10_000) { c.config.first { it.presets[n] != null } }
+        }
     }
 
     private fun shot(name: String) {

@@ -251,6 +251,24 @@ fun MainScreen(
                     onChange = { v, final -> vm.setColor(v, final) },
                 )
 
+                // ------------------------------------------------------ user presets
+                Spacer(Modifier.height(12.dp))
+                SectionLabel("PRESETS (HOLD TO SAVE)")
+                Spacer(Modifier.height(8.dp))
+                PresetRow(
+                    presets = cfg.presets,
+                    current = cfg.slots.associate { it.index to stateOf(it.index) },
+                    enabled = controlsEnabled,
+                    onApply = { n ->
+                        if (cfg.presets.getOrNull(n) == null) {
+                            Toast.makeText(context, "Empty. Hold to save the current light as P${n + 1}", Toast.LENGTH_SHORT).show()
+                        } else {
+                            vm.c.applyPreset(n)
+                        }
+                    },
+                    onSave = { n -> vm.c.savePreset(n) },
+                )
+
                 // ------------------------------------------------------ brightness
                 Spacer(Modifier.height(12.dp))
                 SectionLabel("BRIGHTNESS (HOLD TO SLIDE)")
@@ -262,7 +280,7 @@ fun MainScreen(
                     onChange = { v, final -> vm.setBrightness(v, final) },
                 )
                 Text(
-                    "Tap preset · Hold to slide · Double-tap empty space = panic reset",
+                    "Tap preset · Hold to slide · Double-tap = panic reset",
                     color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )

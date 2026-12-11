@@ -18,6 +18,28 @@ const val MAX_DIM = 4
 
 data class SlotState(val color: Float = 100f, val brightness: Float = 100f)
 
+const val PRESET_COUNT = 4
+
+/** A saved look: colour + brightness for every slot. */
+data class Preset(val states: Map<Int, SlotState>) {
+    fun encode(): String = states.entries.joinToString(";") { (i, s) -> "$i:${s.color}:${s.brightness}" }
+
+    companion object {
+        fun decode(text: String?): Preset? {
+            if (text.isNullOrBlank()) return null
+            val m = text.split(";").mapNotNull { part ->
+                val f = part.split(":")
+                if (f.size != 3) return@mapNotNull null
+                val i = f[0].toIntOrNull() ?: return@mapNotNull null
+                val c = f[1].toFloatOrNull() ?: return@mapNotNull null
+                val b = f[2].toFloatOrNull() ?: return@mapNotNull null
+                i to SlotState(c.coerceIn(0f, 100f), b.coerceIn(1f, 100f))
+            }.toMap()
+            return if (m.isEmpty()) null else Preset(m)
+        }
+    }
+}
+
 data class Slot(
     val index: Int,
     val row: Int,
@@ -40,6 +62,8 @@ data class AppConfig(
     val deviceNames: Map<String, String> = emptyMap(),
     /** User-made effects (kept across app updates: stored in the app's settings). */
     val customEffects: List<com.h4control.effects.CustomEffect> = emptyList(),
+    /** User presets on the main screen; null = empty. */
+    val presets: List<Preset?> = List(PRESET_COUNT) { null },
     val loaded: Boolean = false,
 ) {
     val assignedMacs: Set<String> get() = slots.mapNotNull { it.mac }.toSet()
@@ -80,6 +104,7 @@ class SettingsRepository(private val context: Context) {
         fun bright(i: Int) = floatPreferencesKey("slot_${i}_bright")
         const val DEV_PREFIX = "devname_"
         fun devName(mac: String) = stringPreferencesKey(DEV_PREFIX + mac)
+        fun preset(n: Int) = stringPreferencesKey("preset_$n")
     }
 
     private val allIdx = 0 until MAX_DIM * MAX_DIM
@@ -103,6 +128,7 @@ class SettingsRepository(private val context: Context) {
             powerOn = this[K.power] ?: true,
             debug = this[K.debug] ?: false,
             customEffects = com.h4control.effects.CustomCodec.decode(this[K.custom]),
+            presets = List(PRESET_COUNT) { n -> Preset.decode(this[K.preset(n)]) },
             deviceNames = asMap().entries.filter { it.key.name.startsWith(K.DEV_PREFIX) }
                 .associate { it.key.name.removePrefix(K.DEV_PREFIX) to it.value.toString() },
             loaded = true,
@@ -154,4 +180,8 @@ class SettingsRepository(private val context: Context) {
         context.store.edit { it[K.custom] = com.h4control.effects.CustomCodec.encode(list) }
 
     suspend fun setDebug(on: Boolean) = context.store.edit { it[K.debug] = on }
+
+    suspend fun savePreset(n: Int, preset: Preset?) = context.store.edit {
+        if (preset == null) it.remove(K.preset(n)) else it[K.preset(n)] = preset.encode()
+    }
 }

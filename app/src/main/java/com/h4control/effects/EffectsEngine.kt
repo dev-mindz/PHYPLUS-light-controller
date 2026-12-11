@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
@@ -27,6 +28,7 @@ enum class Effect(val title: String, val subtitle: String, val glyph: String, va
     COLOR_SHIFT("COLOR SHIFT", "White ⇝ yellow fade", "◐"),
     RAPID_STROBE("RAPID STROBE", "All lights", "✺"),
     HW_FLASH("HW FLASH", "Built-in firmware", "ϟ"),
+    DEMO("DEMO", "Showcase of everything", "★"),
     CUSTOM("CUSTOM", "Your own blocks", "✎", builtIn = false),
     MUSIC("MUSIC", "Follows the beat", "♫", builtIn = false);
 
@@ -132,7 +134,13 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
     private val lastLevel = HashMap<Int, Float>()
     private val flip = HashMap<Int, Boolean>()
 
-    private val EffectTarget.color: Float get() = out.colorOf(index)
+    // DEMO mode overrides the lamps' own colour / brightness while it runs.
+    @Volatile private var demoColor: Float? = null
+    @Volatile private var demoBright: Float? = null
+    private fun colorOf(i: Int) = demoColor ?: out.colorOf(i)
+    private fun brightnessOf(i: Int) = demoBright ?: out.brightnessOf(i)
+
+    private val EffectTarget.color: Float get() = colorOf(index)
 
     /** Full on/off cycle length in ms for the current speed (1500 ms … 80 ms, exponential). */
     fun periodMs(s: Float = speed.value): Long = (1500.0 * (80.0 / 1500.0).pow(s.toDouble())).toLong()
@@ -190,6 +198,8 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
             delay(150)
         }
         if (fade && (was != null || _padMode.value)) fadeOut()
+        demoColor = null
+        demoBright = null
         _running.value = null
         _runningTitle.value = null
         _padMode.value = false
@@ -273,7 +283,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         invertible: Boolean = true,
     ) {
         val level = if (invertible && invert.value) 100f - levelIn.coerceIn(0f, 100f) else levelIn
-        val brightness = if (level <= 0f) 0f else (level / 100f * out.brightnessOf(t.index)).coerceAtLeast(1f)
+        val brightness = if (level <= 0f) 0f else (level / 100f * brightnessOf(t.index)).coerceAtLeast(1f)
         var c = color
         val multi = if (_padMode.value) padsMulticolor.value else multicolor.value
         if (allowMulti && multi && brightness > 0f) {
@@ -428,6 +438,8 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
 
             Effect.MUSIC -> runMusic(t, rows, cols)
 
+            Effect.DEMO -> runDemo(t, rows, cols)
+
             Effect.HW_FLASH -> {
                 // The firmware flashes the lamp's current light: make sure that is the solid light.
                 t.forEach { emit(it, it.color, 100f, allowMulti = false, invertible = false) }
@@ -435,6 +447,97 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 t.forEach { _preview.value = _preview.value + (it.index to PreviewFrame(it.color, out.brightnessOf(it.index))) }
                 awaitCancellation()
             }
+        }
+    }
+
+    // ------------------------------------------------------------------- duplicates
+
+    /**
+     * On small grids some effects produce exactly the same on/off pattern (e.g. on 1x2 SWEEP and
+     * CHECKER are both "left, right, left, …" like WIG-WAG). Returns the earlier effect this one
+     * duplicates for this grid and mode, or null when it looks different.
+     */
+    fun duplicateOf(e: Effect, rows: Int, cols: Int, m: EffectMode = mode.value): Effect? {
+        val candidates = listOf(Effect.WIG_WAG, Effect.GRID_SWEEP, Effect.CHECKERBOARD)
+        if (e !in candidates) return null
+        val mine = pattern(e, rows, cols, m) ?: return null
+        return candidates.takeWhile { it != e }.firstOrNull { other -> pattern(other, rows, cols, m)?.let { sameCycle(it, mine) } == true }
+    }
+
+    /** One cycle of lit-lamp sets, one entry per half-period step (as run() plays them). */
+    private fun pattern(e: Effect, rows: Int, cols: Int, m: EffectMode): List<Set<Int>>? {
+        val sync = m == EffectMode.SYNCHRONIZED
+        val all = (0 until rows * cols).toSet()
+        fun row(i: Int) = i / cols
+        fun col(i: Int) = i % cols
+        fun side(i: Int) = when {
+            sync -> 0
+            cols > 1 -> if (col(i) < (cols + 1) / 2) 0 else 1
+            else -> if (row(i) < (rows + 1) / 2) 0 else 1
+        }
+        return when (e) {
+            Effect.WIG_WAG -> listOf(all.filter { side(it) == 0 }.toSet(), all.filter { side(it) == 1 }.toSet())
+            Effect.CHECKERBOARD ->
+                if (sync) listOf(all, emptySet())
+                else listOf(all.filter { (row(it) + col(it)) % 2 == 0 }.toSet(), all.filter { (row(it) + col(it)) % 2 != 0 }.toSet())
+            Effect.GRID_SWEEP -> {
+                val byCol = cols > 1
+                val n = if (byCol) cols else rows
+                if (n <= 1) listOf(all, emptySet())
+                else ((0 until n).toList() + (n - 2 downTo 1).toList()).map { p ->
+                    all.filter { (if (byCol) col(it) else row(it)) == p }.toSet()
+                }
+            }
+            else -> null
+        }
+    }
+
+    /** Same sequence, possibly starting at another step. */
+    private fun sameCycle(a: List<Set<Int>>, b: List<Set<Int>>): Boolean =
+        a.size == b.size && a.indices.any { k -> a.indices.all { i -> a[(i + k) % a.size] == b[i] } }
+
+    // ------------------------------------------------------------------- demo
+
+    /**
+     * Showcase: a smooth sweep through every colour and brightness, then each effect for a few
+     * seconds, each in another colour / brightness. Loops until stopped.
+     */
+    private suspend fun runDemo(t: List<EffectTarget>, rows: Int, cols: Int) {
+        val looks = listOf(WHITE to 100f, 50f to 70f, YELLOW to 100f, WHITE to 45f, YELLOW to 60f, 50f to 100f)
+        val order = listOf(
+            Effect.WIG_WAG, Effect.TRIPLE_STROBE, Effect.STACK, Effect.GRID_SWEEP,
+            Effect.CHECKERBOARD, Effect.PULSE, Effect.COLOR_SHIFT, Effect.RAPID_STROBE,
+        )
+        try {
+            while (true) {
+                // 1) colours and brightness, smoothly: white → yellow while fading 100 → 20 → 100 %.
+                _runningTitle.value = "DEMO · COLORS"
+                val sweepMs = 6_000L
+                val start = System.currentTimeMillis()
+                while (true) {
+                    val k = ((System.currentTimeMillis() - start) / sweepMs.toFloat()).coerceAtMost(1f)
+                    demoColor = 100f - 100f * k
+                    demoBright = 100f
+                    val level = (60.0 + 40.0 * cos(2 * PI * k)).toFloat() // 100 → 20 → 100 %
+                    t.forEach { emit(it, it.color, level, allowMulti = false, invertible = false) }
+                    if (k >= 1f) break
+                    delay(40)
+                }
+                // 2) every effect for a few seconds, each with its own look.
+                order.filter { duplicateOf(it, rows, cols) == null }.forEachIndexed { i, e ->
+                    val (c, b) = looks[i % looks.size]
+                    demoColor = c
+                    demoBright = b
+                    _runningTitle.value = "DEMO · ${e.title(flashCount.value)}"
+                    show(t, false)
+                    withTimeoutOrNull(if (e == Effect.PULSE || e == Effect.COLOR_SHIFT) 7_000L else 5_000L) {
+                        run(e, t, rows, cols)
+                    }
+                }
+            }
+        } finally {
+            demoColor = null
+            demoBright = null
         }
     }
 

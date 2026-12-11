@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -12,7 +11,7 @@ val versionProps = Properties().apply { rootProject.file("version.properties").i
 
 android {
     namespace = "com.h4control"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.h4control"

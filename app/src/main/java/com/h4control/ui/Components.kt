@@ -82,7 +82,7 @@ fun BeamToggleGroup(
     equalWidth: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val colors = ToggleButtonDefaults.toggleButtonColors(
+    val colors = ToggleButtonDefaults.colors(
         containerColor = scheme.surfaceContainerHighest,
         contentColor = scheme.onSurfaceVariant,
         checkedContainerColor = scheme.primary,

@@ -98,6 +98,11 @@ fun EffectsSheet(
                 ) { tab = it }
             }
             Spacer(Modifier.height(12.dp))
+            if (tab == TAB_EFFECTS) {
+                // Stays in view while the effect list scrolls (e.g. down to the speed slider).
+                EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
+                Spacer(Modifier.height(10.dp))
+            }
 
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 if (tab == TAB_EFFECTS) {
@@ -133,6 +138,35 @@ fun EffectsSheet(
     }
 }
 
+/** Live preview: one dot per light, laid out like the real grid. Pinned above the scrolling part. */
+@Composable
+private fun EffectPreviewCard(
+    vm: MainViewModel,
+    rows: Int,
+    cols: Int,
+    preview: Map<Int, PreviewFrame>,
+    running: Effect?,
+    hasLights: Boolean,
+) {
+    val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
+    Row(
+        Modifier.fillMaxWidth().card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
+        Gap(16.dp)
+        Column(Modifier.weight(1f)) {
+            Text("PREVIEW", style = H4.Label)
+            Text(
+                runningTitle ?: "Tap an effect",
+                color = if (running != null) H4.Amber else H4.Muted,
+                fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            )
+            if (!hasLights) Text("No lights assigned: preview only", color = H4.Muted, fontSize = 11.sp, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 private fun EffectsTab(
     vm: MainViewModel,
@@ -151,26 +185,6 @@ private fun EffectsTab(
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
-
-    // Live preview: one dot per light, laid out like the real grid.
-    Row(
-        Modifier.fillMaxWidth().card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
-        Gap(16.dp)
-        Column(Modifier.weight(1f)) {
-            Text("PREVIEW", style = H4.Label)
-            Text(
-                runningTitle ?: "Tap an effect",
-                color = if (running != null) H4.Amber else H4.Muted,
-                fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            )
-            if (!hasLights) Text("No lights assigned: preview only", color = H4.Muted, fontSize = 11.sp, maxLines = 1)
-        }
-    }
-    Spacer(Modifier.height(10.dp))
-
     Row(verticalAlignment = Alignment.CenterVertically) {
         Segmented(
             listOf("PER LIGHT", "SYNCED"),

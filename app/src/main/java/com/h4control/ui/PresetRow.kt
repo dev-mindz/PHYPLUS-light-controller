@@ -66,7 +66,7 @@ fun PresetRow(
             Column(
                 Modifier
                     .weight(1f)
-                    .height(64.dp)
+                    .height(82.dp)
                     .card(
                         selected = active,
                         fill = if (active) Color(0xFF221D0B) else H4.Surface2,
@@ -101,15 +101,22 @@ fun PresetRow(
                         fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     )
                 }
+                // Line 1: the light. Line 2: the effect it runs (blank for solid light).
                 Text(
                     when {
                         first == null -> "empty"
                         p?.power == false -> "lights off"
-                        fx != null -> fx
                         mixed -> "mixed"
                         else -> "${kelvinOf(first.color)}K ${first.brightness.roundToInt()}%"
                     },
-                    color = if (fx != null && p?.power != false) H4.Amber.copy(alpha = 0.85f) else H4.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = H4.Muted,
+                    fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (fx != null && p?.power != false) fx else "",
+                    color = H4.Amber.copy(alpha = 0.9f),
+                    fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }

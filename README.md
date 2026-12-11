@@ -104,7 +104,9 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
 
 ## Releases & updates
 
-- The version lives in `version.properties`. Bump `versionCode` (always up) and `versionName` for every release.
+- `version.properties` holds the version of `main`. Work branches leave it alone; their preview APKs are
+  numbered automatically (0.18.1, 0.18.2 …). Merging into `main` bumps it to the next version (0.19).
+  versionCode = major*10000 + minor*100 + patch, so every build installs as an update.
 - When `main` gets a `versionName` that has no release yet, `.github/workflows/release.yml` runs the tests,
   builds and signs the APK and publishes it on the Releases page (tag `v<versionName>`) with the notes
   from `CHANGELOG.md`. It can also be started by hand from the Actions tab.

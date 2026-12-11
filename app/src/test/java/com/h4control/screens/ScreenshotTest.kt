@@ -72,8 +72,11 @@ class ScreenshotTest {
 
     @After
     fun tearDown() {
+        // The settings store and the theme state live for the whole test process: reset the accent
+        // so a custom one cannot leak into the next test's screenshots.
+        if (::c.isInitialized) runCatching { runBlocking { c.setAccent(null).join() } }
         scenario?.close()
-        BeamColors.accent = DefaultAccent // global theme state: don't leak a custom accent
+        BeamColors.accent = DefaultAccent
         // Stop this test's background work so it cannot fail the next test.
         runCatching { runBlocking { c.engine.stop(fade = false) } }
         // This test's own Application controller is unused by the screen: stop it.

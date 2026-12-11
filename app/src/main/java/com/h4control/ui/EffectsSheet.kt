@@ -7,6 +7,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -252,9 +255,9 @@ private fun EffectsTab(
         }
         VGap(Space.S)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-            MulticolorToggle(multicolor, Modifier.weight(1.2f)) { vm.setMulticolor(it) }
-            ToggleChip("Alternate", alternate, "⇆", Modifier.weight(1.1f)) { vm.setAlternate(it) }
-            ToggleChip("Invert", invert, "◑", Modifier.weight(0.9f)) { vm.invert.value = it }
+            MulticolorToggle(multicolor) { vm.setMulticolor(it) }
+            ToggleChip("Alternate", alternate, "⇆") { vm.setAlternate(it) }
+            ToggleChip("Invert", invert, "◑") { vm.invert.value = it }
         }
     val hint = listOfNotNull(
         "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
@@ -359,9 +362,9 @@ private fun ColumnScope.PadsTab(
     val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
     VGap(Space.S)
     Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-        ToggleChip("Strobe", padsStrobe, "✺", Modifier.weight(1f)) { vm.setPadsStrobe(it) }
-        MulticolorToggle(padsMulti, Modifier.weight(1.2f)) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() }
-        ToggleChip("Invert", padsInvert, "◑", Modifier.weight(0.9f)) { vm.setPadsInvert(it) }
+        ToggleChip("Strobe", padsStrobe, "✺") { vm.setPadsStrobe(it) }
+        MulticolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() }
+        ToggleChip("Invert", padsInvert, "◑") { vm.setPadsInvert(it) }
     }
     Text(
         when {
@@ -435,7 +438,7 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
             if (sending) vm.stopEffect() else send(text)
         }
         Gap(Space.M)
-        ToggleChip("Repeat", repeat, "↻", Modifier.width(120.dp)) { c.setMorseRepeat(it) }
+        RepeatToggleButton(repeat, Modifier.width(132.dp)) { c.setMorseRepeat(it) }
     }
 
     // What is being flashed right now: the current letter lights up.
@@ -577,9 +580,9 @@ private fun MusicTab(
     }
     VGap(Space.S)
     Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-        MulticolorToggle(multicolor, Modifier.weight(1.2f)) { vm.setMulticolor(it) }
-        ToggleChip("Alternate", alternate, "⇆", Modifier.weight(1.1f)) { vm.setAlternate(it) }
-        ToggleChip("Invert", invert, "◑", Modifier.weight(0.9f)) { vm.invert.value = it }
+        MulticolorToggle(multicolor) { vm.setMulticolor(it) }
+        ToggleChip("Alternate", alternate, "⇆") { vm.setAlternate(it) }
+        ToggleChip("Invert", invert, "◑") { vm.invert.value = it }
     }
     SupportingText(
         "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
@@ -724,7 +727,7 @@ private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, o
 private fun ToggleChip(label: String, on: Boolean, glyph: String, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) =
     ToggleFilterChip(label, on, modifier, onChange) { Text(glyph, style = MaterialTheme.typography.labelLarge) }
 
-/** Material 3 filter chip, 42 dp high, label ellipsized. */
+/** Material 3 filter chip (32 dp, hugs its label), label ellipsized. */
 @Composable
 private fun ToggleFilterChip(
     label: String,
@@ -739,20 +742,14 @@ private fun ToggleFilterChip(
         label = {
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
-        leadingIcon = icon,
-        modifier = modifier.height(40.dp),
+        // M3: a selected filter chip shows a check mark as its leading icon.
+        leadingIcon = if (on) {
+            { Text("✓", style = MaterialTheme.typography.labelLarge) }
+        } else icon,
+        modifier = modifier.height(32.dp),
         shape = MaterialTheme.shapes.small,
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = H4.AccentDim,
-            selectedLabelColor = H4.Accent,
-            selectedLeadingIconColor = H4.Accent,
-            labelColor = H4.Muted,
-            iconColor = H4.Muted,
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true, selected = on,
-            borderColor = H4.Border, selectedBorderColor = H4.Accent, selectedBorderWidth = 1.dp,
-        ),
+        // M3 default filter chip colours: selected = secondaryContainer fill, no outline.
+        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = on),
     )
 }
 
@@ -784,6 +781,25 @@ private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, 
         FilledTonalButton(onClick = onClick, modifier = modifier.height(56.dp), content = content)
     } else {
         Button(onClick = onClick, modifier = modifier.height(56.dp), content = content)
+    }
+}
+
+/**
+ * On/off toggle that sits next to a 56 dp action button: same height and full shape, outlined when
+ * off and tonal-filled with a check when on (the Material 3 toggle-button pattern).
+ */
+@Composable
+private fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        Text(if (on) "✓" else "↻", style = MaterialTheme.typography.titleMedium)
+        Gap(Space.S)
+        Text("Repeat", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+    val m = modifier.height(56.dp).semantics { stateDescription = if (on) "On" else "Off" }
+    if (on) {
+        FilledTonalButton(onClick = { onChange(false) }, modifier = m, content = content)
+    } else {
+        OutlinedButton(onClick = { onChange(true) }, modifier = m, content = content)
     }
 }
 

@@ -16,7 +16,9 @@
     rounder lamp tiles, compact colour temperature buttons, inverse-coloured active brightness,
     full-width Effects & strobe button.
   - Effects sheet: full-width tabs, options grouped in a card, 96 dp effect tiles, speed / sensitivity /
-    delay values in the section headers, filled start and tonal stop buttons, big SOS button.
+    delay values in the section headers, filled start and tonal stop buttons, big SOS button. Option
+    toggles (Strobe, Multicolor, Alternate, Invert) are standard M3 filter chips that hug their label and
+    show a check when on; Morse Repeat is a 56 dp toggle button next to Flash text.
   - Setup: app bar with back and Scan, device cards, Show all in the section header, Done button.
   - Effect editor and Debug: app bars, section headers, M3 buttons and steppers.
 - The Material 3 Claude skill (hamen/material-3-skill, MIT) is included in `.claude/skills/material-3/`

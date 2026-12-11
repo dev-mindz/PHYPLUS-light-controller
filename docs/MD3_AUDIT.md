@@ -2,23 +2,26 @@
 
 Done with the `material-3` skill (`.claude/skills/material-3/`), on the source in `app/src/main/java/com/h4control/ui/`.
 
-| Category      | Before (Pre 0.19.16) | After redesign | Notes |
-|---------------|------|------|-------|
-| Color tokens  | 7 | 8 | Full M3 dark scheme from the accent; `H4.*` are aliases of scheme roles. Lamp colours stay fixed on purpose. |
-| Typography    | 2 | 8 | 142 loose font sizes → M3 type scale everywhere except the Debug tool (22 left). |
-| Shape         | 4 | 6 | Shape scale in the theme; tiles still pass radius values (16 / 20 / 24 dp) to `Modifier.card`. |
-| Elevation     | 6 | 8 | No shadows; depth through surface-container roles. |
-| Components    | 6 | 8 | M3 buttons, chips, segmented buttons, tabs, cards, app bars, sliders, switches. Hold-to-slide controls and effect tiles stay custom (no M3 component does that). |
-| Layout        | 3 | 7 | 8 dp grid (`Space`), 16 dp margins, section rhythm. Not yet adaptive for tablets / foldables. |
-| Navigation    | 4 | 7 | Top app bar with back on every full screen. No NavHost / predictive-back animation. |
-| Motion        | 2 | 3 | Only the hold-slider morph. Transitions between screens and tabs are a next step. |
-| Accessibility | 5 | 6 | Most touch targets 48 dp, some 40 dp icon buttons; few content descriptions on custom tiles. |
-| Theming       | 7 | 8 | MaterialTheme with scheme, type and shapes; user accent. Dark only, no dynamic colour. |
-| **Total**     | **46** | **69** | |
+| Category      | Pre 0.19.16 | Redesign (0.19.18) | Button groups (0.19.25) | Notes (0.19.25) |
+|---------------|----|----|----|-------|
+| Color tokens  | 7 | 8 | 9 | Every choice uses primary / on-primary; surfaces from the container roles. Lamp colours stay fixed on purpose. |
+| Typography    | 2 | 8 | 9 | M3 type scale and sentence case everywhere ("Wig-wag"); only the Debug tool keeps 22 raw sizes. |
+| Shape         | 4 | 6 | 7 | Button-group shapes (full outer, 8 dp inner, morph on select). Still 16 hard-coded radii (tiles 32 dp, lamp tiles 24 dp). |
+| Elevation     | 6 | 8 | 8 | No shadows; depth through surface-container roles. |
+| Components    | 6 | 8 | 9 | Connected and standard button groups, filter-free option toggles, tabs, app bars, sliders. Button groups are hand-built (BOM 2024.12 has no ButtonGroup). |
+| Layout        | 3 | 7 | 8 | 8 dp grid, lamp preview on top of every tab, no help text clutter. Not adaptive for tablets / landscape. |
+| Navigation    | 4 | 7 | 7 | App bar with back on full screens. Screens switch with a hard cut; no predictive back. |
+| Motion        | 2 | 3 | 5 | Spring shape morph and colour fades on toggles, hold-slider morph. No screen or tab transitions. |
+| Accessibility | 5 | 6 | 6 | Gesture tiles (effects, pads, hold sliders) have no TalkBack role; a few 36 dp icon buttons; hold gestures are only explained in debug mode. |
+| Theming       | 7 | 8 | 9 | MaterialTheme with scheme, type and shapes; user accent; debug-only hints via `LocalShowHints`. |
+| **Total**     | **46** | **69** | **77** | |
 
-## Next steps
-1. Motion: shared-axis / fade transitions between main, setup, editor and debug; animate tile selection colours.
-2. Shapes: tile radii from `MaterialTheme.shapes` (large / extra-large) instead of dp values.
-3. Accessibility: content descriptions and `Role` semantics on lamp tiles, presets and effect tiles; 48 dp everywhere.
-4. Large screens: max content width and a two-pane layout (lamps left, controls right) from 600 dp.
-5. Expressive: newer Compose BOM (needs AGP / Kotlin / compileSdk updates) for M3 Expressive components and motion.
+## Findings, most useful first
+1. Accessibility: effect tiles, music tiles, pads and the hold-to-slide rows use raw gestures; give them `Role.Button` / toggle semantics and a state description so TalkBack can use them. Edit buttons on custom effects and in the editor are 36 dp (48 dp minimum).
+2. Discoverability: with hints hidden, hold to slide, hold to save, double-tap = panic and hold 3 s to lock are invisible. M3 option: a plain tooltip on long-press, or a one-time snackbar per gesture.
+3. Motion and navigation: main, setup, editor and debug swap with a hard cut. Use `AnimatedContent` with a shared-axis transition and predictive back.
+4. Effects sheet: the screenshot opens scrolled down (first tile row under the preview card); check on a phone.
+5. Mixed "selected" language: button groups show selection with a fill, lamp tiles and pads with an amber outline.
+6. Shapes: move the 16 hard-coded radii to theme shape tokens.
+7. Large screens: no max content width or two-pane layout from 600 dp.
+8. Expressive: a newer Compose BOM (with AGP / Kotlin / compileSdk updates) gives the official ButtonGroup, ToggleButton and MotionScheme, so the hand-built versions can go.

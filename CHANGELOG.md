@@ -12,7 +12,10 @@
 - Colour temperature and brightness presets are Material 3 connected button groups (hold still slides).
   Effect and music mode names in sentence case ("Wig-wag", "Bass + hats"). Music tab: the light
   preview with the bass / hi-hat meters is at the top, like the preview on the other tabs. Main
-  screen: presets (now a connected button group too) sit above colour temperature.
+  screen: presets (now a connected button group too) sit above colour temperature. The music preview
+  card is the same size as on the other tabs. Greyed-out effects (same look as another one on this
+  grid) can be tapped again; tile order: Wig-wag, 3x strobe, Stack / Color shift, Rapid strobe,
+  Pulse / Sweep, Checker, HW flash / Demo.
 - Material 3 redesign (not just a reskin), every screen: one spacing scale on the 8 dp grid (`Space` in
   `ui/Design.kt`), the M3 type scale instead of loose font sizes, sentence case, top app bars, section
   headers with their value or hint on the right, filled tiles without outlines at rest (outline only when

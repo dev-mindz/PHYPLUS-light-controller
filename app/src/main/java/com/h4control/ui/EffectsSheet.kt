@@ -206,14 +206,7 @@ private fun EffectPreviewCard(
     hasLights: Boolean,
 ) {
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
-    Row(
-        Modifier.fillMaxWidth().card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = Space.L, vertical = Space.M),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
-        Gap(Space.L)
-        Column(Modifier.weight(1f)) {
+    PreviewShell(rows, cols, preview) {
             Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val pads by vm.padMode.collectAsStateWithLifecycle()
             val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
@@ -226,7 +219,28 @@ private fun EffectPreviewCard(
                 style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (!hasLights) Text("No lights assigned: preview only", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
-        }
+    }
+}
+
+/**
+ * The light preview card at the top of every tab: same size, dots and padding everywhere
+ * (effects, pads and Morse show the effect name; music shows the bass / hi-hat meters).
+ */
+@Composable
+private fun PreviewShell(
+    rows: Int,
+    cols: Int,
+    preview: Map<Int, PreviewFrame>,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 80.dp).card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = Space.L, vertical = Space.M),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
+        Gap(Space.L)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, content = content)
     }
 }
 
@@ -275,7 +289,7 @@ private fun EffectsTab(
     }
     SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed")
 
-    Effect.entries.filter { it.builtIn }.chunked(3).forEach { row ->
+    EFFECT_ORDER.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { e ->
                 // Effects that look exactly like another one on this grid are greyed out.
@@ -519,18 +533,10 @@ private fun MusicTab(
     val on = running == Effect.MUSIC
 
     // Live dots + meters: at the top, like the preview card on the other tabs
-    Row(
-        Modifier.fillMaxWidth().card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = Space.L, vertical = Space.M),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 12.dp else 18.dp, gap = 10.dp)
-        Gap(Space.L)
-        Column(Modifier.weight(1f)) {
-            Meter("Bass", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
-            VGap(Space.S)
-            Meter("Hi-hat", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
-        }
+    PreviewShell(rows, cols, preview) {
+        Meter("Bass", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
+        VGap(Space.S)
+        Meter("Hi-hat", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
     }
     status?.takeIf { on }?.let {
         SupportingText(it, Modifier.padding(top = Space.S), color = MaterialTheme.colorScheme.error, always = true)
@@ -816,6 +822,14 @@ private fun multicolorToggle(on: Boolean, onChange: (Boolean) -> Unit) =
         )
     }, onChange = onChange)
 
+/** Order of the built-in effect tiles (three per row). */
+private val EFFECT_ORDER = listOf(
+    Effect.WIG_WAG, Effect.TRIPLE_STROBE, Effect.STACK,
+    Effect.COLOR_SHIFT, Effect.RAPID_STROBE, Effect.PULSE,
+    Effect.GRID_SWEEP, Effect.CHECKERBOARD, Effect.HW_FLASH,
+    Effect.DEMO,
+)
+
 /**
  * Tap = toggle. Hold (≥ 300 ms) = momentary: the effect starts on touch and stops on release.
  */
@@ -850,8 +864,8 @@ private fun EffectTile(
             .clip(RoundedCornerShape(corner))
             .background(bg)
             .alpha(if (enabled || active) 1f else 0.35f)
-            .pointerInput(enabled, active) {
-                if (!enabled && !active) return@pointerInput
+            // Greyed out (looks like another effect on this grid) is only a visual hint: still tappable.
+            .pointerInput(active) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()

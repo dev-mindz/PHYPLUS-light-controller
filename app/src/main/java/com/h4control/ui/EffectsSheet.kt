@@ -254,11 +254,11 @@ private fun EffectsTab(
             CountStepper(count) { vm.setFlashCount(it) }
         }
         VGap(Space.S)
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-            MulticolorToggle(multicolor) { vm.setMulticolor(it) }
-            ToggleChip("Alternate", alternate, "⇆") { vm.setAlternate(it) }
-            ToggleChip("Invert", invert, "◑") { vm.invert.value = it }
-        }
+        BeamToggleGroup(listOf(
+            multicolorToggle(multicolor) { vm.setMulticolor(it) },
+            glyphToggle("Alternate", alternate, "⇆") { vm.setAlternate(it) },
+            glyphToggle("Invert", invert, "◑") { vm.invert.value = it },
+        ))
     val hint = listOfNotNull(
         "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
         "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
@@ -361,11 +361,11 @@ private fun ColumnScope.PadsTab(
     val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
     val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
     VGap(Space.S)
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-        ToggleChip("Strobe", padsStrobe, "✺") { vm.setPadsStrobe(it) }
-        MulticolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() }
-        ToggleChip("Invert", padsInvert, "◑") { vm.setPadsInvert(it) }
-    }
+    BeamToggleGroup(listOf(
+        glyphToggle("Strobe", padsStrobe, "✺") { vm.setPadsStrobe(it) },
+        multicolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() },
+        glyphToggle("Invert", padsInvert, "◑") { vm.setPadsInvert(it) },
+    ))
     Text(
         when {
             padsStrobe -> "Hold a pad = that light strobes (speed below)." +
@@ -579,11 +579,11 @@ private fun MusicTab(
         }
     }
     VGap(Space.S)
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-        MulticolorToggle(multicolor) { vm.setMulticolor(it) }
-        ToggleChip("Alternate", alternate, "⇆") { vm.setAlternate(it) }
-        ToggleChip("Invert", invert, "◑") { vm.invert.value = it }
-    }
+    BeamToggleGroup(listOf(
+        multicolorToggle(multicolor) { vm.setMulticolor(it) },
+        glyphToggle("Alternate", alternate, "⇆") { vm.setAlternate(it) },
+        glyphToggle("Invert", invert, "◑") { vm.invert.value = it },
+    ))
     SupportingText(
         "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
             "Invert: lights stay on and the beat switches them off.",
@@ -723,35 +723,9 @@ private fun PadGrid(
 private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) =
     BeamSegmented(labels, selected, modifier, height = 40.dp, onSelect = onSelect)
 
-@Composable
-private fun ToggleChip(label: String, on: Boolean, glyph: String, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) =
-    ToggleFilterChip(label, on, modifier, onChange) { Text(glyph, style = MaterialTheme.typography.labelLarge) }
-
-/** Material 3 filter chip (32 dp, hugs its label), label ellipsized. */
-@Composable
-private fun ToggleFilterChip(
-    label: String,
-    on: Boolean,
-    modifier: Modifier,
-    onChange: (Boolean) -> Unit,
-    icon: @Composable () -> Unit,
-) {
-    FilterChip(
-        selected = on,
-        onClick = { onChange(!on) },
-        label = {
-            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        // M3: a selected filter chip shows a check mark as its leading icon.
-        leadingIcon = if (on) {
-            { Text("✓", style = MaterialTheme.typography.labelLarge) }
-        } else icon,
-        modifier = modifier.height(32.dp),
-        shape = MaterialTheme.shapes.small,
-        // M3 default filter chip colours: selected = secondaryContainer fill, no outline.
-        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = on),
-    )
-}
+/** A button-group toggle with a text glyph as its icon. */
+private fun glyphToggle(label: String, on: Boolean, glyph: String, onChange: (Boolean) -> Unit) =
+    GroupToggle(label, on, icon = { Text(glyph, style = MaterialTheme.typography.labelLarge) }, onChange = onChange)
 
 @Composable
 private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
@@ -813,15 +787,14 @@ private fun SliderEnds(start: String, end: String) {
     }
 }
 
-@Composable
-private fun MulticolorToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) =
-    ToggleFilterChip("Multicolor", on, modifier, onChange) {
-        // half white / half yellow dot: the two lamp colours
+/** Multicolor toggle: a half white / half yellow dot, the two lamp colours. */
+private fun multicolorToggle(on: Boolean, onChange: (Boolean) -> Unit) =
+    GroupToggle("Multicolor", on, icon = {
         Box(
             Modifier.size(14.dp).clip(CircleShape)
                 .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Lamp)),
         )
-    }
+    }, onChange = onChange)
 
 /**
  * Tap = toggle. Hold (≥ 300 ms) = momentary: the effect starts on touch and stops on release.

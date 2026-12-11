@@ -1,5 +1,7 @@
 package com.h4control.ui
 
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +47,7 @@ fun BrightnessControl(
 
     HoldSlider(
         enabled = enabled,
-        height = 58.dp,
+        height = 56.dp,
         modifier = modifier,
         onTap = { f ->
             val idx = (f * BRIGHTNESS_PRESETS.size).toInt().coerceIn(0, BRIGHTNESS_PRESETS.lastIndex)
@@ -58,8 +60,7 @@ fun BrightnessControl(
                 Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(50))
-                    .background(H4.Surface2)
-                    .border(1.dp, H4.Border, RoundedCornerShape(50)),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Box(
                     Modifier
@@ -71,13 +72,14 @@ fun BrightnessControl(
                 )
                 Text(
                     "${v.roundToInt()}%",
-                    color = H4.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
         },
         presets = {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val scheme = MaterialTheme.colorScheme
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
                 BRIGHTNESS_PRESETS.forEach { p ->
                     val active = p == nearest
                     Box(
@@ -85,14 +87,13 @@ fun BrightnessControl(
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(50))
-                            .background(if (active) H4.Text else H4.Surface2)
-                            .border(1.dp, if (active) H4.Text else H4.Border, RoundedCornerShape(50)),
+                            .background(if (active) scheme.inverseSurface else scheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             if (active && value.roundToInt() != p) "${value.roundToInt()}%" else "$p%",
-                            color = if (active) Color.Black else H4.Text,
-                            fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                            color = if (active) scheme.inverseOnSurface else scheme.onSurface,
+                            style = MaterialTheme.typography.titleMedium,
                         )
                     }
                 }

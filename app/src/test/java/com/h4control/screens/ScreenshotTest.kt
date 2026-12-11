@@ -148,7 +148,7 @@ class ScreenshotTest {
     }
 
     private fun openSheet(tab: String? = null) {
-        compose.onNodeWithText("EFFECTS & STROBE", substring = true).performClick()
+        compose.onNodeWithText("Effects & strobe", substring = true, ignoreCase = true).performClick()
         settle()
         tab?.let {
             compose.onNodeWithText(it).performClick()
@@ -208,7 +208,7 @@ class ScreenshotTest {
 
     @Test fun connect() {
         launch()
-        compose.onNodeWithText("SCAN", substring = true).performClick()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
         settle()
         main {
             c.bus.demoScan(
@@ -234,7 +234,7 @@ class ScreenshotTest {
     @Test fun accent() {
         launch()
         blueAccent()
-        compose.onNodeWithText("SCAN", substring = true).performClick()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
         settle()
         compose.onNodeWithText("ACCENT COLOR").performScrollTo()
         shot("accent")

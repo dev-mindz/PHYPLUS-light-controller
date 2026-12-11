@@ -1,0 +1,142 @@
+package com.h4control.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * Material 3 spacing scale (4 dp base, 8 dp grid). Use these instead of loose dp values so
+ * every screen has the same rhythm.
+ */
+object Space {
+    val XS = 4.dp
+    val S = 8.dp
+    val M = 12.dp
+    val L = 16.dp
+    val XL = 24.dp
+    val XXL = 32.dp
+
+    /** Horizontal margin of every screen (compact window). */
+    val Screen = 16.dp
+
+    /** Gap between tiles / buttons in a row or grid. */
+    val Gutter = 8.dp
+}
+
+@Composable
+fun Gap(w: Dp) = Spacer(Modifier.width(w))
+
+@Composable
+fun VGap(h: Dp) = Spacer(Modifier.height(h))
+
+/**
+ * Section title of a screen: title-small text, optional supporting text on the right
+ * (e.g. "Hold to slide"). Gives the section above it room to breathe.
+ */
+@Composable
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    top: Dp = Space.XL,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(top = top, bottom = Space.S),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.weight(1f))
+        if (supporting != null) {
+            Text(
+                supporting,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        trailing?.invoke(this)
+    }
+}
+
+/** Body-small helper text in on-surface-variant. */
+@Composable
+fun SupportingText(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color, modifier = modifier)
+
+/** Filled Material 3 card (surface container) with 16 dp padding. */
+@Composable
+fun GroupCard(
+    modifier: Modifier = Modifier,
+    padding: Dp = Space.L,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) { Column(Modifier.padding(padding), verticalArrangement = Arrangement.Top, content = content) }
+}
+
+/**
+ * Small top app bar used by every full screen. Insets are already applied by the activity,
+ * so the bar adds none of its own.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BeamTopBar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    TopAppBar(
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+            }
+        },
+        actions = actions,
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    )
+}

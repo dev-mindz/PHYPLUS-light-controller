@@ -161,7 +161,8 @@ object H4 {
     val LampDim = Color(0xFF221D0B)
     val CoolWhite = Color(0xFFEAF2FF)
 
-    val Label: TextStyle get() = TextStyle(color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp)
+    /** Label-large in on-surface-variant (small captions above values). */
+    val Label: TextStyle get() = BeamTypography.labelLarge.copy(color = Muted)
 }
 
 /** 0 = 3000K amber … 100 = 6000K cool white. */
@@ -175,9 +176,9 @@ fun kelvinOf(colorValue: Float): Int {
 }
 
 fun colorLabel(colorValue: Float): String = when (colorValue.roundToInt()) {
-    100 -> "6000K COOL WHITE"
-    50 -> "4300K MIX"
-    0 -> "3000K YELLOW"
+    100 -> "6000K cool white"
+    50 -> "4300K mix"
+    0 -> "3000K yellow"
     else -> "${kelvinOf(colorValue)}K"
 }
 
@@ -209,16 +210,20 @@ fun Dot(color: Color, size: Dp = 9.dp) =
 fun SectionLabel(text: String, modifier: Modifier = Modifier) =
     Text(text, style = H4.Label, modifier = modifier)
 
-/** Rounded outlined surface used everywhere in the designs. */
+/**
+ * Material 3 filled tile: surface-container-high fill, no outline at rest, a 2 dp outline when
+ * [selected]. Modifier-based so tiles keep their own press / hold gestures.
+ */
 fun Modifier.card(
     selected: Boolean = false,
     radius: Dp = 16.dp,
-    fill: Color = H4.Surface,
-    borderColor: Color = if (selected) H4.Text else H4.Border,
-): Modifier = this
-    .clip(RoundedCornerShape(radius))
-    .background(fill)
-    .border(BorderStroke(if (selected) 2.dp else 1.dp, borderColor), RoundedCornerShape(radius))
+    fill: Color = H4.Surface2,
+    borderColor: Color = if (selected) H4.Accent else Color.Transparent,
+): Modifier {
+    val shape = RoundedCornerShape(radius)
+    val base = this.clip(shape).background(fill)
+    return if (borderColor.alpha > 0f) base.border(BorderStroke(if (selected) 2.dp else 1.dp, borderColor), shape) else base
+}
 
 @Composable
 fun Pill(
@@ -237,8 +242,6 @@ fun Pill(
     ) { content() }
 }
 
-@Composable
-fun Gap(w: Dp) = Spacer(Modifier.width(w))
 
 /**
  * Headlight glyph from the designs: a dome with four beam lines.

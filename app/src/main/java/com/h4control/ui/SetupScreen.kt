@@ -36,6 +36,19 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -119,14 +132,8 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             }
             Text("BLE & GRID SETUP", color = H4.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Pill(
-                Modifier.clip(RoundedCornerShape(50)).clickable {
-                    if (scanning) vm.stopScan() else vm.startScan(showAll)
-                },
-                border = if (scanning) H4.Text.copy(alpha = 0.4f) else H4.Border,
-            ) {
-                Text(if (scanning) "ᛒ SCANNING" else "ᛒ SCAN", color = H4.Text, fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold)
+            FilledTonalButton(onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) }) {
+                Text(if (scanning) "ᛒ SCANNING" else "ᛒ SCAN", fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -134,12 +141,17 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         Spacer(Modifier.height(18.dp))
         SectionLabel("GRID LAYOUT")
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(1 to 2, 2 to 2, 1 to 4).forEach { (r, c) ->
-                val sel = !custom && cfg.rows == r && cfg.cols == c
-                Chip("${r}x$c", sel, Modifier.weight(1f)) { custom = false; vm.c.setGrid(r, c) }
+        val grids = listOf(1 to 2, 2 to 2, 1 to 4)
+        Segmented(
+            options = grids.map { (r, c) -> "${r}x$c" } + "Custom",
+            selected = if (custom) grids.size else grids.indexOf(cfg.rows to cfg.cols),
+        ) { i ->
+            if (i == grids.size) {
+                custom = true
+            } else {
+                custom = false
+                vm.c.setGrid(grids[i].first, grids[i].second)
             }
-            Chip("Custom", custom, Modifier.weight(1.3f)) { custom = true }
         }
         if (custom) {
             Spacer(Modifier.height(10.dp))
@@ -237,10 +249,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("New devices are added at the bottom.", color = H4.Muted, fontSize = 12.sp,
                     modifier = Modifier.weight(1f))
-                Box(
-                    Modifier.clip(RoundedCornerShape(50)).border(1.dp, H4.Border, RoundedCornerShape(50))
-                        .clickable { vm.sortBySignal() }.padding(horizontal = 12.dp, vertical = 6.dp),
-                ) { Text("SORT BY SIGNAL", color = H4.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                TextButton(onClick = { vm.sortBySignal() }) { Text("SORT BY SIGNAL") }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -256,13 +265,11 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             val state = d.mac.let { links[it]?.state }
             val isMax = links[d.mac]?.isMax == true || d.mac in cfg.maxMacs
             val isKingto = d.kingto || links[d.mac]?.kind == LampKind.KINGTO
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp)
-                    .card()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            ) {
+            OutlinedCard(
+                Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                colors = CardDefaults.outlinedCardColors(containerColor = H4.Surface),
+                border = BorderStroke(1.dp, H4.Border),
+            ) { Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("ᛒ", color = H4.Muted, fontSize = 22.sp)
                     Gap(12.dp)
@@ -296,14 +303,12 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                     if (isKingto && slot != null) {
                         Gap(8.dp)
                         val rejected = links[d.mac]?.pinRejected == true
-                        Box(
-                            Modifier.clip(RoundedCornerShape(50))
-                                .border(1.dp, if (rejected) H4.Red else H4.Muted, RoundedCornerShape(50))
-                                .clickable { pinFor = d.mac }.padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            Text(if (rejected) "PIN WRONG" else "PIN", color = if (rejected) H4.Red else H4.Text,
-                                fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
+                        OutlinedButton(
+                            onClick = { pinFor = d.mac },
+                            border = BorderStroke(1.dp, if (rejected) H4.Red else MaterialTheme.colorScheme.outline),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (rejected) H4.Red else H4.Text),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                        ) { Text(if (rejected) "PIN WRONG" else "PIN", fontWeight = FontWeight.Bold, maxLines = 1) }
                     }
                     Spacer(Modifier.weight(1f))
                     BlinkButton(identifying[d.mac]) { vm.c.identify(d.mac) }
@@ -311,17 +316,13 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                     when {
                         slot != null && state == LinkState.READY -> Badge("Connected", H4.Green)
                         slot != null -> Badge("Connecting…", H4.Warn)
-                        else -> Box(
-                            Modifier.clip(RoundedCornerShape(50)).border(1.dp, H4.Muted, RoundedCornerShape(50))
-                                .clickable { assign(d.mac, d.name) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) {
+                        else -> FilledTonalButton(onClick = { assign(d.mac, d.name) }) {
                             val tName = target?.let { cfg.slots.getOrNull(it)?.name }
-                            Text(if (tName != null) "Assign → $tName" else "Assign", color = H4.Text, fontSize = 14.sp,
-                                maxLines = 1)
+                            Text(if (tName != null) "Assign → $tName" else "Assign", maxLines = 1)
                         }
                     }
                 }
-            }
+            } }
         } }
         pinFor?.let { mac ->
             KingtoPinDialog(
@@ -343,10 +344,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             "The original app never sends brightness 0. If your lights don't go dark during strobes, try 0x01.",
             color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Chip("0x00 (off)", cfg.offByte == 0, Modifier.weight(1f)) { vm.c.setOffByte(0) }
-            Chip("0x01 (min)", cfg.offByte == 1, Modifier.weight(1f)) { vm.c.setOffByte(1) }
-        }
+        Segmented(listOf("0x00 (off)", "0x01 (min)"), selected = cfg.offByte.coerceIn(0, 1)) { vm.c.setOffByte(it) }
 
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -380,18 +378,20 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
     }
 }
 
+/** Material 3 single-choice segmented button row, full width. [selected] -1 = none. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Chip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) H4.Surface2 else H4.Surface)
-            .border(if (selected) 2.dp else 1.dp, if (selected) H4.Text else H4.Border, RoundedCornerShape(50))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = if (selected) H4.Text else H4.Muted, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, label ->
+            SegmentedButton(
+                selected = i == selected,
+                onClick = { onSelect(i) },
+                shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
+                modifier = Modifier.height(48.dp),
+                icon = {},
+            ) { Text(label, fontSize = 15.sp, maxLines = 1) }
+        }
     }
 }
 
@@ -404,22 +404,21 @@ private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
             if (i == 1) Text("$value", color = H4.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 10.dp))
             val next = value + delta
-            Box(
-                Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, H4.Border, RoundedCornerShape(10.dp))
-                    .clickable(enabled = next in 1..MAX_DIM) { onChange(next) },
-                contentAlignment = Alignment.Center,
-            ) { Text(if (delta < 0) "−" else "+", color = H4.Text, fontSize = 20.sp) }
+            OutlinedIconButton(onClick = { onChange(next) }, enabled = next in 1..MAX_DIM) {
+                Text(if (delta < 0) "−" else "+", fontSize = 20.sp)
+            }
         }
     }
 }
 
 @Composable
 private fun BlinkButton(state: String?, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50))
-            .border(1.dp, if (state != null) H4.Accent else H4.Border, RoundedCornerShape(50))
-            .clickable(enabled = state == null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+    OutlinedButton(
+        onClick = onClick,
+        enabled = state == null,
+        border = BorderStroke(1.dp, if (state != null) H4.Accent else MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = H4.Text, disabledContentColor = H4.Accent),
+        contentPadding = PaddingValues(horizontal = 14.dp),
     ) {
         Text(
             when (state) {
@@ -428,7 +427,7 @@ private fun BlinkButton(state: String?, onClick: () -> Unit) {
                 "failed" -> "No answer"
                 else -> "Blink"
             },
-            color = if (state != null) H4.Accent else H4.Text, fontSize = 14.sp, maxLines = 1,
+            maxLines = 1,
         )
     }
 }
@@ -541,7 +540,6 @@ fun TileEditDialog(
     var name by remember(slot.index) { mutableStateOf(if (slot.customName) slot.name else "") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = H4.Surface,
         title = { Text("Light: ${slot.name}", color = H4.Text) },
         text = {
             Column {
@@ -551,9 +549,6 @@ fun TileEditDialog(
                     placeholder = { Text(slot.name) },
                     label = { Text("Name") },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = H4.Accent, focusedLabelColor = H4.Accent, cursorColor = H4.Accent,
-                    ),
                 )
                 Spacer(Modifier.height(10.dp))
                 if (slot.mac == null) {
@@ -565,15 +560,15 @@ fun TileEditDialog(
                     BlinkButton(blinkState, onBlink)
                 }
                 Row(Modifier.padding(top = 8.dp)) {
-                    TextButton(onClick = onReassign) { Text(if (slot.mac == null) "ASSIGN DEVICE" else "REASSIGN", color = H4.Accent) }
+                    TextButton(onClick = onReassign) { Text(if (slot.mac == null) "ASSIGN DEVICE" else "REASSIGN") }
                     if (slot.mac != null) TextButton(onClick = onUnassign) { Text("UNASSIGN", color = H4.Red) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onRename(name.ifBlank { null }) }) { Text("SAVE", color = H4.Text) }
+            TextButton(onClick = { onRename(name.ifBlank { null }) }) { Text("SAVE") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = H4.Muted) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL") } },
     )
 }
 
@@ -589,7 +584,6 @@ private fun KingtoPinDialog(
     val valid = pin.isEmpty() || (pin.length == 4 && pin.all { it.isDigit() })
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = H4.Surface,
         title = { Text("Lamp PIN", color = H4.Text) },
         text = {
             Column {
@@ -611,17 +605,14 @@ private fun KingtoPinDialog(
                     singleLine = true,
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = H4.Accent, focusedLabelColor = H4.Accent, cursorColor = H4.Accent,
-                    ),
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = { onSave(pin.ifEmpty { null }) }, enabled = valid) {
-                Text("SAVE & SEND", color = if (valid) H4.Text else H4.Muted)
+                Text("SAVE & SEND")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = H4.Muted) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL") } },
     )
 }

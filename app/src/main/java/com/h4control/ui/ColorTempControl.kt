@@ -94,9 +94,11 @@ fun ColorTempControl(
                 val exact = abs(p.value - value) < 1f
                 val tint = lampColor(p.value)
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // On the accent fill the lamp colour can vanish (yellow on amber): use the content colour.
+                    val onFill = LocalContentColor.current
                     HeadlightIcon(
-                        tint = if (active && !exact) lampColor(value) else tint,
-                        beamColor = if (p.value == 50f) H4.Lamp else tint,
+                        tint = if (active) onFill else tint,
+                        beamColor = if (active) onFill else if (p.value == 50f) H4.Lamp else tint,
                         modifier = Modifier.width(28.dp).height(18.dp),
                     )
                     Gap(Space.S)

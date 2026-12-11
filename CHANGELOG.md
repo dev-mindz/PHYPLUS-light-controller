@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Material 3 Expressive: toolchain moved to Android Gradle plugin 9.1, Gradle 9.3, compileSdk 37 and
+  the latest Compose BOM. Option rows now use the official Expressive ToggleButton with connected
+  button-group shapes, and the theme uses the expressive (spring) motion scheme.
 - Material 3 restyle, step 1: the whole app now runs on a full Material 3 colour scheme (all colour
   roles, surface containers, type and shape scale). The amber look stays the default.
 - New ACCENT COLOR setting on the Setup page: amber, orange, red, pink, purple, blue, cyan, green, white,

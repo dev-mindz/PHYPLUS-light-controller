@@ -1,5 +1,7 @@
 package com.h4control.ui
 
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import kotlin.math.roundToInt
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -192,12 +194,14 @@ val BeamShapes = Shapes(
     extraLarge = RoundedCornerShape(Corner.XL),
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun H4Theme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = BeamColors.scheme,
         typography = BeamTypography,
         shapes = BeamShapes,
+        motionScheme = MotionScheme.expressive(),
         content = content,
     )
 }

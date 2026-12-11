@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,10 +28,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -70,11 +70,10 @@ class GroupToggle(
 
 /**
  * Material 3 connected button group of independent (multi-select) toggle buttons, as in
- * m3.material.io/components/button-groups: 2 dp gaps, fully round outer corners, small inner
- * corners, and a checked button morphs to fully round with the primary fill. Built by hand because
- * the Compose ButtonGroup / ToggleButton APIs need a newer material3 than this project's BOM.
+ * m3.material.io/components/button-groups: the official Expressive ToggleButton with the
+ * connected leading / middle / trailing shapes, so a checked button morphs to fully round.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BeamToggleGroup(
     items: List<GroupToggle>,
@@ -83,31 +82,32 @@ fun BeamToggleGroup(
     equalWidth: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    val colors = ToggleButtonDefaults.toggleButtonColors(
+        containerColor = scheme.surfaceContainerHighest,
+        contentColor = scheme.onSurfaceVariant,
+        checkedContainerColor = scheme.primary,
+        checkedContentColor = scheme.onPrimary,
+    )
+    Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         items.forEachIndexed { i, item ->
-            val shape = connectedItemShape(i, items.size, item.checked, height)
-            val bg by animateColorAsState(if (item.checked) scheme.primary else scheme.surfaceContainerHighest, label = "bg")
-            val fg by animateColorAsState(if (item.checked) scheme.onPrimary else scheme.onSurfaceVariant, label = "fg")
-            Surface(
+            ToggleButton(
                 checked = item.checked,
                 onCheckedChange = item.onChange,
                 // Longer labels get a little more room so nothing is cut.
                 modifier = Modifier.weight(if (equalWidth) 1f else item.label.length + 6f).fillMaxHeight(),
-                shape = shape,
-                color = bg,
-                contentColor = fg,
+                shapes = when (i) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    items.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                Row(
-                    Modifier.padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    item.icon?.let {
-                        it()
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text(item.label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                item.icon?.let {
+                    it()
+                    Spacer(Modifier.width(6.dp))
                 }
+                Text(item.label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

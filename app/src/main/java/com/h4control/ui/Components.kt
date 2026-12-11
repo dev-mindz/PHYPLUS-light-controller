@@ -152,7 +152,7 @@ fun ConnectedGroupFace(
                 Modifier.weight(1f).fillMaxHeight().clip(connectedItemShape(i, count, checked, height)).background(bg)
                     .semantics(mergeDescendants = true) {
                         role = Role.RadioButton
-                        selected = checked
+                        this.selected = checked
                         contentDescription = label(i)
                         onSelect?.let { sel -> onClick { sel(i); true } }
                     },

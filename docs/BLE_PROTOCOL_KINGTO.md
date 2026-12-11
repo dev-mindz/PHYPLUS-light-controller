@@ -63,11 +63,14 @@ Other replies the app reacts to (meaning not clear from the code): `70 F0 …`, 
 | 1 | flash, white preset row ("flash_w" icon) |
 | 2 | flash, yellow preset row ("flash_y" icon) |
 | 3 | flash, mixed white/yellow row ("flash_yy" icon) |
-| 6 | AI Tricolor only, a preset with value 25 in a 4th row (label unclear) |
+| 6 | **SOS** (AI Tricolor only): the 25 % tile of the brightness row is relabelled "SOS" in red and sends MODE 6 instead of 25 % |
 
 Vendor presets (yellow %): white 0, yellow 100, mix 50; brightness 100 / 75 / 50.
 Weather: Sunny 0, Rain 67, Foggy 100, Snow 82. Road: City 20, Road 33, Expressway 0, Ghat 50.
 AI Tricolor adds +20 to Y (max 100) when BR ≤ 50 and Y ≥ 50 (visual correction); BeamCtl does not.
+AI Tricolor also has a row "DRL" / "Close": DRL sets brightness 10 % (MODE 0); Close toggles all lamps
+on/off with the power frames `DD 23 33` / `DD 24 33`. Its colour row "W/Y" (MODE 3, flash_yy icon) is the
+same flash as the third DRIVELIGHT row.
 
 ## 4. Connection flow
 
@@ -97,6 +100,13 @@ The firmware flash (HW FLASH effect) maps to MODE 1/2/3 depending on the colour.
 AI Tricolor does not connect to lamps named `AIStar…` or `TRI…`. It sends their commands as a BLE
 *advertisement* from the phone instead: service UUID `FFD5`, manufacturer data id `0x4567` (17767) with the
 same command bytes, non-connectable, at most once per second. BeamCtl does not do this (yet).
+
+Caveats found in the code (AI Tricolor 1.2.1):
+- Its scanner explicitly *skips* devices whose name contains `AIStar` or `TRI`, so these lamps never get
+  into its device list in this version: the broadcast path looks like unused leftover code.
+- The advertisement has no lamp address: every broadcast lamp in range would react to it.
+- It also puts the phone's own name in the advertisement; with a long phone name the 31-byte limit is
+  exceeded and Android refuses to advertise. It never stops an advertisement before starting the next.
 
 ## 6. Not known / to check on a real lamp
 

@@ -143,5 +143,18 @@ All writes are *write without response* to FFD9.
   answer the app shows "no answer to code login" and "LOCKED BY ANOTHER CODE". So LightsUp tries the default and then
   its own code. Where 7129 comes from (fixed, per phone, or derived from the lamp, e.g. `LightsUp-QSTAR-2026` + MAC)
   is not known yet.
-- The connect handshake (challenge / queries) was not captured: the fake lamp refused writes at that moment.
+- Connect (second capture): notify on → `C5 F0 5C` → ~0.7 s → `EF 01 77` → ~0.7 s → code logins (`CF …`),
+  each ~0.7 s apart, **without waiting** for the settings answer. LightsUp sends **no challenge** (`FB … FA`).
+- The "own" code is not fixed: 7129 in the first session, 3231 in the second (same phone, same fake lamp). It is
+  stored by the app (sent first at connect) and probably regenerated when the user presses the lock button. So a lamp
+  locked by LightsUp has a code only that phone knows; BeamCtl needs it in the PIN field. The real lock frames (change
+  PIN / PIN required) were not seen yet: the fake lamp never confirmed a login.
+- DEMO effect (532 frames in ~40 s):
+  - Strobes with power frames `DD 23 33` / `DD 24 33`, usually 49 ms apart (one connection interval of 48.75 ms);
+    several frames are often packed into the same connection event.
+  - Alternates the built-in modes `56 0A 5A 64 01 00 AA` / `… 02 …` / `… 03 …` (byte 5 = `00`) with power frames.
+  - "Fade" part: `56 00 64 00 00 00 AA` and `56 00 64 64 00 00 AA` alternating every 250–450 ms, i.e. brightness
+    **0** in a dim frame (the vendor apps never go below 5). Whether the lamp then fades by itself or jumps is unknown.
+  - Ends with `DD 23 33` + `56 0A 5A 64 00 03 AA`: the normal UI frame again uses byte 5 = `03`, effect frames use
+    `00`. Byte 5 may be a transition/fade time (03 = smooth for the UI, 00 = instant for effects); unconfirmed.
 

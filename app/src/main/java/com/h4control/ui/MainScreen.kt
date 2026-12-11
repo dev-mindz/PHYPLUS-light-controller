@@ -1,5 +1,18 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconToggleButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -126,17 +139,19 @@ fun MainScreen(
                     ok -> H4.Green
                     else -> H4.Warn
                 }
-                Pill(
-                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onOpenSetup(null) },
-                    border = pillColor.copy(alpha = 0.5f),
-                ) {
-                    Dot(pillColor, 8.dp)
-                    Gap(8.dp)
-                    Text(
-                        if (assigned == 0) "SET UP · SCAN" else "🔗 $ready/$assigned · SCAN",
-                        color = pillColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                AssistChip(
+                    onClick = { onOpenSetup(null) },
+                    label = {
+                        Text(
+                            if (assigned == 0) "SET UP · SCAN" else "🔗 $ready/$assigned · SCAN",
+                            fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    leadingIcon = { Dot(pillColor, 8.dp) },
+                    shape = CircleShape,
+                    colors = AssistChipDefaults.assistChipColors(labelColor = pillColor),
+                    border = BorderStroke(1.dp, pillColor.copy(alpha = 0.5f)),
+                )
             }
             HorizontalDivider(color = H4.Border)
             banner()
@@ -208,12 +223,16 @@ fun MainScreen(
                 // ------------------------------------------------------ selection + lock status
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val all = selected.size == cfg.slots.size
-                    Pill(
-                        Modifier.clip(RoundedCornerShape(50)).clickable(enabled = controlsEnabled) { vm.selectAll() },
-                        border = if (all) H4.Accent else H4.Border,
-                    ) {
-                        Text("SELECT ALL", color = if (all) H4.Accent else H4.Text, fontSize = 13.sp)
-                    }
+                    FilterChip(
+                        selected = all,
+                        onClick = { vm.selectAll() },
+                        enabled = controlsEnabled,
+                        label = { Text("SELECT ALL", fontSize = 13.sp) },
+                        leadingIcon = if (all) {
+                            { Icon(Icons.Filled.Check, null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                        } else null,
+                        shape = CircleShape,
+                    )
                     Gap(10.dp)
                     Text("${selected.size}/${cfg.slots.size}", color = H4.Muted, fontSize = 13.sp)
                     Spacer(Modifier.weight(1f))
@@ -294,23 +313,28 @@ fun MainScreen(
                 // ------------------------------------------------------ effects anchor
                 Spacer(Modifier.height(10.dp))
                 val eff = running
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 14.dp)
-                        .height(60.dp)
-                        .card(borderColor = if (eff != null) H4.Red else H4.Border, fill = H4.Surface2)
-                        .clickable(enabled = controlsEnabled || eff != null) { onOpenEffects() }
-                        .alpha(if (controlsEnabled || eff != null) 1f else 0.4f),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                val scheme = MaterialTheme.colorScheme
+                FilledTonalButton(
+                    onClick = onOpenEffects,
+                    enabled = controlsEnabled || eff != null,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp).height(60.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = if (eff != null) {
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer,
+                        )
+                    } else {
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = scheme.surfaceContainerHigh, contentColor = scheme.onSurface,
+                        )
+                    },
+                    border = BorderStroke(1.dp, if (eff != null) H4.Red else H4.Border),
                 ) {
                     Text("⚡", color = H4.Accent, fontSize = 22.sp)
                     Gap(10.dp)
                     Text(
                         if (eff != null) "${runningTitle ?: eff.title} RUNNING · OPEN" else "EFFECTS & STROBE  ▲",
-                        color = if (eff != null) H4.Red else H4.Text,
-                        fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -320,14 +344,12 @@ fun MainScreen(
 
 @Composable
 private fun PowerButton(on: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(if (on) H4.Green.copy(alpha = 0.15f) else H4.Surface2)
-            .border(1.dp, if (on) H4.Green else H4.Border, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+    OutlinedIconToggleButton(
+        checked = on,
+        onCheckedChange = { onClick() },
+        modifier = Modifier.size(40.dp).semantics { contentDescription = if (on) "Lights on" else "Lights off" },
+        colors = IconButtonDefaults.outlinedIconToggleButtonColors(checkedContainerColor = H4.Green.copy(alpha = 0.15f)),
+        border = BorderStroke(1.dp, if (on) H4.Green else H4.Border),
     ) {
         PowerIcon(if (on) H4.Green else H4.Muted, Modifier.size(18.dp))
     }

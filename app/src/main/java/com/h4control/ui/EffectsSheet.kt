@@ -1,5 +1,21 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import android.widget.Toast
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -114,9 +130,21 @@ fun EffectsSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⚡", color = H4.Accent, fontSize = 22.sp)
                 Gap(12.dp)
-                Segmented(
-                    listOf("EFFECTS", "PADS", "MUSIC", "MORSE"), tab, Modifier.weight(1f).height(40.dp),
-                ) { tab = it }
+                PrimaryTabRow(
+                    selectedTabIndex = tab,
+                    modifier = Modifier.weight(1f),
+                    containerColor = Color.Transparent,
+                    divider = {},
+                ) {
+                    listOf("EFFECTS", "PADS", "MUSIC", "MORSE").forEachIndexed { i, label ->
+                        Tab(
+                            selected = tab == i,
+                            onClick = { tab = i },
+                            text = { Text(label, fontSize = 13.sp, maxLines = 1) },
+                            unselectedContentColor = H4.Muted,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(12.dp))
             if (tab != TAB_MUSIC) { // MUSIC has its own card with the dots and the meters
@@ -140,23 +168,24 @@ fun EffectsSheet(
             }
 
             Spacer(Modifier.height(12.dp))
-            Row(
-                Modifier
+            Button(
+                onClick = {
+                    vm.stopEffect()
+                    tab = TAB_EFFECTS
+                },
+                modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .shadow(12.dp, RoundedCornerShape(14.dp), ambientColor = H4.Red, spotColor = H4.Red)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(H4.Red)
-                    .clickable {
-                        vm.stopEffect()
-                        tab = TAB_EFFECTS
-                    },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                    .shadow(12.dp, MaterialTheme.shapes.large, ambientColor = H4.Red, spotColor = H4.Red),
+                shape = MaterialTheme.shapes.large,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
             ) {
-                Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White))
+                Box(Modifier.size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onError))
                 Gap(12.dp)
-                Text("STOP EFFECTS (NORMAL LIGHTS)", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("STOP EFFECTS (NORMAL LIGHTS)", fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
             Spacer(Modifier.height(14.dp))
         }
@@ -264,16 +293,21 @@ private fun EffectsTab(
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { ce ->
                 if (ce == null) {
-                    Column(
-                        Modifier.weight(1f).height(88.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(1.dp, H4.Muted, RoundedCornerShape(16.dp))
-                            .clickable { onEditCustom(null) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                    OutlinedCard(
+                        onClick = { onEditCustom(null) },
+                        modifier = Modifier.weight(1f).height(88.dp),
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     ) {
-                        Text("+", color = H4.Text, fontSize = 26.sp)
-                        Text("NEW EFFECT", color = H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Column(
+                            Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(Icons.Filled.Add, null, tint = H4.Text, modifier = Modifier.size(26.dp))
+                            Text("NEW EFFECT", color = H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 } else {
                     Box(Modifier.weight(1f)) {
@@ -283,11 +317,10 @@ private fun EffectsTab(
                             modifier = Modifier.fillMaxWidth(),
                             onStart = { vm.startCustom(ce) }, onStop = { vm.stopEffect() },
                         )
-                        Box(
-                            Modifier.align(Alignment.TopEnd).size(34.dp).clip(CircleShape)
-                                .clickable { onEditCustom(ce.id) },
-                            contentAlignment = Alignment.Center,
-                        ) { Text("⋯", color = H4.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                        IconButton(
+                            onClick = { onEditCustom(ce.id) },
+                            modifier = Modifier.align(Alignment.TopEnd).size(36.dp),
+                        ) { Icon(Icons.Filled.MoreVert, "Edit effect", tint = H4.Muted, modifier = Modifier.size(18.dp)) }
                     }
                 }
             }
@@ -312,7 +345,6 @@ private fun SpeedSlider(vm: MainViewModel, label: String = "EFFECT SPEED") {
     Slider(
         value = speed,
         onValueChange = { vm.speed.value = it },
-        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
     )
     Row(Modifier.fillMaxWidth()) {
         Text("Slow", color = H4.Muted, fontSize = 13.sp)
@@ -473,7 +505,6 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
         value = wpm.toFloat(),
         onValueChange = { c.setMorseWpm(it.roundToInt()) },
         valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
     )
     Row(Modifier.fillMaxWidth()) {
         Text("Slow", color = H4.Muted, fontSize = 13.sp)
@@ -603,7 +634,6 @@ private fun MusicTab(
     Text("SENSITIVITY: ${(sens * 100).toInt()}%", color = H4.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     Slider(
         value = sens, onValueChange = { c.setMusicSensitivity(it) },
-        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
     )
     Text("Higher = reacts to softer beats too.", color = H4.Muted, fontSize = 11.sp)
     Spacer(Modifier.height(8.dp))
@@ -611,7 +641,6 @@ private fun MusicTab(
     Slider(
         value = delayMs.toFloat(), onValueChange = { c.setMusicDelay((it / 10).toInt() * 10) },
         valueRange = 0f..500f,
-        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
     )
     Text(
         "Lights ahead of the music? Bluetooth radios play late: slide right until the flash lands on the kick (often 150–300 ms).",
@@ -734,95 +763,74 @@ private fun PadGrid(
 }
 
 @Composable
-private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
-    Row(
-        modifier
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, H4.Border, RoundedCornerShape(12.dp))
-            .padding(3.dp),
-    ) {
-        labels.forEachIndexed { i, label ->
-            val sel = i == selected
-            Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(9.dp))
-                    .background(if (sel) H4.Border else Color.Transparent)
-                    .clickable { onSelect(i) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label, color = if (sel) H4.Text else H4.Muted, fontSize = 13.sp, maxLines = 1,
-                    fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
-                )
-            }
-        }
-    }
-}
+private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) =
+    BeamSegmented(labels, selected, modifier, height = 42.dp, onSelect = onSelect)
 
 @Composable
-private fun ToggleChip(label: String, on: Boolean, glyph: String, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (on) H4.AccentDim else Color.Transparent)
-            .border(1.dp, if (on) H4.Accent else H4.Border, RoundedCornerShape(12.dp))
-            .clickable { onChange(!on) }
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(glyph, color = if (on) H4.Accent else H4.Muted, fontSize = 15.sp)
-        Gap(6.dp)
-        Text(label, color = if (on) H4.Accent else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+private fun ToggleChip(label: String, on: Boolean, glyph: String, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) =
+    ToggleFilterChip(label, on, modifier, onChange) { Text(glyph, fontSize = 15.sp) }
+
+/** Material 3 filter chip, 42 dp high, label ellipsized. */
+@Composable
+private fun ToggleFilterChip(
+    label: String,
+    on: Boolean,
+    modifier: Modifier,
+    onChange: (Boolean) -> Unit,
+    icon: @Composable () -> Unit,
+) {
+    FilterChip(
+        selected = on,
+        onClick = { onChange(!on) },
+        label = {
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        leadingIcon = icon,
+        modifier = modifier.height(42.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = H4.AccentDim,
+            selectedLabelColor = H4.Accent,
+            selectedLeadingIconColor = H4.Accent,
+            labelColor = H4.Muted,
+            iconColor = H4.Muted,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true, selected = on,
+            borderColor = H4.Border, selectedBorderColor = H4.Accent, selectedBorderWidth = 1.dp,
+        ),
+    )
 }
 
 @Composable
 private fun CountStepper(label: String, value: Int, modifier: Modifier, onChange: (Int) -> Unit) {
     Row(
-        modifier.height(42.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, H4.Border, RoundedCornerShape(12.dp))
-            .padding(horizontal = 4.dp),
+        modifier.height(42.dp).clip(MaterialTheme.shapes.medium)
+            .border(1.dp, H4.Border, MaterialTheme.shapes.medium).padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = H4.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 8.dp).weight(1f))
-        Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).clickable(enabled = value > 1) { onChange(value - 1) },
-            contentAlignment = Alignment.Center,
-        ) { Text("−", color = if (value > 1) H4.Text else H4.Border, fontSize = 20.sp) }
+        IconButton(onClick = { onChange(value - 1) }, enabled = value > 1, modifier = Modifier.size(36.dp)) {
+            Text("−", fontSize = 20.sp)
+        }
         Text("$value", color = H4.Accent, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 6.dp))
-        Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).clickable(enabled = value < 10) { onChange(value + 1) },
-            contentAlignment = Alignment.Center,
-        ) { Text("+", color = if (value < 10) H4.Text else H4.Border, fontSize = 20.sp) }
+            modifier = Modifier.padding(horizontal = 4.dp))
+        IconButton(onClick = { onChange(value + 1) }, enabled = value < 10, modifier = Modifier.size(36.dp)) {
+            Text("+", fontSize = 20.sp)
+        }
     }
 }
 
 @Composable
-private fun MulticolorToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (on) H4.AccentDim else Color.Transparent)
-            .border(1.dp, if (on) H4.Accent else H4.Border, RoundedCornerShape(12.dp))
-            .clickable { onChange(!on) }
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // half white / half yellow dot
+private fun MulticolorToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) =
+    ToggleFilterChip("MULTICOLOR", on, modifier, onChange) {
+        // half white / half yellow dot: the two lamp colours
         Box(
             Modifier.size(14.dp).clip(CircleShape)
                 .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Lamp)),
         )
-        Gap(8.dp)
-        Text("MULTICOLOR", color = if (on) H4.Accent else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-}
 
 /**
  * Tap = toggle. Hold (≥ 300 ms) = momentary: the effect starts on touch and stops on release.

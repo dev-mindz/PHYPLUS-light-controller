@@ -40,15 +40,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -142,7 +138,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         SectionLabel("GRID LAYOUT")
         Spacer(Modifier.height(10.dp))
         val grids = listOf(1 to 2, 2 to 2, 1 to 4)
-        Segmented(
+        BeamSegmented(
             options = grids.map { (r, c) -> "${r}x$c" } + "Custom",
             selected = if (custom) grids.size else grids.indexOf(cfg.rows to cfg.cols),
         ) { i ->
@@ -344,7 +340,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             "The original app never sends brightness 0. If your lights don't go dark during strobes, try 0x01.",
             color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
         )
-        Segmented(listOf("0x00 (off)", "0x01 (min)"), selected = cfg.offByte.coerceIn(0, 1)) { vm.c.setOffByte(it) }
+        BeamSegmented(listOf("0x00 (off)", "0x01 (min)"), selected = cfg.offByte.coerceIn(0, 1)) { vm.c.setOffByte(it) }
 
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -375,23 +371,6 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
         )
         Spacer(Modifier.height(24.dp))
-    }
-}
-
-/** Material 3 single-choice segmented button row, full width. [selected] -1 = none. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, label ->
-            SegmentedButton(
-                selected = i == selected,
-                onClick = { onSelect(i) },
-                shape = SegmentedButtonDefaults.itemShape(index = i, count = options.size),
-                modifier = Modifier.height(48.dp),
-                icon = {},
-            ) { Text(label, fontSize = 15.sp, maxLines = 1) }
-        }
     }
 }
 

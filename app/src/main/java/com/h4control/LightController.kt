@@ -18,6 +18,7 @@ import com.h4control.effects.EffectMode
 import com.h4control.effects.EffectOutput
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.EffectsEngine
+import com.h4control.effects.Morse
 import com.h4control.effects.MusicMode
 import com.h4control.service.LightService
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +82,41 @@ class LightController(context: Context) {
     val music = MusicInput()
     private val musicPrefs = app.getSharedPreferences("music", Context.MODE_PRIVATE)
     private val effectPrefs = app.getSharedPreferences("effects", Context.MODE_PRIVATE)
+    private val morsePrefs = app.getSharedPreferences("morse", Context.MODE_PRIVATE)
+
+    // ------------------------------------------------------------ morse
+
+    /** Text in the MORSE tab (kept between app starts). */
+    val morseText = MutableStateFlow(morsePrefs.getString("text", "SOS") ?: "SOS")
+
+    fun setMorseText(text: String) {
+        morseText.value = text.take(Morse.MAX_LENGTH * 2)
+        morsePrefs.edit().putString("text", morseText.value).apply()
+    }
+
+    fun setMorseWpm(wpm: Int) {
+        engine.morseWpm.value = wpm.coerceIn(Morse.MIN_WPM, Morse.MAX_WPM)
+        morsePrefs.edit().putInt("wpm", engine.morseWpm.value).apply()
+    }
+
+    fun setMorseRepeat(on: Boolean) {
+        engine.morseRepeat.value = on
+        morsePrefs.edit().putBoolean("repeat", on).apply()
+    }
+
+    /** Text that MORSE is sending (for presets). */
+    private var lastMorse: String? = null
+
+    /** Flash [text] in Morse code on all lamps. @return false when nothing in it can be sent. */
+    fun startMorse(text: String = morseText.value): Boolean {
+        val clean = Morse.sanitize(text)
+        if (clean.isEmpty()) return false
+        if (!config.value.powerOn) scope.launch { repo.setPower(true) }
+        val cfg = config.value
+        lastMorse = clean
+        engine.startMorse(clean, allTargets(), cfg.rows, cfg.cols)
+        return true
+    }
 
     /** Source chosen in the MUSIC tab. */
     val musicSource = MutableStateFlow(
@@ -149,6 +185,8 @@ class LightController(context: Context) {
             }
         }
         scope.launch { config.map { it.debug }.distinctUntilChanged().collect { BleLog.verbose = it } }
+        engine.morseWpm.value = morsePrefs.getInt("wpm", Morse.DEFAULT_WPM).coerceIn(Morse.MIN_WPM, Morse.MAX_WPM)
+        engine.morseRepeat.value = morsePrefs.getBoolean("repeat", true)
         // Effect speed survives an app restart: start where it was left.
         engine.speed.value = effectPrefs.getFloat("speed", DEFAULT_SPEED).coerceIn(0f, 1f)
         scope.launch {
@@ -260,6 +298,9 @@ class LightController(context: Context) {
             customId = if (running == Effect.CUSTOM) lastCustom?.id else null,
             musicMode = if (running == Effect.MUSIC) engine.musicMode.value.name else null,
             musicSource = if (running == Effect.MUSIC) (music.source.value ?: musicSource.value).name else null,
+            morseText = if (running == Effect.MORSE) lastMorse else null,
+            morseRepeat = engine.morseRepeat.value,
+            morseWpm = if (running == Effect.MORSE) engine.morseWpm.value else null,
             settings = EffectSettings(
                 speed = engine.speed.value,
                 mode = engine.mode.value.name,
@@ -314,6 +355,12 @@ class LightController(context: Context) {
         return when (fx) {
             null -> { backToSolid(); PresetResult() }
             Effect.CUSTOM -> { startCustom(custom!!); PresetResult() }
+            Effect.MORSE -> {
+                p.morseWpm?.let(::setMorseWpm)
+                setMorseRepeat(p.morseRepeat)
+                if (startMorse(p.morseText ?: "SOS")) PresetResult()
+                else { backToSolid(); PresetResult(message = "P${n + 1} has no Morse text: solid light only") }
+            }
             Effect.MUSIC -> {
                 p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m) }.getOrNull() }?.let(::setMusicMode)
                 val src = p.musicSource?.let { s -> runCatching { MusicInput.Source.valueOf(s) }.getOrNull() }
@@ -346,6 +393,7 @@ class LightController(context: Context) {
         return when (fx) {
             Effect.CUSTOM -> cfg.customEffects.firstOrNull { it.id == p.customId }?.name ?: "deleted effect"
             Effect.MUSIC -> "♫ " + (p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m).title }.getOrNull() } ?: "MUSIC")
+            Effect.MORSE -> "MORSE " + (p.morseText ?: "")
             else -> fx.title(count)
         }
     }
@@ -366,6 +414,7 @@ class LightController(context: Context) {
         return when (running) {
             Effect.CUSTOM -> lastCustom?.id == p.customId
             Effect.MUSIC -> p.musicMode == null || engine.musicMode.value.name == p.musicMode
+            Effect.MORSE -> lastMorse == p.morseText
             else -> true
         }
     }

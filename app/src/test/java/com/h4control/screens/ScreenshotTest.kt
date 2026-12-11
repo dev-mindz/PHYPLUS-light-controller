@@ -182,6 +182,18 @@ class ScreenshotTest {
         shot("music")
     }
 
+    @Test fun morse() {
+        launch()
+        openSheet("MORSE")
+        main {
+            c.setMorseText("Hello")
+            c.setMorseWpm(8) // slow, so the screenshot catches a letter
+            c.startMorse("SOS")
+        }
+        runBlocking { withTimeout(5_000) { c.engine.morseCursor.first { it >= 1 } } }
+        shot("morse")
+    }
+
     @Test fun connect() {
         launch()
         compose.onNodeWithText("SCAN", substring = true).performClick()

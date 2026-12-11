@@ -1,5 +1,20 @@
 package com.h4control.ui
 
+import android.widget.Toast
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
+import com.h4control.effects.Morse
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,6 +82,7 @@ import kotlin.math.floor
 private const val TAB_EFFECTS = 0
 private const val TAB_PADS = 1
 private const val TAB_MUSIC = 2
+private const val TAB_MORSE = 3
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,12 +110,12 @@ fun EffectsSheet(
                 Text("⚡", color = H4.Amber, fontSize = 22.sp)
                 Gap(12.dp)
                 Segmented(
-                    listOf("EFFECTS", "PADS", "MUSIC"), tab, Modifier.weight(1f).height(40.dp),
+                    listOf("EFFECTS", "PADS", "MUSIC", "MORSE"), tab, Modifier.weight(1f).height(40.dp),
                 ) { tab = it }
             }
             Spacer(Modifier.height(12.dp))
-            if (tab == TAB_EFFECTS) {
-                // Stays in view while the effect list scrolls (e.g. down to the speed slider).
+            if (tab == TAB_EFFECTS || tab == TAB_MORSE) {
+                // Stays in view while the list scrolls (e.g. down to the speed slider).
                 EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
                 Spacer(Modifier.height(10.dp))
             }
@@ -109,6 +125,8 @@ fun EffectsSheet(
                     EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom)
                 } else if (tab == TAB_PADS) {
                     PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor)
+                } else if (tab == TAB_MORSE) {
+                    MorseTab(vm, running)
                 } else {
                     MusicTab(vm, cfg.rows, cfg.cols, preview, running, multicolor, onStartMusic)
                 }
@@ -317,6 +335,127 @@ private fun PadsTab(
         color = H4.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
     Spacer(Modifier.height(12.dp))
     PadGrid(rows, cols, slots, preview) { i, on -> vm.pad(i, on) }
+}
+
+@Composable
+private fun MorseTab(vm: MainViewModel, running: Effect?) {
+    val c = vm.c
+    val context = LocalContext.current
+    val text by c.morseText.collectAsStateWithLifecycle()
+    val wpm by c.engine.morseWpm.collectAsStateWithLifecycle()
+    val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
+    val cursor by c.engine.morseCursor.collectAsStateWithLifecycle()
+    val sendingText by c.engine.morseText.collectAsStateWithLifecycle()
+    val sending = running == Effect.MORSE
+    fun send(t: String) {
+        if (!c.startMorse(t)) Toast.makeText(context, "Nothing to send: use letters, digits or . , ? ! / -", Toast.LENGTH_SHORT).show()
+    }
+
+    // SOS: one tap, keeps the typed text.
+    Row(
+        Modifier.fillMaxWidth().height(64.dp)
+            .shadow(10.dp, RoundedCornerShape(14.dp), ambientColor = H4.Red, spotColor = H4.Red)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (sending && sendingText == "SOS") Color(0xFF3A1010) else H4.Red)
+            .border(1.dp, H4.Red, RoundedCornerShape(14.dp))
+            .clickable { send("SOS") },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("SOS", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Gap(14.dp)
+        Text("· · ·  − − −  · · ·", color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+    Spacer(Modifier.height(14.dp))
+
+    Text("YOUR TEXT", style = H4.Label)
+    Spacer(Modifier.height(6.dp))
+    OutlinedTextField(
+        value = text,
+        onValueChange = { c.setMorseText(it) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        placeholder = { Text("Type a message", color = H4.Muted) },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Send),
+        keyboardActions = KeyboardActions(onSend = { send(text) }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = H4.Text, unfocusedTextColor = H4.Text,
+            focusedBorderColor = H4.Amber, unfocusedBorderColor = H4.Border, cursorColor = H4.Amber,
+        ),
+    )
+    // Shown with real dot / dash glyphs: "-" and "." are too small to read at a glance.
+    val code = Morse.code(text).map { when (it) { '.' -> '·'; '-' -> '−'; else -> it } }.joinToString("")
+    Text(
+        code.ifEmpty { "Letters, digits and . , ? ! / - @ & ' ( ) +" },
+        color = if (code.isEmpty()) H4.Muted else H4.Text.copy(alpha = 0.8f),
+        fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+        maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+    )
+    Spacer(Modifier.height(10.dp))
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (sending) Color(0xFF221D0B) else H4.Amber)
+                .border(1.dp, H4.Amber, RoundedCornerShape(14.dp))
+                .clickable { if (sending) vm.stopEffect() else send(text) },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (sending) "■  STOP MORSE" else "▶  FLASH TEXT",
+                color = if (sending) H4.Amber else Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            )
+        }
+        Gap(10.dp)
+        ToggleChip("REPEAT", repeat, "↻", Modifier.width(130.dp)) { c.setMorseRepeat(it) }
+    }
+
+    // What is being flashed right now: the current letter lights up.
+    if (sending && sendingText.isNotEmpty()) {
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.fillMaxWidth().card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text("SENDING", style = H4.Label)
+            Text(
+                buildAnnotatedString {
+                    sendingText.forEachIndexed { i, ch ->
+                        if (i == cursor) {
+                            withStyle(SpanStyle(color = H4.Amber, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
+                        } else {
+                            withStyle(SpanStyle(color = if (cursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
+                        }
+                    }
+                },
+                fontSize = 20.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            val now = sendingText.getOrNull(cursor)?.let { Morse.TABLE[it] }
+            Text(
+                now?.map { if (it == '-') "−" else "·" }?.joinToString(" ") ?: " ",
+                color = H4.Amber, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+
+    Spacer(Modifier.height(10.dp))
+    Text(
+        "SPEED: $wpm WPM (dot ${Morse.unitMs(wpm)} ms)",
+        color = H4.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+    )
+    Slider(
+        value = wpm.toFloat(),
+        onValueChange = { c.setMorseWpm(it.roundToInt()) },
+        valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
+        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
+    )
+    Row(Modifier.fillMaxWidth()) {
+        Text("Slow", color = H4.Muted, fontSize = 13.sp)
+        Spacer(Modifier.weight(1f))
+        Text("Fast", color = H4.Muted, fontSize = 13.sp)
+    }
+    Text(
+        if (repeat) "Repeats until you stop it." else "Sends the text once, then back to the normal light.",
+        color = H4.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 @Composable

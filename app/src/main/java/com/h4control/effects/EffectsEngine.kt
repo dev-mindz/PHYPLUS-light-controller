@@ -30,7 +30,8 @@ enum class Effect(val title: String, val subtitle: String, val glyph: String, va
     HW_FLASH("HW FLASH", "Built-in firmware", "ϟ"),
     DEMO("DEMO", "Showcase of everything", "★"),
     CUSTOM("CUSTOM", "Your own blocks", "✎", builtIn = false),
-    MUSIC("MUSIC", "Follows the beat", "♫", builtIn = false);
+    MUSIC("MUSIC", "Follows the beat", "♫", builtIn = false),
+    MORSE("MORSE", "Flashes a text in Morse code", "·−", builtIn = false);
 
     fun title(count: Int) = title.replace("#", count.toString())
     fun subtitle(count: Int) = subtitle.replace("#", count.toString())
@@ -123,6 +124,49 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
 
     private fun musicTitle() = "MUSIC · ${musicMode.value.title}"
 
+    // ------------------------------------------------------------------- morse
+
+    /** Morse speed in words per minute; read live, so the slider works while sending. */
+    val morseWpm = MutableStateFlow(Morse.DEFAULT_WPM)
+    /** true = send the text again and again; false = send once, then back to normal light. */
+    val morseRepeat = MutableStateFlow(true)
+    private val _morseText = MutableStateFlow("")
+    /** The text MORSE is sending (sanitized). */
+    val morseText: StateFlow<String> = _morseText
+    private val _morseCursor = MutableStateFlow(-1)
+    /** Position in the text that is being flashed now, -1 = none. */
+    val morseCursor: StateFlow<Int> = _morseCursor
+
+    fun startMorse(text: String, targets: List<EffectTarget>, rows: Int, cols: Int) {
+        _morseText.value = Morse.sanitize(text)
+        start(Effect.MORSE, targets, rows, cols)
+    }
+
+    private fun morseTitle() = "MORSE · ${_morseText.value.take(16)}"
+
+    private suspend fun runMorse(t: List<EffectTarget>) {
+        val segments = Morse.timeline(_morseText.value)
+        // All lamps send the same text together, in their own colour.
+        fun all(on: Boolean) = t.forEach { emit(it, it.color, if (on) 100f else 0f, allowMulti = false) }
+        all(false)
+        if (segments.isEmpty()) awaitCancellation()
+        delay(Morse.unitMs(morseWpm.value) * 3) // a short dark moment before the first letter
+        while (true) {
+            for (s in segments) {
+                _morseCursor.value = s.charIndex
+                all(s.on)
+                delay(Morse.unitMs(morseWpm.value) * s.units)
+            }
+            all(false)
+            _morseCursor.value = -1
+            if (!morseRepeat.value) {
+                scope.launch { stop() } // done: fade back to the normal light
+                awaitCancellation()
+            }
+            delay(Morse.unitMs(morseWpm.value) * 7) // word gap before the next round
+        }
+    }
+
     private val _runningTitle = MutableStateFlow<String?>(null)
     /** Name of what is running, e.g. "5x STROBE" or a custom effect's name. */
     val runningTitle: StateFlow<String?> = _runningTitle
@@ -182,7 +226,11 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 blendStart = System.currentTimeMillis()
                 _running.value = effect
                 _runningTitle.value = custom?.name
-                    ?: if (effect == Effect.MUSIC) musicTitle() else effect.title(flashCount.value)
+                    ?: when (effect) {
+                        Effect.MUSIC -> musicTitle()
+                        Effect.MORSE -> morseTitle()
+                        else -> effect.title(flashCount.value)
+                    }
                 job = scope.launch {
                     if (custom != null) runCustom(custom, targets, rows, cols) else run(effect, targets, rows, cols)
                 }
@@ -206,6 +254,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         demoBright = null
         _running.value = null
         _runningTitle.value = null
+        _morseCursor.value = -1
         _padMode.value = false
         activeTargets = emptyList()
         blendMs = 0
@@ -443,6 +492,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
             Effect.MUSIC -> runMusic(t, rows, cols)
 
             Effect.DEMO -> runDemo(t, rows, cols)
+            Effect.MORSE -> runMorse(t)
 
             Effect.HW_FLASH -> {
                 // The firmware flashes the lamp's current light: make sure that is the solid light.

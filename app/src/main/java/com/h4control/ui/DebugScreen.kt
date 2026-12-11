@@ -144,7 +144,7 @@ private fun LogTab() {
         }
         LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0xFF050506))
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(Corner.M)).background(Color(0xFF050506))
                 .padding(6.dp),
         ) {
             items(shown, key = { it.seq }) { e ->

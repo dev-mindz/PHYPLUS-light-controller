@@ -145,6 +145,8 @@ data class AppConfig(
     val debug: Boolean = false,
     /** App accent (Material 3 primary) colour as ARGB; null = the default amber. */
     val accent: Int? = null,
+    /** The one-time gesture tips card on the main screen was dismissed. */
+    val tipsSeen: Boolean = false,
     /** Advertised BLE name per MAC, remembered at assign time (connected lamps stop advertising). */
     val deviceNames: Map<String, String> = emptyMap(),
     /** PIN per MAC for Kingto lamps that are locked with a code (default "1234" when absent). */
@@ -187,6 +189,7 @@ class SettingsRepository(private val context: Context) {
         val power = booleanPreferencesKey("power")
         val debug = booleanPreferencesKey("debug")
         val accent = intPreferencesKey("accent_color")
+        val tipsSeen = booleanPreferencesKey("tips_seen")
         val custom = stringPreferencesKey("custom_effects_v1")
         fun mac(i: Int) = stringPreferencesKey("slot_${i}_mac")
         fun name(i: Int) = stringPreferencesKey("slot_${i}_name")
@@ -220,6 +223,7 @@ class SettingsRepository(private val context: Context) {
             powerOn = this[K.power] ?: true,
             debug = this[K.debug] ?: false,
             accent = this[K.accent],
+            tipsSeen = this[K.tipsSeen] ?: false,
             customEffects = com.h4control.effects.CustomCodec.decode(this[K.custom]),
             presets = List(PRESET_COUNT) { n -> Preset.decode(this[K.preset(n)]) },
             deviceNames = asMap().entries.filter { it.key.name.startsWith(K.DEV_PREFIX) }
@@ -280,6 +284,8 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setDebug(on: Boolean) = context.store.edit { it[K.debug] = on }
+
+    suspend fun setTipsSeen() = context.store.edit { it[K.tipsSeen] = true }
 
     /** null = back to the default accent. */
     suspend fun setAccent(argb: Int?) = context.store.edit {

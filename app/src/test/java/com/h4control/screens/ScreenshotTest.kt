@@ -104,6 +104,7 @@ class ScreenshotTest {
         }
         runBlocking {
             withTimeout(10_000) { c.config.first { it.loaded } }
+            c.setTipsSeen().join() // the one-time gestures card is not part of the README shots
             c.assign(0, left).join()
             c.assign(1, right).join()
             withTimeout(10_000) { c.config.first { it.assignedMacs.size == 2 } }

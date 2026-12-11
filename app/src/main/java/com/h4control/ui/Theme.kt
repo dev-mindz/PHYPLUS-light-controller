@@ -185,11 +185,11 @@ fun colorLabel(colorValue: Float): String = when (colorValue.roundToInt()) {
 /** Material 3 type scale (Roboto, the Android default) and shape scale used by the app. */
 val BeamTypography = Typography()
 val BeamShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(Corner.XS),
+    small = RoundedCornerShape(Corner.S),
+    medium = RoundedCornerShape(Corner.M),
+    large = RoundedCornerShape(Corner.L),
+    extraLarge = RoundedCornerShape(Corner.XL),
 )
 
 @Composable
@@ -216,7 +216,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) =
  */
 fun Modifier.card(
     selected: Boolean = false,
-    radius: Dp = 16.dp,
+    radius: Dp = Corner.L,
     fill: Color = H4.Surface2,
     borderColor: Color = if (selected) H4.Accent else Color.Transparent,
 ): Modifier {

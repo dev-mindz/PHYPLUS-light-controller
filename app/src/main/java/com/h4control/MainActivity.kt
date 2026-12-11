@@ -1,5 +1,7 @@
 package com.h4control
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.togetherWith
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
@@ -123,7 +125,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 androidx.compose.runtime.CompositionLocalProvider(com.h4control.ui.LocalShowHints provides themeCfg.debug) {
-                    Box(Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding()) { App() }
+                    // Tablets / landscape: content keeps a readable phone-like width, centred (M3 max width).
+                    Box(
+                        Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding(),
+                        contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+                    ) {
+                        Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { App() }
+                    }
                 }
             }
         }
@@ -159,40 +167,61 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        if (customEdit != null) {
-            com.h4control.ui.CustomEffectEditor(vm, customEdit!!.ifEmpty { null }) {
-                customEdit = null
-                effectsOpen = true // back to the effects page
-            }
-        } else if (debugOpen && cfg.debug) {
-            com.h4control.ui.DebugScreen(vm) { debugOpen = false }
-        } else if (setupOpen) {
-            SetupScreen(
-                vm, setupFocus,
-                onDone = { setupOpen = false; setupFocus = null },
-                onEdit = { editIndex = it.index },
-            )
-        } else {
-            MainScreen(
-                vm, banner,
-                onOpenSetup = { setupFocus = it; setupOpen = true },
-                onOpenEffects = { effectsOpen = true },
-                onOpenDebug = { debugOpen = true },
-                onEditTile = { if (!vm.locked.value) editIndex = it.index },
-                onPanic = {
-                    vm.stopEffect()
-                    Toast.makeText(this, "Panic reset: solid lights restored", Toast.LENGTH_SHORT).show()
-                },
-                onStartMusic = { startMusic(it) },
-            )
-            if (effectsOpen) {
-                EffectsSheet(
-                    vm,
-                    onDismiss = { effectsOpen = false },
-                    onEditCustom = { id -> effectsOpen = false; customEdit = id ?: "" },
+        // Material 3 shared-axis (X) transition between the full screens: forward slides in from the
+        // right, back slides out to the right. Main = level 0, the other screens = level 1.
+        val screen = when {
+            customEdit != null -> "editor"
+            debugOpen && cfg.debug -> "debug"
+            setupOpen -> "setup"
+            else -> "main"
+        }
+        androidx.compose.animation.AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                val forward = targetState != "main"
+                val dir = if (forward) 1 else -1
+                val enter = androidx.compose.animation.slideInHorizontally(
+                    androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ) { w -> dir * w / 5 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(250, delayMillis = 100))
+                val exit = androidx.compose.animation.slideOutHorizontally(
+                    androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ) { w -> -dir * w / 5 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100))
+                enter togetherWith exit
+            },
+            label = "screen",
+        ) { target ->
+            when (target) {
+                "editor" -> com.h4control.ui.CustomEffectEditor(vm, customEdit?.ifEmpty { null }) {
+                    customEdit = null
+                    effectsOpen = true // back to the effects page
+                }
+                "debug" -> com.h4control.ui.DebugScreen(vm) { debugOpen = false }
+                "setup" -> SetupScreen(
+                    vm, setupFocus,
+                    onDone = { setupOpen = false; setupFocus = null },
+                    onEdit = { editIndex = it.index },
+                )
+                else -> MainScreen(
+                    vm, banner,
+                    onOpenSetup = { setupFocus = it; setupOpen = true },
+                    onOpenEffects = { effectsOpen = true },
+                    onOpenDebug = { debugOpen = true },
+                    onEditTile = { if (!vm.locked.value) editIndex = it.index },
+                    onPanic = {
+                        vm.stopEffect()
+                        Toast.makeText(this@MainActivity, "Panic reset: solid lights restored", Toast.LENGTH_SHORT).show()
+                    },
                     onStartMusic = { startMusic(it) },
                 )
             }
+        }
+        if (screen == "main" && effectsOpen) {
+            EffectsSheet(
+                vm,
+                onDismiss = { effectsOpen = false },
+                onEditCustom = { id -> effectsOpen = false; customEdit = id ?: "" },
+                onStartMusic = { startMusic(it) },
+            )
         }
 
         editIndex?.let { idx ->

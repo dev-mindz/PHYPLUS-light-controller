@@ -2,6 +2,9 @@
 
 package com.h4control.ui
 
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -316,7 +319,7 @@ private fun EffectsTab(
                     OutlinedCard(
                         onClick = { onEditCustom(null) },
                         modifier = Modifier.weight(1f).height(96.dp),
-                        shape = RoundedCornerShape(32.dp),
+                        shape = RoundedCornerShape(Corner.XLI),
                         colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
@@ -340,7 +343,7 @@ private fun EffectsTab(
                         )
                         IconButton(
                             onClick = { onEditCustom(ce.id) },
-                            modifier = Modifier.align(Alignment.TopEnd).size(36.dp),
+                            modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
                         ) { Icon(Icons.Filled.MoreVert, "Edit effect", tint = H4.Muted, modifier = Modifier.size(18.dp)) }
                     }
                 }
@@ -574,7 +577,7 @@ private fun MusicTab(
                 // M3 standard button group of toggle buttons: round at rest, the chosen one turns
                 // square-ish with the accent fill (shape and colour both say "selected").
                 val sel = m == mode
-                val corner by animateDpAsState(if (sel) 16.dp else 32.dp, spring(stiffness = Spring.StiffnessMediumLow), label = "corner")
+                val corner by animateDpAsState(if (sel) Corner.L else Corner.XLI, spring(stiffness = Spring.StiffnessMediumLow), label = "corner")
                 val bg by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "bg")
                 val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "fg")
                 Surface(
@@ -643,11 +646,11 @@ private fun Meter(label: String, value: Float, color: Color, hits: Long) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = H4.Muted, modifier = Modifier.width(56.dp))
         Box(
-            Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow),
+            Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             Box(
                 Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight()
-                    .clip(RoundedCornerShape(4.dp)).background(color),
+                    .clip(RoundedCornerShape(Corner.XS)).background(color),
             )
         }
         Gap(8.dp)
@@ -717,10 +720,9 @@ private fun PadGrid(
                                     .width(padW)
                                     .height(padH)
                                     .card(
-                                        selected = lit,
-                                        radius = 24.dp,
+                                        radius = Corner.XL,
+                                        // Lit = filled with the lamp colour (no outline), like every other on-state.
                                         fill = if (lit) tint.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        borderColor = if (lit) tint else Color.Transparent,
                                     )
                                     .background(
                                         if (lit) Brush.radialGradient(listOf(tint.copy(alpha = 0.55f), Color.Transparent))
@@ -852,7 +854,7 @@ private fun EffectTile(
     // M3 standard button group of toggle buttons: round at rest, squeezes while pressed, and the
     // running effect turns square-ish with the accent fill.
     val corner by animateDpAsState(
-        when { pressed -> 12.dp; active -> 16.dp; else -> 32.dp },
+        when { pressed -> Corner.M; active -> Corner.L; else -> Corner.XLI },
         spring(stiffness = Spring.StiffnessMediumLow), label = "corner",
     )
     val scheme = MaterialTheme.colorScheme
@@ -864,6 +866,12 @@ private fun EffectTile(
             .clip(RoundedCornerShape(corner))
             .background(bg)
             .alpha(if (enabled || active) 1f else 0.35f)
+            // TalkBack: a toggle button with its state; double-tap = start / stop.
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = if (active) "On" else "Off"
+                onClick { if (isActive) stop() else start(); true }
+            }
             // Greyed out (looks like another effect on this grid) is only a visual hint: still tappable.
             .pointerInput(active) {
                 awaitEachGesture {

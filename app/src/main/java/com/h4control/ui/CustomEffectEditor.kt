@@ -322,7 +322,7 @@ private fun SmallIcon(
     onClick: () -> Unit,
     tint: Color = H4.Muted,
 ) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(36.dp)) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
         Icon(icon, null, tint = if (enabled) tint else H4.Border, modifier = Modifier.size(20.dp))
     }
 }

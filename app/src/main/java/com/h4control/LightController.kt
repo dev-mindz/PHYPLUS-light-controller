@@ -539,6 +539,8 @@ class LightController(context: Context) {
     fun setDebug(on: Boolean) = scope.launch { repo.setDebug(on) }
     fun setAccent(argb: Int?) = scope.launch { repo.setAccent(argb) }
 
+    fun setTipsSeen() = scope.launch { repo.setTipsSeen() }
+
     // ------------------------------------------------------------ debug tools
 
     /** Send exact bytes to one lamp (or every assigned lamp when mac is null). */

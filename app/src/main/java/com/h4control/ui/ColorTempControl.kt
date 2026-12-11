@@ -89,7 +89,11 @@ fun ColorTempControl(
         presets = {
             // Material 3 connected button group (single choice); the parent HoldSlider handles touch.
             val nearest = COLOR_PRESETS.minBy { abs(it.value - value) }
-            ConnectedGroupFace(COLOR_PRESETS.size, COLOR_PRESETS.indexOf(nearest), height = 56.dp) { i, active ->
+            ConnectedGroupFace(
+                COLOR_PRESETS.size, COLOR_PRESETS.indexOf(nearest), height = 56.dp,
+                label = { "${kelvinOf(COLOR_PRESETS[it].value)}K ${COLOR_PRESETS[it].label}" },
+                onSelect = { if (enabled) onChange(COLOR_PRESETS[it].value, true) },
+            ) { i, active ->
                 val p = COLOR_PRESETS[i]
                 val exact = abs(p.value - value) < 1f
                 val tint = lampColor(p.value)

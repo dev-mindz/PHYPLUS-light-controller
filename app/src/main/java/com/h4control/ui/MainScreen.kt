@@ -1,5 +1,8 @@
 package com.h4control.ui
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AssistChip
@@ -167,7 +170,7 @@ fun MainScreen(
             VGap(Space.S)
             CurrentCard(
                 title = when {
-                    running != null -> "${runningTitle ?: running!!.title} · ${kelvinOf(focusState.color)}K"
+                    running != null -> "${displayName(runningTitle ?: running!!.title)} · ${kelvinOf(focusState.color)}K"
                     !cfg.powerOn -> "Lights off"
                     else -> "${colorLabel(focusState.color)} · ${focusState.brightness.roundToInt()}%"
                 },
@@ -179,6 +182,11 @@ fun MainScreen(
                 tint = lampColor(focusState.color),
                 level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
             )
+            // Gestures are only explained in debug mode, so new users get them once here.
+            if (!cfg.tipsSeen && !showHints()) {
+                VGap(Space.M)
+                GestureTips { vm.c.setTipsSeen() }
+            }
 
             // ------------------------------------------------------ spatial grid
             Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).padding(top = Space.L, bottom = Space.S)) {
@@ -413,7 +421,8 @@ private fun LightTile(
     val on = level > 0f && (assigned || previewing)
     Box(
         modifier
-            .card(selected = selected, radius = 24.dp, fill = scheme.surfaceContainerHigh)
+            // Selected = tonal accent fill (no outline), the same "on" language as the button groups.
+            .card(radius = Corner.XL, fill = if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
             .background(
                 if (on) Brush.radialGradient(listOf(tint.copy(alpha = 0.18f * level), Color.Transparent))
                 else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
@@ -485,6 +494,30 @@ private fun CurrentCard(title: String, label: String, tint: Color, level: Float)
             VGap(Space.XS)
             Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** One-time Material 3 card that lists the hidden gestures; "Got it" hides it for good. */
+@Composable
+private fun GestureTips(onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Card(
+        colors = CardDefaults.cardColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(start = Space.L, end = Space.S, top = Space.L, bottom = Space.XS)) {
+            Text("Gestures", style = MaterialTheme.typography.titleSmall)
+            VGap(Space.XS)
+            Text(
+                "Hold colour or brightness to slide · hold a preset to save · double-tap the background " +
+                    "for panic reset · hold the lock 3 s to lock",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text("Got it") }
+            }
         }
     }
 }

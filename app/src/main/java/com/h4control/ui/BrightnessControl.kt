@@ -79,7 +79,11 @@ fun BrightnessControl(
         },
         presets = {
             // Material 3 connected button group (single choice); the parent HoldSlider handles touch.
-            ConnectedGroupFace(BRIGHTNESS_PRESETS.size, BRIGHTNESS_PRESETS.indexOf(nearest), height = 56.dp) { i, active ->
+            ConnectedGroupFace(
+                BRIGHTNESS_PRESETS.size, BRIGHTNESS_PRESETS.indexOf(nearest), height = 56.dp,
+                label = { "Brightness ${BRIGHTNESS_PRESETS[it]}%" },
+                onSelect = { if (enabled) onChange(BRIGHTNESS_PRESETS[it].toFloat(), true) },
+            ) { i, active ->
                 val p = BRIGHTNESS_PRESETS[i]
                 Text(
                     if (active && value.roundToInt() != p) "${value.roundToInt()}%" else "$p%",

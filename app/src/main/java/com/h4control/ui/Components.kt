@@ -1,5 +1,11 @@
 package com.h4control.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -131,6 +137,9 @@ fun ConnectedGroupFace(
     selected: Int,
     height: Dp,
     modifier: Modifier = Modifier.fillMaxSize(),
+    /** For TalkBack: each item is a radio button that selects itself (the parent handles touch). */
+    label: (Int) -> String = { "" },
+    onSelect: ((Int) -> Unit)? = null,
     item: @Composable (index: Int, checked: Boolean) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -140,7 +149,13 @@ fun ConnectedGroupFace(
             val bg by animateColorAsState(if (checked) scheme.primary else scheme.surfaceContainerHighest, label = "bg")
             val fg by animateColorAsState(if (checked) scheme.onPrimary else scheme.onSurface, label = "fg")
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(connectedItemShape(i, count, checked, height)).background(bg),
+                Modifier.weight(1f).fillMaxHeight().clip(connectedItemShape(i, count, checked, height)).background(bg)
+                    .semantics(mergeDescendants = true) {
+                        role = Role.RadioButton
+                        selected = checked
+                        contentDescription = label(i)
+                        onSelect?.let { sel -> onClick { sel(i); true } }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 CompositionLocalProvider(LocalContentColor provides fg) { item(i, checked) }

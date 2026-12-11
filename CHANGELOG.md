@@ -7,6 +7,12 @@
   or a custom colour (hue / saturation / brightness picker with preview). It is remembered and drives
   buttons, switches, sliders and highlights. Lamp colours (3000K yellow, cool white) and the
   "connecting" status colour never change with it. Text on the accent picks black or white for contrast.
+- MD3 audit fixes: TalkBack roles and on/off state on effect tiles, colour temperature and
+  brightness buttons; 48 dp icon buttons; a one-time "Gestures" card on the main screen (hold to
+  slide / save, double-tap = panic, hold the lock) since hints are hidden; shared-axis slide between
+  main, setup, editor and debug, with Android predictive back; "selected" is a tonal fill everywhere
+  (lamp tiles, mapping slots, pads) instead of an outline; corner radii from one token scale
+  (`Corner`); content keeps a 640 dp max width on tablets / landscape.
 - Clean screens: help texts, tile subtitles ("L ⇄ R flash"), gesture hints ("Hold to slide") and the
   option explanations only show while Debug mode is on. Errors and live status always show.
 - Colour temperature and brightness presets are Material 3 connected button groups (hold still slides).

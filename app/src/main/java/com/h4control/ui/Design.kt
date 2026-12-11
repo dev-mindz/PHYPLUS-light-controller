@@ -102,6 +102,20 @@ fun SectionHeader(
 }
 
 /**
+ * Material 3 corner-radius tokens (shape scale incl. the Expressive "increased" steps). Use these
+ * instead of dp literals so every corner in the app comes from one scale.
+ */
+object Corner {
+    val XS = 4.dp          // extra-small
+    val S = 8.dp           // small: inner corners of connected button groups
+    val M = 12.dp          // medium: pressed tiles
+    val L = 16.dp          // large: cards, selected toggle tiles
+    val LI = 20.dp         // large increased
+    val XL = 28.dp         // extra-large: lamp tiles, pads, dialogs
+    val XLI = 32.dp        // extra-large increased: toggle tiles at rest
+}
+
+/**
  * True when explanation texts are shown. The owner wants a clean UI: help texts, tile subtitles and
  * gesture hints only appear while debug mode is on. Provided in MainActivity from the config.
  */

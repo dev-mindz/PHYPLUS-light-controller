@@ -6,7 +6,8 @@
   predictive back gesture).
 - Presets show their number as dice pips, no text. The preset you tapped takes its light colour
   and follows a running effect (a strobe preset blinks along); untapped presets stay neutral.
-- Landscape: colour temperature sits under the lamps on the left; pads are bigger with the strobe
+- Landscape: the "Now" card sits above the presets on the right, so the lamp grid on the left is
+  taller (lamp icon and name centred in each tile); colour temperature sits under the lamps; pads are bigger with the strobe
   speed slider in the left pane; the Debug log has its filters stacked on the left; the custom
   effect editor uses two panes; the custom accent dialog scrolls.
 - Diagnose report: one back arrow (top bar or back button) returns to the device list; the

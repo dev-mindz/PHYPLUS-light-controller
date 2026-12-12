@@ -174,8 +174,10 @@ fun MainScreen(
 
         // Portrait: one column. Landscape (wide and low, M3 medium/expanded width): two panes,
         // the lamps on the left and the controls on the right, so nothing has to shrink away.
-        val lamps: @Composable ColumnScope.() -> Unit = {
-            // ------------------------------------------------------ current state
+        // ---------------------------------------------------------- current state
+        // Above the lamps in portrait; at the top of the right pane (above the presets) in landscape,
+        // so the lamp grid keeps its height.
+        val nowCard: @Composable ColumnScope.() -> Unit = {
             VGap(Space.S)
             CurrentCard(
                 title = when {
@@ -191,6 +193,9 @@ fun MainScreen(
                 tint = lampColor(focusState.color),
                 level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
             )
+        }
+        val lamps: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+            if (!landscape) nowCard()
             // Gestures are only explained in debug mode, so new users get them once here.
             // A dialog, so it never pushes the lamp grid out of the way.
             if (!cfg.tipsSeen && !showHints()) {
@@ -198,7 +203,7 @@ fun MainScreen(
             }
 
             // ------------------------------------------------------ spatial grid
-            Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).padding(top = Space.L, bottom = Space.S)) {
+            Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).padding(top = if (landscape) Space.S else Space.L, bottom = Space.S)) {
                 LightGrid(
                     cfg.rows, cfg.cols, cfg.slots,
                     stateOf = ::stateOf,
@@ -302,6 +307,7 @@ fun MainScreen(
             )
         }
         val controls: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+            if (landscape) nowCard()
             // ------------------------------------------------------ user presets
             SectionHeader("Presets", hint = "Hold to save", top = Space.M)
             PresetRow(
@@ -362,7 +368,7 @@ fun MainScreen(
             if (maxWidth > maxHeight && maxWidth >= 600.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        lamps()
+                        lamps(true)
                         colorTemp()
                         VGap(Space.M)
                     }
@@ -370,7 +376,7 @@ fun MainScreen(
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    lamps()
+                    lamps(false)
                     controls(false)
                 }
             }
@@ -497,7 +503,11 @@ private fun LightTile(
         ) {
             Icon(Icons.Filled.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Centred in the tile; the equal top / bottom room keeps it clear of the status row above.
+        Column(
+            Modifier.align(Alignment.Center).padding(vertical = Space.L),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             HeadlightIcon(
                 tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
                 beamsRight = !beamsRight, // mirror like the design: left lamp has dome on the left

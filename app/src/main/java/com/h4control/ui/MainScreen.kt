@@ -218,8 +218,9 @@ fun MainScreen(
                     running != null -> "Effect running · triple-tap background = stop"
                     else -> "Now · triple-tap background = panic reset"
                 },
-                tint = lampColor(focusState.color),
-                level = if (powerOn) focusState.brightness / 100f else 0f,
+                // The dot glides with the lamp (0.2 s); the text shows the new value at once.
+                tint = lampColor(fading[focus]?.color ?: focusState.color),
+                level = fading[focus]?.let { it.brightness / 100f } ?: if (powerOn) focusState.brightness / 100f else 0f,
             )
         }
         val lamps: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->

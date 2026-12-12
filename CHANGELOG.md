@@ -2,7 +2,7 @@
 
 ## Unreleased
 - Main screen: changing colour or brightness glides the lamps there in 0.2 s instead of a hard
-  cut (e.g. 25 % to 100 %). The lamp grid and the Effects preview glide along; sliders and
+  cut (e.g. 25 % to 100 %). The lamp grid, the Now dot and the Effects preview glide along; sliders and
   buttons still react at once.
 - Morse: a Lights off button under SOS switches the selected lamps off, so the flashes can be
   counted. They stay off after Stop Morse; the red Stop effects button (or Lights off again) turns

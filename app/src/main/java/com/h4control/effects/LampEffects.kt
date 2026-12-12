@@ -102,7 +102,7 @@ class LampEffects(
             return null
         }
         if (refEngine === lead && others.all { o -> p.targets.any { it.index == o.index } }) return p // already in step
-        val t = (p.targets + others).distinctBy { it.index }
+        val t = (p.targets + others).distinctBy { it.index }.sortedBy { it.index }
         val handOver = prepareLead(t)
         if (refEngine !== lead) lead.copySettingsFrom(refEngine)
         lead.start(p.effect, t, p.rows, p.cols, p.custom, handOver)

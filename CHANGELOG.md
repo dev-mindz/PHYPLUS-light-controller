@@ -1,13 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Settings: the lamp icon in Grid mapping is gone, so device names get more room (Blink stays in the
+  lamp's edit dialog).
 - Colour temperature buttons: Material Symbols sunny (6000K), cloud (4300K) and weather mix (3000K).
 - Lamp tiles on the main screen show the Material Symbols light bulb (lit, in the lamp colour) or
   light_off when the lamp is dark.
 - Effects sheet: tapping the top edge / drag handle no longer closes it (dragging down still does).
 - S9 test fixes: in landscape the Stop button scrolls with the tab settings (it no longer covers
   them on low screens); the Effects sheet keeps its scroll position when you turn the phone;
-  duplicate-looking effects (Sweep / Checker on 1x2) no longer look disabled, since they work;
   the lamp name field starts with the current name; long lamp names wrap in Settings.
 - Icons: every icon is now a Material Symbol (Rounded, from fonts.google.com/icons) instead of the old
   Material Icons set; the material-icons-extended library is gone (smaller build).

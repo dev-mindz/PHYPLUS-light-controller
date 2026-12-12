@@ -11,11 +11,11 @@ Bugs
 - [x] 6. Rotation: the portrait lock is removed (config changes handled, no restart)
 - [x] 7. Gesture tips are a one-time dialog, so they no longer squash the lamp grid
 - [x] 8. Select all toggles; no lamp selected is allowed
-- [ ] 9. Scrolling over an effect tile must not start it
+- [x] 9. Scrolling over an effect tile no longer starts it (starts after 120 ms still, or on a tap)
 - [x] 10. The sheet reopens on the running effect's tab, otherwise on the last used tab
-- [ ] 11. Pulse flicker on the right lamp in the preview
+- [x] 11. Pulse: the frames sent are smooth on both lamps (PulseTest); the preview dots now fade continuously instead of jumping between an "off" and an "on" look
 
 Features
 - [x] 12. Sync chip next to "2 of 2" when the lamps show different light
-- [ ] 13. Pads strobe behaves like Rapid strobe; strobe speed numbers stay correct
-- [ ] 14. Music: hit duration (sustain) slider
+- [x] 13. Pads strobe uses the Rapid strobe rhythm (strobeFlashMs); its slider shows that flash rate
+- [x] 14. Music: Hit length slider (60-800 ms), saved

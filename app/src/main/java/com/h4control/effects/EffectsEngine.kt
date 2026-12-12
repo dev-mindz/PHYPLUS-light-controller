@@ -65,6 +65,8 @@ interface EffectOutput {
 
 data class PreviewFrame(val color: Float, val brightness: Float)
 
+const val DEFAULT_HIT_MS = 180f
+
 private const val WHITE = 100f
 private const val YELLOW = 0f
 
@@ -115,6 +117,9 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
 
     /** Music mode: which reaction, and where the sound comes from (set by the controller). */
     val musicMode = MutableStateFlow(MusicMode.BASS_FLASH)
+
+    /** How long a bass hit keeps the lights on (decay time of the flash, ms). */
+    val musicHitMs = MutableStateFlow(DEFAULT_HIT_MS)
     @Volatile private var musicFeed: (() -> MusicFrame)? = null
 
     fun startMusic(feed: () -> MusicFrame, targets: List<EffectTarget>, rows: Int, cols: Int) {
@@ -192,6 +197,9 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
 
     /** Full on/off cycle length in ms for the current speed (1500 ms … 80 ms, exponential). */
     fun periodMs(s: Float = speed.value): Long = (1500.0 * (80.0 / 1500.0).pow(s.toDouble())).toLong()
+
+    /** On (and off) time of one strobe flash: Rapid strobe and the pads strobe share it. */
+    fun strobeFlashMs(s: Float = speed.value): Long = (periodMs(s) / 4).coerceIn(30, 400)
 
     /** Targets of the effect / pads that is running, for the fade-out. */
     private var activeTargets: List<EffectTarget> = emptyList()
@@ -310,11 +318,12 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
     private fun startPadStrobe(t: EffectTarget) {
         padStrobeJobs.remove(t.index)?.cancel()
         padStrobeJobs[t.index] = scope.launch {
+            // Same rhythm as Rapid strobe on the Effects tab (same speed slider).
             var lit = true
             while (true) {
                 emit(t, t.color, if (lit) 100f else 0f, invertible = false)
                 lit = !lit
-                delay((periodMs() / 2).coerceAtLeast(30))
+                delay(strobeFlashMs())
             }
         }
     }
@@ -512,7 +521,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
 
             Effect.RAPID_STROBE -> while (true) {
                 repeat(flashCount.value) {
-                    val f = (periodMs() / 4).coerceIn(30, 400)
+                    val f = strobeFlashMs()
                     show(t, true); delay(f)
                     show(t, false); delay(f)
                 }
@@ -696,13 +705,14 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
             if (bassHit) nextRound()
 
             when (mode) {
-                MusicMode.BASS_FLASH -> if (bassHit) hit(t, 1f, 170f)
+                // Hit length slider: scales every bass flash (the defaults were 170 / 220 / 200 ms).
+                MusicMode.BASS_FLASH -> if (bassHit) hit(t, 1f, musicHitMs.value * 0.95f)
                 MusicMode.BOUNCE -> if (bassHit) {
-                    hit(if (bounce % 2 == 0) left else right, 1f, 220f)
+                    hit(if (bounce % 2 == 0) left else right, 1f, musicHitMs.value * 1.2f)
                     bounce++
                 }
                 MusicMode.BASS_HATS -> {
-                    if (bassHit) hit(t, 1f, 200f, YELLOW)
+                    if (bassHit) hit(t, 1f, musicHitMs.value * 1.1f, YELLOW)
                     else if (hatHit) t.filter { (env[it.index] ?: 0f) < 0.35f }.let { hit(it, 0.8f, 60f, WHITE) }
                 }
                 else -> if (bassHit && (multicolor.value || alternate.value)) t.forEach { steady[it.index] = colourFor(it) }

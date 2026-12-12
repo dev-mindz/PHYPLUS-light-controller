@@ -27,11 +27,12 @@ fun MiniGrid(rows: Int, cols: Int, frames: Map<Int, PreviewFrame>, dot: Dp = 22.
             val center = Offset(c * (d + g) + d / 2, r * (d + g) + d / 2)
             val f = frames[r * cols + c]
             val level = ((f?.brightness ?: 0f) / 100f).coerceIn(0f, 1f)
+            // Continuous: the dark dot is always drawn and the lamp colour fades in on top, so a
+            // dim frame never jumps between "off" and "on" looks (that read as flicker).
+            drawCircle(H4.Surface2, radius = d / 2, center = center)
             if (f != null && level > 0f) {
-                val tint = lampColor(f.color)
-                drawCircle(tint.copy(alpha = 0.35f + 0.65f * level), radius = d / 2, center = center)
+                drawCircle(lampColor(f.color).copy(alpha = kotlin.math.sqrt(level)), radius = d / 2, center = center)
             } else {
-                drawCircle(H4.Surface2, radius = d / 2, center = center)
                 drawCircle(H4.Border, radius = d / 2, center = center, style = Stroke(1.dp.toPx()))
             }
         }

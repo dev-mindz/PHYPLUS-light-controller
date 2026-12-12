@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Scrolling the Effects list with a finger on a tile no longer starts that effect.
+- Pads strobe flashes at the Rapid strobe rhythm, and its speed numbers show that real flash rate.
+- Music: new Hit length slider (how long the lights stay on after a bass hit).
+- Preview dots fade smoothly with the brightness (no more on/off jump at dim levels).
 - Test-round fixes: the Scan chip and tabs follow the accent / M3 shapes, selected lamp tiles take the
   lamp's light colour, no emoji on the Effects button, Morse shows what it sends in the preview card,
   rotation is no longer locked, gesture tips are a one-time dialog, Select all can deselect everything,

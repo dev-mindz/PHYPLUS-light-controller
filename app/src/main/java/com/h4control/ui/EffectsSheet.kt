@@ -425,9 +425,10 @@ private fun EffectsTab(
 
 /** Effect speed; shared by the effects and the pad strobe. */
 @Composable
-private fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top: Dp = Space.L) {
+private fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top: Dp = Space.L, strobe: Boolean = false) {
     val speed by vm.speed.collectAsStateWithLifecycle()
-    val period = vm.c.engine.periodMs(speed)
+    // Strobe: one flash = on + off, so the numbers show the real flash rate (as Rapid strobe).
+    val period = if (strobe) vm.c.engine.strobeFlashMs(speed) * 2 else vm.c.engine.periodMs(speed)
     SectionHeader(label, supporting = "${String.format(Locale.US, "%.1f", 1000.0 / period)} Hz · $period ms", top = top)
     Slider(
         value = speed,
@@ -470,7 +471,7 @@ private fun ColumnScope.PadsTab(
     )
     VGap(Space.L)
     PadGrid(rows, cols, slots, preview, Modifier.weight(1f)) { i, on -> vm.pad(i, on) }
-    SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M)
+    SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true)
 }
 
 @Composable
@@ -652,6 +653,15 @@ private fun MusicTab(
             "Invert: lights stay on and the beat switches them off.",
         Modifier.padding(top = Space.S),
     )
+
+    // Hit length: how long the lights stay on after a bass hit (flash modes).
+    val hitMs by c.engine.musicHitMs.collectAsStateWithLifecycle()
+    SectionHeader("Hit length", supporting = "${hitMs.toInt()} ms")
+    Slider(
+        value = hitMs, onValueChange = { c.setMusicHitMs((it / 10).roundToInt() * 10f) },
+        valueRange = 60f..800f,
+    )
+    SupportingText("How long the lights stay on after a bass hit (Bass flash, Bounce, Bass + hats).")
 
     SectionHeader("Sensitivity", supporting = "${(sens * 100).toInt()}%")
     Slider(value = sens, onValueChange = { c.setMusicSensitivity(it) })

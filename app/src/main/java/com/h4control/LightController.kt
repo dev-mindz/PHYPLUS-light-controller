@@ -142,6 +142,11 @@ class LightController(context: Context) {
         musicPrefs.edit().putInt("delay", musicDelayMs.value).apply()
     }
 
+    fun setMusicHitMs(ms: Float) {
+        engine.musicHitMs.value = ms.coerceIn(60f, 800f)
+        musicPrefs.edit().putFloat("hit_ms", engine.musicHitMs.value).apply()
+    }
+
     fun setMusicSensitivity(v: Float) {
         musicSensitivity.value = v.coerceIn(0f, 1f)
         music.analyzer.sensitivity = musicSensitivity.value
@@ -174,6 +179,7 @@ class LightController(context: Context) {
         engine.musicMode.value = runCatching { MusicMode.valueOf(musicPrefs.getString("mode", "")!!) }
             .getOrDefault(MusicMode.BASS_FLASH)
         music.analyzer.sensitivity = musicSensitivity.value
+        engine.musicHitMs.value = musicPrefs.getFloat("hit_ms", com.h4control.effects.DEFAULT_HIT_MS)
         music.onStopped = { stopEffect() }
         // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.
         scope.launch {

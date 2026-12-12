@@ -56,7 +56,7 @@ fun HoldSlider(
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     if (!isEnabled) return@awaitEachGesture
-                    // Consume so the screen-level double-tap (panic reset) never sees these taps.
+                    // Consume so the screen-level triple-tap (panic reset) never sees these taps.
                     down.consume()
                     val w = size.width.toFloat().coerceAtLeast(1f)
                     fun frac(x: Float) = (x / w).coerceIn(0f, 1f)

@@ -34,10 +34,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return selection.value?.filter { it in all } ?: all.toList()
     }
 
+    /** Selected lamps in the order they were selected (Sync lines the later ones up with the first). */
+    private val selectOrder = mutableListOf<Int>()
+
     fun toggleTile(index: Int) {
         val cfg = config.value
         val cur = selectedIndices(cfg).toMutableSet()
         if (!cur.remove(index)) cur += index
+        selectOrder.remove(index)
+        if (index in cur) selectOrder += index
         // Empty is allowed (nothing selected); all selected is stored as null.
         c.selectionChanged(if (cur.size == cfg.slots.size) null else cur)
     }
@@ -47,11 +52,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         c.selectionChanged(if (selectedIndices().size == config.value.slots.size) emptySet() else null)
     }
 
-    /** Copies one lamp's light to every lamp. */
-    fun syncAll(state: com.h4control.data.SlotState) {
-        val all = config.value.slots.indices.toList()
-        c.setColor(all, state.color, true)
-        c.setBrightness(all, state.brightness, true)
+    /**
+     * Sync chip: the lamps selected later take over the light and the effect of the lamp that
+     * was selected first.
+     */
+    fun syncSelection() {
+        val sel = selectedIndices().filter { config.value.slots.getOrNull(it)?.mac != null }
+        if (sel.size < 2) return
+        val ref = selectOrder.firstOrNull { it in sel } ?: sel.min()
+        c.syncTo(ref, (sel - ref).toSet())
     }
 
     /** Last tab of the Effects sheet, so reopening it comes back there. */

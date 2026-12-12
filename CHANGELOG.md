@@ -34,9 +34,12 @@
   Pads keep one pad per lamp.
 - Every lamp keeps its own effect: deselect a lamp while an effect runs and it keeps running that
   effect with the colour, brightness and settings it had, while the selected lamps start something
-  else (e.g. left keeps a white strobe, right sends yellow Morse). Selecting the lamp again makes it
-  join the effect of the selection. Stop ends every effect on every lamp.
-- Panic reset (double-tap on the main screen) always brings every lamp back to its normal light:
+  else (e.g. left keeps a white strobe, right sends yellow Morse). Selecting a lamp again sends
+  nothing: the next action (an effect, a colour, …) goes to every selected lamp. Stop ends every
+  effect on every lamp.
+- Sync chip: shows when the selected lamps differ in light or effect; it gives the lamps selected
+  later the colour, brightness and effect of the lamp that was selected first.
+- Panic reset is now a triple tap on the main screen, and it always brings every lamp back to its normal light:
   all effects, pads, music and Morse stop, power goes on and every lamp gets its solid light resent.
 - Firmware flash (HW flash) only goes to the lamps it runs on.
 - Bigger grids: Sweep runs over every single lamp (on 2x2: down the left column, up the right one),

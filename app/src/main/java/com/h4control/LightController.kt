@@ -489,9 +489,9 @@ class LightController(context: Context) {
     }
 
     /**
-     * Selection changed on the main screen while the selection's effect runs: a lamp that is
-     * deselected keeps that effect as it is (own engine), a lamp that is selected joins it.
-     * Nothing runs on the selection: every lamp keeps what it does.
+     * Selection changed on the main screen. A lamp that is deselected keeps the selection's
+     * effect as it is (own engine). A lamp that is selected keeps doing what it does too: nothing
+     * is sent until the next action in the app (an effect, a colour, …) or the Sync chip.
      */
     fun selectionChanged(sel: Set<Int>?) {
         if (selection.value == sel) return
@@ -499,9 +499,56 @@ class LightController(context: Context) {
         // Nothing selected (a step on the way to another choice): the effect keeps its lamps.
         if (engine.padMode.value || sel?.isEmpty() == true) return
         val p = engine.plan ?: return
-        val t = effectTargets()
-        if (t.map { it.index }.toSet() == p.targets.map { it.index }.toSet()) return
-        engine.retarget(t, handOver = prepareLead(t))
+        val chosen = effectTargets().map { it.index }.toSet()
+        val leaving = p.targets.filter { it.index !in chosen }
+        if (leaving.isEmpty()) return
+        val stay = p.targets - leaving.toSet()
+        val handOver = detach(leaving)
+        if (stay.isEmpty()) {
+            scope.launch { if (handOver) engine.stopHandOver() else engine.stop() }
+        } else {
+            engine.retarget(stay, handOver)
+        }
+    }
+
+    /** Which effect drives lamp [index]: 0 = none (solid light), otherwise one id per running effect. */
+    fun effectGroupOf(index: Int): Int =
+        (listOf(engine) + detached.value).firstOrNull { e -> e.plan?.targets?.any { it.index == index } == true }
+            ?.let { System.identityHashCode(it) } ?: 0
+
+    /**
+     * Sync chip: lamps [others] take over the light (colour, brightness) and the effect of lamp
+     * [ref]. The synced group becomes the selection's effect, so the Effects sheet controls it.
+     */
+    fun syncTo(ref: Int, others: Set<Int>) {
+        if (others.isEmpty() || engine.padMode.value) return
+        val st = stateOf(ref)
+        val all = allTargets()
+        val refEngine = (listOf(engine) + detached.value).firstOrNull { e -> e.plan?.targets?.any { it.index == ref } == true }
+        val p = refEngine?.plan
+        if (refEngine == null || p == null) {
+            // The first lamp shows solid light: the others stop their effects and show it too.
+            claim(others)
+            engine.plan?.let { lp ->
+                val rest = lp.targets.filter { it.index !in others }
+                if (rest.isEmpty()) scope.launch { engine.stop(fade = false) } else engine.retarget(rest, handOver = false)
+            }
+            setColor(others, st.color)
+            setBrightness(others, st.brightness, true)
+            scope.launch {
+                delay(200) // the stopped effects have let go of the lamps by now
+                sendStates(others.filterNot { ownsLamp(it) }.associateWith { stateOf(it) })
+            }
+            return
+        }
+        setColor(others, st.color)
+        setBrightness(others, st.brightness, true)
+        val t = (p.targets + all.filter { it.index in others }).distinctBy { it.index }
+        val handOver = prepareLead(t)
+        if (refEngine !== engine) engine.copySettingsFrom(refEngine)
+        engine.start(p.effect, t, p.rows, p.cols, p.custom, handOver)
+        if (p.effect == Effect.CUSTOM) lastCustom = p.custom
+        BleLog.info("sync: lamps ${others.map { it + 1 }} follow lamp ${ref + 1} (${p.effect})")
     }
 
     /**
@@ -634,7 +681,7 @@ class LightController(context: Context) {
     }
 
     /**
-     * Panic reset (double-tap on the main screen): always back to normal. Every effect, the pads,
+     * Panic reset (triple-tap on the main screen): always back to normal. Every effect, the pads,
      * music and Morse stop at once, power goes on and every lamp gets its solid light again,
      * whether or not the app thinks something was running.
      */

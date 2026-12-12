@@ -1,5 +1,13 @@
 package com.h4control.ui
 
+import androidx.compose.runtime.rememberUpdatedState
+
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+
+import androidx.compose.foundation.gestures.awaitFirstDown
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
@@ -23,7 +31,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -93,6 +100,8 @@ fun MainScreen(
     val running by vm.running.collectAsStateWithLifecycle()
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
+    val allRunning by vm.c.runningAll.collectAsStateWithLifecycle()
+    val panic by rememberUpdatedState(onPanic)
     val selection by vm.selection.collectAsStateWithLifecycle()
     val locked by vm.locked.collectAsStateWithLifecycle()
 
@@ -127,8 +136,23 @@ fun MainScreen(
         Modifier
             .fillMaxSize()
             .background(scheme.surface)
-            // Panic reset: double-tap any empty space.
-            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onPanic() }) },
+            // Panic reset: triple-tap any empty space.
+            .pointerInput(Unit) {
+                var taps = 0
+                var lastUp = 0L
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    if (down.uptimeMillis - lastUp > viewConfiguration.doubleTapTimeoutMillis) taps = 0
+                    val up = waitForUpOrCancellation()
+                    if (up == null) { taps = 0; return@awaitEachGesture }
+                    taps++
+                    lastUp = up.uptimeMillis
+                    if (taps >= 3) {
+                        taps = 0
+                        panic()
+                    }
+                }
+            },
     ) {
         // ---------------------------------------------------------- top app bar
         val ok = assigned > 0 && ready == assigned
@@ -182,8 +206,8 @@ fun MainScreen(
                 },
                 label = when {
                     !showHints() -> if (running != null) "Effect running" else "Now"
-                    running != null -> "Effect running · double-tap background = stop"
-                    else -> "Now · double-tap background = panic reset"
+                    running != null -> "Effect running · triple-tap background = stop"
+                    else -> "Now · triple-tap background = panic reset"
                 },
                 tint = lampColor(focusState.color),
                 level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
@@ -250,15 +274,19 @@ fun MainScreen(
                 )
                 Gap(Space.M)
                 Text("${selected.size} of ${cfg.slots.size}", style = type.labelLarge, color = scheme.onSurfaceVariant)
-                // Lamps show different light (and no effect is running): one tap copies the first
-                // selected lamp's colour and brightness to all of them.
-                val states = cfg.slots.filter { it.mac != null }.map { stateOf(it.index) }
-                val outOfSync = running == null && cfg.powerOn && states.size > 1 &&
-                    states.any { kotlin.math.abs(it.color - states[0].color) > 0.5f || kotlin.math.abs(it.brightness - states[0].brightness) > 0.5f }
+                // Selected lamps show different light or run different effects: one tap brings the
+                // lamps selected later in line with the one that was selected first.
+                val inSel = selected.filter { cfg.slots.getOrNull(it)?.mac != null }
+                val states = inSel.map { stateOf(it) }
+                @Suppress("UNUSED_VARIABLE") val effectsNow = allRunning // recompose when effects change
+                val outOfSync = cfg.powerOn && inSel.size > 1 && !padMode && (
+                    states.any { kotlin.math.abs(it.color - states[0].color) > 0.5f || kotlin.math.abs(it.brightness - states[0].brightness) > 0.5f } ||
+                        inSel.map { vm.c.effectGroupOf(it) }.distinct().size > 1
+                    )
                 if (outOfSync) {
                     Gap(Space.S)
                     AssistChip(
-                        onClick = { vm.syncAll(focusState) },
+                        onClick = { vm.syncSelection() },
                         enabled = controlsEnabled,
                         label = { Text("Sync", style = type.labelLarge) },
                         leadingIcon = { Icon(Sym.Refresh, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
@@ -557,7 +585,7 @@ private fun GestureTips(onDismiss: () -> Unit) {
         title = { Text("Gestures") },
         text = {
             Text(
-                "Hold colour or brightness to slide · hold a preset to save · double-tap the background " +
+                "Hold colour or brightness to slide · hold a preset to save · triple-tap the background " +
                     "for panic reset · hold the lock 3 s to lock",
             )
         },

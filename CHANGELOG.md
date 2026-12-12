@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Settings: the custom grid has one row each for Rows and Columns with clear - / + buttons (they no
+  longer get squeezed off a phone screen).
 - Pads: opening the Pads tab no longer stops what runs. The first pad press takes the lamps over
   (like Start on Music and Send on Morse); Strobe, Multicolor and Invert only set the pads up. Stop
   on the Pads tab goes back to the normal light, and the next press takes over again.

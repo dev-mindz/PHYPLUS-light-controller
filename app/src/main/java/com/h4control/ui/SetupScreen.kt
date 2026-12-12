@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -146,12 +148,10 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             }
         }
         if (custom) {
-            VGap(Space.M)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Stepper("Rows", cfg.rows) { vm.c.setGrid(it, cfg.cols) }
-                Spacer(Modifier.weight(1f))
-                Stepper("Columns", cfg.cols) { vm.c.setGrid(cfg.rows, it) }
-            }
+            // One row per number (side by side did not fit a phone: the buttons were squeezed away).
+            VGap(Space.S)
+            Stepper("Rows", cfg.rows) { vm.c.setGrid(it, cfg.cols) }
+            Stepper("Columns", cfg.cols) { vm.c.setGrid(cfg.rows, it) }
         }
 
         // ---------------------------------------------------------------- mapping
@@ -391,16 +391,21 @@ private fun PaneTitle(text: String, top: androidx.compose.ui.unit.Dp = Space.S) 
 
 @Composable
 private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Gap(Space.M)
-        listOf(-1, +1).forEachIndexed { i, delta ->
-            if (i == 1) Text("$value", style = MaterialTheme.typography.titleLarge, color = H4.Accent,
-                modifier = Modifier.padding(horizontal = Space.M))
-            val next = value + delta
-            OutlinedIconButton(onClick = { onChange(next) }, enabled = next in 1..MAX_DIM) {
-                Icon(if (delta < 0) Sym.Remove else Sym.Add, if (delta < 0) "Fewer" else "More")
-            }
+    // Label left, [-] value [+] right: the same stepper as "Flashes per burst" on the Effects tab.
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        OutlinedIconButton(onClick = { onChange(value - 1) }, enabled = value > 1) {
+            Icon(Sym.Remove, "Fewer ${label.lowercase()}")
+        }
+        Text(
+            "$value", style = MaterialTheme.typography.titleLarge, color = H4.Accent,
+            textAlign = TextAlign.Center, modifier = Modifier.width(40.dp),
+        )
+        OutlinedIconButton(onClick = { onChange(value + 1) }, enabled = value < MAX_DIM) {
+            Icon(Sym.Add, "More ${label.lowercase()}")
         }
     }
 }

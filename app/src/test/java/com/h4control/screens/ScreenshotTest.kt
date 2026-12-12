@@ -338,6 +338,16 @@ class ScreenshotTest {
         shot("landscape-morse-long")
     }
 
+    // Settings > Grid layout > Custom: rows and columns, each with its own - / + stepper.
+    @Test fun customGrid() {
+        launch()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        compose.onNodeWithText("Custom").performClick()
+        settle()
+        shot("custom-grid")
+    }
+
     @Test fun connect() {
         launch()
         compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()

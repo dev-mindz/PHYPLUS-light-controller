@@ -119,6 +119,25 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
      */
     val padsMulticolor = MutableStateFlow(false)
 
+    /**
+     * Music mode has its own Multicolor / Alternate / Invert, independent of the effects tab
+     * (like the pads): switching Invert for effects must not change music mode and back.
+     */
+    val musicMulticolor = MutableStateFlow(false)
+    val musicAlternate = MutableStateFlow(false)
+    val musicInvert = MutableStateFlow(false)
+
+    private val inMusic get() = _running.value == Effect.MUSIC
+
+    /** The colour toggles that apply to what runs now: pads, music or the effects. */
+    private fun multiOn() = when {
+        _padMode.value -> padsMulticolor.value
+        inMusic -> musicMulticolor.value
+        else -> multicolor.value
+    }
+    private fun alternateOn() = !_padMode.value && if (inMusic) musicAlternate.value else alternate.value
+    private fun invertOn() = if (inMusic) musicInvert.value else invert.value
+
     /** Music mode: which reaction, and where the sound comes from (set by the controller). */
     val musicMode = MutableStateFlow(MusicMode.BASS_FLASH)
 
@@ -240,6 +259,9 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         alternate.value = o.alternate.value
         flashCount.value = o.flashCount.value
         invert.value = o.invert.value
+        musicMulticolor.value = o.musicMulticolor.value
+        musicAlternate.value = o.musicAlternate.value
+        musicInvert.value = o.musicInvert.value
         musicMode.value = o.musicMode.value
         musicHitMs.value = o.musicHitMs.value
         musicFeed = o.musicFeed
@@ -435,15 +457,15 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         allowMulti: Boolean = true,
         invertible: Boolean = true,
     ) {
-        val level = if (invertible && invert.value) 100f - levelIn.coerceIn(0f, 100f) else levelIn
+        val level = if (invertible && invertOn()) 100f - levelIn.coerceIn(0f, 100f) else levelIn
         val brightness = if (level <= 0f) 0f else (level / 100f * brightnessOf(t.index)).coerceAtLeast(1f)
         var c = color
-        val multi = if (_padMode.value) padsMulticolor.value else multicolor.value
+        val multi = multiOn()
         if (allowMulti && multi && brightness > 0f) {
             // A fresh "off → on" edge picks the other colour: white, yellow, white, …
             if ((lastLevel[t.index] ?: 0f) <= 0f) flip[t.index] = !(flip[t.index] ?: true)
             c = if (flip[t.index] == true) YELLOW else WHITE
-        } else if (allowMulti && alternate.value && !_padMode.value) {
+        } else if (allowMulti && alternateOn()) {
             c = if (round % 2 == 0) YELLOW else WHITE
         }
         lastLevel[t.index] = brightness
@@ -740,11 +762,11 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
 
         fun colourFor(x: EffectTarget, fixed: Float? = null): Float = when {
             fixed != null -> fixed
-            multicolor.value -> {
+            musicMulticolor.value -> {
                 val f = !(flipM[x.index] ?: true); flipM[x.index] = f
                 if (f) YELLOW else WHITE
             }
-            alternate.value -> if (round % 2 == 0) YELLOW else WHITE
+            musicAlternate.value -> if (round % 2 == 0) YELLOW else WHITE
             else -> x.color
         }
         fun hit(list: List<EffectTarget>, strength: Float, decayMs: Float, fixed: Float? = null) = list.forEach {
@@ -792,7 +814,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                     if (bassHit) hit(t, 1f, musicHitMs.value * 1.1f, YELLOW)
                     else if (hatHit) t.filter { (env[it.index] ?: 0f) < 0.35f }.let { hit(it, 0.8f, 60f, WHITE) }
                 }
-                else -> if (bassHit && (multicolor.value || alternate.value)) t.forEach { steady[it.index] = colourFor(it) }
+                else -> if (bassHit && (musicMulticolor.value || musicAlternate.value)) t.forEach { steady[it.index] = colourFor(it) }
             }
 
             // Decay the flashes.
@@ -815,7 +837,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                     t.forEach {
                         val isLeft = sideOf(it) == 0
                         val lvl = if (sameLamp) maxOf(bl, hl) else if (isLeft) bl else hl
-                        val c = steady[it.index] ?: if (multicolor.value) (if (isLeft) YELLOW else WHITE) else it.color
+                        val c = steady[it.index] ?: if (musicMulticolor.value) (if (isLeft) YELLOW else WHITE) else it.color
                         put(it, c, lvl)
                     }
                 }

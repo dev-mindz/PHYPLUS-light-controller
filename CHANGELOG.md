@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Music mode has its own Multicolor / Alternate / Invert, like the pads: switching Invert on the
+  Effects tab no longer switches it on the Music tab too (and the other way round). A music preset
+  saves the music toggles, an effect preset the effect toggles.
 
 ## 0.20
 - Settings: the custom grid has one row each for Rows and Columns with clear - / + buttons (they no

@@ -360,9 +360,10 @@ class LightController(context: Context) {
             settings = EffectSettings(
                 speed = engine.speed.value,
                 mode = engine.mode.value.name,
-                multicolor = engine.multicolor.value,
-                alternate = engine.alternate.value,
-                invert = engine.invert.value,
+                // Music mode has its own colour toggles: a music preset keeps those.
+                multicolor = if (running == Effect.MUSIC) engine.musicMulticolor.value else engine.multicolor.value,
+                alternate = if (running == Effect.MUSIC) engine.musicAlternate.value else engine.alternate.value,
+                invert = if (running == Effect.MUSIC) engine.musicInvert.value else engine.invert.value,
                 flashCount = engine.flashCount.value,
             ),
         )
@@ -388,9 +389,15 @@ class LightController(context: Context) {
         p.settings?.let { st ->
             engine.speed.value = st.speed
             engine.mode.value = runCatching { EffectMode.valueOf(st.mode) }.getOrDefault(EffectMode.INDEPENDENT)
-            engine.multicolor.value = st.multicolor
-            engine.alternate.value = st.alternate && !st.multicolor
-            engine.invert.value = st.invert
+            if (p.effect == Effect.MUSIC.name) {
+                engine.musicMulticolor.value = st.multicolor
+                engine.musicAlternate.value = st.alternate && !st.multicolor
+                engine.musicInvert.value = st.invert
+            } else {
+                engine.multicolor.value = st.multicolor
+                engine.alternate.value = st.alternate && !st.multicolor
+                engine.invert.value = st.invert
+            }
             engine.flashCount.value = st.flashCount
         }
         // 2. Solid colour + brightness (sent now only if no effect owns the lamps).

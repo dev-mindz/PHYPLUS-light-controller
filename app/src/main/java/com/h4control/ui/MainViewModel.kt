@@ -120,7 +120,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setMulticolor(on: Boolean) {
         multicolor.value = on
         if (on) alternate.value = false // one colour mode at a time
-        c.restartCurrent()
+        restartEffect()
     }
 
     val alternate = c.engine.alternate
@@ -128,7 +128,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setAlternate(on: Boolean) {
         alternate.value = on
         if (on) multicolor.value = false
-        c.restartCurrent()
+        restartEffect()
+    }
+
+    /** The effects' colour toggles do not touch music mode (it has its own, see below). */
+    private fun restartEffect() {
+        if (running.value != Effect.MUSIC) c.restartCurrent()
+    }
+
+    // Music mode's own Multicolor / Alternate / Invert. Music reads them live: no restart needed.
+    val musicMulticolor = c.engine.musicMulticolor
+    val musicAlternate = c.engine.musicAlternate
+    val musicInvert = c.engine.musicInvert
+
+    fun setMusicMulticolor(on: Boolean) {
+        musicMulticolor.value = on
+        if (on) musicAlternate.value = false
+    }
+
+    fun setMusicAlternate(on: Boolean) {
+        musicAlternate.value = on
+        if (on) musicMulticolor.value = false
     }
 
     val runningTitle = c.engine.runningTitle

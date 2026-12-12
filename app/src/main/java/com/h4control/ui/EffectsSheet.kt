@@ -204,7 +204,7 @@ fun EffectsSheet(
             when (tab) {
                 TAB_EFFECTS -> EffectSettings(vm, multicolor)
                 TAB_PADS -> PadsToggles(vm, landscape)
-                TAB_MUSIC -> MusicSource(vm, running, multicolor, onStartMusic)
+                TAB_MUSIC -> MusicSource(vm, running, onStartMusic)
                 else -> {
                     SosButton(vm, running)
                     MorseSpeed(vm)
@@ -485,7 +485,7 @@ private fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
     SpeedSlider(vm, top = Space.M)
 }
 
-/** Multicolor / Alternate / Invert, shared by the effects and music tabs. */
+/** Multicolor / Alternate / Invert of the effects tab. */
 @Composable
 private fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = ControlHeight) {
     val invert by vm.invert.collectAsStateWithLifecycle()
@@ -494,6 +494,19 @@ private fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = Co
         multicolorToggle(multicolor) { vm.setMulticolor(it) },
         iconToggle("Alternate", alternate, Sym.SyncAlt) { vm.setAlternate(it) },
         iconToggle("Invert", invert, Sym.InvertColors) { vm.invert.value = it },
+    ), height = height)
+}
+
+/** Music mode's own Multicolor / Alternate / Invert (independent of the effects tab, like the pads). */
+@Composable
+private fun MusicColorToggles(vm: MainViewModel, height: Dp = ControlHeight) {
+    val multicolor by vm.musicMulticolor.collectAsStateWithLifecycle()
+    val alternate by vm.musicAlternate.collectAsStateWithLifecycle()
+    val invert by vm.musicInvert.collectAsStateWithLifecycle()
+    BeamToggleGroup(listOf(
+        multicolorToggle(multicolor) { vm.setMusicMulticolor(it) },
+        iconToggle("Alternate", alternate, Sym.SyncAlt) { vm.setMusicAlternate(it) },
+        iconToggle("Invert", invert, Sym.InvertColors) { vm.musicInvert.value = it },
     ), height = height)
 }
 
@@ -754,7 +767,7 @@ private fun MusicPreviewCard(
  * button, all at the pads' button height (ControlHeight).
  */
 @Composable
-private fun MusicSource(vm: MainViewModel, running: Effect?, multicolor: Boolean, onStart: (MusicInput.Source) -> Unit) {
+private fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInput.Source) -> Unit) {
     val c = vm.c
     val source by c.musicSource.collectAsStateWithLifecycle()
     val status by c.music.status.collectAsStateWithLifecycle()
@@ -762,7 +775,7 @@ private fun MusicSource(vm: MainViewModel, running: Effect?, multicolor: Boolean
     status?.takeIf { on }?.let {
         SupportingText(it, Modifier.padding(bottom = Space.S), color = MaterialTheme.colorScheme.error, always = true)
     }
-    ColorToggles(vm, multicolor)
+    MusicColorToggles(vm)
     SupportingText(
         "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
             "Invert: lights stay on and the beat switches them off.",

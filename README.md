@@ -84,6 +84,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
   Android Visualizer) or MIC.
 - Modes: Bass flash, Bass pulse, Bounce, Bass + hats (kick yellow, hi-hat white), Split, Level meter.
 - Sensitivity and sync delay (0–500 ms, to match the Bluetooth latency of a car radio).
+- Its own MULTICOLOR / ALTERNATE / INVERT, separate from the effects (like the pads).
 
 **Morse code**
 - One-tap SOS button, or type your own text (letters, digits, common punctuation).

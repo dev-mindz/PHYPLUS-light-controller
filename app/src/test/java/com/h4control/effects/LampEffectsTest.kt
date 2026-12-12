@@ -70,13 +70,13 @@ class LampEffectsTest {
         // Both lamps now flash the same Morse: same on/off sequence, and no strobe left on the left.
         frames.clear()
         delay(1_500)
-        val l = frames.filter { it.index == 0 }.map { it.brightness > 0f }
-        val r = frames.filter { it.index == 1 }.map { it.brightness > 0f }
-        assertTrue("too few frames: ${l.size}", l.size > 4)
-        // The window can cut a left/right pair in half: compare the frames in between.
-        val n = minOf(l.size, r.size)
-        assertTrue(kotlin.math.abs(l.size - r.size) <= 1)
-        assertEquals(r.take(n).drop(1).dropLast(1), l.take(n).drop(1).dropLast(1))
+        // Morse sends left then right for every on/off step: each such pair must agree.
+        val seq = frames.toList()
+        val pairs = seq.zipWithNext().filter { (a, b) -> a.index == 0 && b.index == 1 }
+        assertTrue("too few pairs: ${pairs.size}", pairs.size > 4)
+        pairs.forEach { (a, b) -> assertEquals("left $a vs right $b", b.brightness > 0f, a.brightness > 0f) }
+        // And no strobe on the left any more: it never changes on its own between two pairs.
+        assertTrue(seq.zipWithNext().none { (a, b) -> a.index == 0 && b.index == 0 })
 
         // Panic: everything stops, no lamp is driven any more.
         fx.stopDetached(fade = false)

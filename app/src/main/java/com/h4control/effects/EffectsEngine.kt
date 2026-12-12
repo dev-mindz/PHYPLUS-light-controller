@@ -337,14 +337,17 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
             out.hwFlash(activeTargets.map { it.index } - untouched, false)
             delay(150)
         }
-        // Morse is on / off signalling: a fade back up would look like one extra flash, so it
-        // goes straight back to the normal light (or stays dark when power is off).
-        if (fade && (was != null || _padMode.value)) fadeOut(steps = if (was == Effect.MORSE) 1 else 14)
-        demoColor = null
-        demoBright = null
+        // The screen shows "stopped" at once; only the lamps take the soft fade below (buttons and
+        // preset tiles must not wait ~0.7 s for it).
+        val fadeNeeded = fade && (was != null || _padMode.value)
         _running.value = null
         _runningTitle.value = null
         _morseCursor.value = -1
+        // Morse is on / off signalling: a fade back up would look like one extra flash, so it
+        // goes straight back to the normal light (or stays dark when power is off).
+        if (fadeNeeded) fadeOut(steps = if (was == Effect.MORSE) 1 else 14)
+        demoColor = null
+        demoBright = null
         _padMode.value = false
         activeTargets = emptyList()
         blendMs = 0

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Stop and presets react at once: after Stop effects (or a preset that stops an effect) the buttons,
+  the preset tile and the effect title switch right away. The lamps still fade softly back.
 - Music mode has its own Multicolor / Alternate / Invert, like the pads: switching Invert on the
   Effects tab no longer switches it on the Music tab too (and the other way round). A music preset
   saves the music toggles, an effect preset the effect toggles.

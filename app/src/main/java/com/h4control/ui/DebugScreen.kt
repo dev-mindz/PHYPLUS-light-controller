@@ -4,10 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,15 +23,32 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,9 +60,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,8 +71,8 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.H4App
 import com.h4control.ble.BleLog
-import com.h4control.ble.LinkState
 import com.h4control.ble.KingtoProtocol
+import com.h4control.ble.LinkState
 import com.h4control.ble.Protocol
 import kotlinx.coroutines.delay
 import java.io.File
@@ -66,42 +82,27 @@ import java.util.Locale
 
 private const val SHOWN_LINES = 2_000
 
+/** Blue for connection lines in the log console (a fixed data colour, like RX green). */
+private val LogBlue = Color(0xFF7DB7FF)
+
 @Composable
 fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(0) }
 
-    Column(Modifier.fillMaxSize().background(H4.Bg)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = H4.Text)
-            }
-            Text("DEBUG", color = H4.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            SmallButton("CLEAR") { BleLog.clear() }
-            Gap(8.dp)
-            Row(
-                Modifier.clip(RoundedCornerShape(50)).background(H4.Amber)
-                    .clickable { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.Share, null, tint = Color.Black, modifier = Modifier.height(16.dp))
-                Gap(6.dp)
-                Text("SHARE LOG", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            Gap(8.dp)
-        }
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("LOG", "TOOLS", "TEST", "DIAGNOSE").forEachIndexed { i, label ->
-                Toggle(label, tab == i, Modifier.weight(if (i == 3) 1.45f else 0.85f)) { tab = i }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        BeamTopBar("Debug", onBack = onBack) {
+            IconButton(onClick = { BleLog.clear() }) { Icon(Icons.Rounded.DeleteSweep, "Clear log") }
+            IconButton(onClick = { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }) {
+                Icon(Icons.Rounded.Share, "Share log")
             }
         }
-        Spacer(Modifier.height(8.dp))
+        BeamSegmented(
+            listOf("Log", "Tools", "Test", "Diagnose"), tab,
+            Modifier.fillMaxWidth().padding(horizontal = Space.Screen), height = 40.dp,
+        ) { tab = it }
+        VGap(Space.S)
         when (tab) {
             0 -> LogTab()
             1 -> ToolsTab(vm)
@@ -119,6 +120,7 @@ private fun LogTab() {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var entries by remember { mutableStateOf(BleLog.snapshot()) }
     val list = rememberLazyListState()
+    val scheme = MaterialTheme.colorScheme
 
     // Refresh a few times per second instead of on every frame (strobes log ~100 lines/s).
     LaunchedEffect(paused) {
@@ -140,33 +142,39 @@ private fun LogTab() {
         if (!paused && shown.isNotEmpty()) list.scrollToItem(shown.lastIndex)
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(null, "TX", "RX", "CONN", "ERR", "SCAN").forEach { k ->
-                Toggle(k ?: "ALL", filter == k, Modifier.weight(1f), small = true) { filter = k }
-            }
-        }
-        Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Filter keys are the log kinds; labels in sentence case (TX / RX stay capitals).
+    val filters = listOf(null to "All", "TX" to "TX", "RX" to "RX", "CONN" to "Conn", "ERR" to "Error", "SCAN" to "Scan")
+    Column(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
+        BeamSegmented(
+            filters.map { it.second }, filters.indexOfFirst { it.first == filter },
+            Modifier.fillMaxWidth(), height = 40.dp,
+        ) { filter = filters[it].first }
+        Row(Modifier.padding(vertical = Space.XS), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${shown.size} lines" + if (paused) " · PAUSED" else " · live",
-                color = if (paused) H4.Amber else H4.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f),
+                "${shown.size} lines · " + if (paused) "paused" else "live",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (paused) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
             )
-            SmallButton(if (paused) "RESUME" else "PAUSE") { paused = !paused }
+            TextButton(onClick = { paused = !paused }) {
+                Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, Modifier.size(ButtonDefaults.IconSize))
+                Gap(ButtonDefaults.IconSpacing)
+                Text(if (paused) "Resume" else "Pause")
+            }
         }
         LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0xFF050506))
-                .padding(6.dp),
+            modifier = Modifier.fillMaxSize().padding(bottom = Space.L).console().padding(Space.S),
         ) {
             items(shown, key = { it.seq }) { e ->
                 Text(
                     BleLog.format(e),
                     color = when (e.kind) {
-                        BleLog.Kind.TX -> H4.Text
+                        BleLog.Kind.TX -> scheme.onSurface
                         BleLog.Kind.RX -> H4.Green
-                        BleLog.Kind.CONN, BleLog.Kind.INFO -> Color(0xFF7DB7FF)
-                        BleLog.Kind.ERR -> H4.Red
-                        BleLog.Kind.SCAN -> H4.Muted
+                        BleLog.Kind.CONN, BleLog.Kind.INFO -> LogBlue
+                        BleLog.Kind.ERR -> scheme.error
+                        BleLog.Kind.SCAN -> scheme.onSurfaceVariant
                     },
                     fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp,
                 )
@@ -184,6 +192,8 @@ private fun ToolsTab(vm: MainViewModel) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     val links by vm.links.collectAsStateWithLifecycle()
     val rate by vm.c.rateTest.collectAsStateWithLifecycle()
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
     // Re-read the counters a couple of times per second.
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(500); tick++ } }
@@ -198,25 +208,23 @@ private fun ToolsTab(vm: MainViewModel) {
     fun quick(build: (max: Boolean) -> ByteArray) =
         targets().forEach { mac -> vm.c.sendRaw(mac, build(links[mac]?.isMax == true)) }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-    ) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
         // ------------------------------------------------ lamps
-        SectionLabel("LAMPS")
-        Spacer(Modifier.height(6.dp))
-        if (assigned.isEmpty()) Text("No lamps assigned yet.", color = H4.Muted, fontSize = 13.sp)
+        SectionHeader("Lamps", top = Space.S)
+        if (assigned.isEmpty()) Text("No lamps assigned yet.", style = type.bodyMedium, color = scheme.onSurfaceVariant)
         assigned.forEach { slot ->
             val mac = slot.mac!!
             val l = links[mac]
             val s = BleLog.stats(mac)
             tick // read so this block refreshes
-            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).card().padding(12.dp)) {
+            GroupCard(Modifier.padding(bottom = Space.Gutter)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Dot(when (l?.state) { LinkState.READY -> H4.Green; LinkState.CONNECTING -> H4.Amber; else -> H4.Red })
-                    Gap(8.dp)
-                    Text(slot.name, color = H4.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Gap(8.dp)
-                    Text(mac, color = H4.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                    Dot(when (l?.state) { LinkState.READY -> H4.Green; LinkState.CONNECTING -> H4.Warn; else -> scheme.error })
+                    Gap(Space.M)
+                    Column(Modifier.weight(1f)) {
+                        Text(slot.name, style = type.titleMedium, color = scheme.onSurface)
+                        Text(mac, style = type.bodySmall, color = scheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
+                    }
                 }
                 Mono(
                     "state=${l?.state ?: "-"}  kind=${l?.kind ?: "-"}  max=${l?.isMax == true}  highlight=${l?.supportsHighLight == true}\n" +
@@ -225,125 +233,148 @@ private fun ToolsTab(vm: MainViewModel) {
                         "last disconnect=${s.lastDisconnectStatus?.let(BleLog::gattStatus) ?: "-"}\n" +
                         "services=${s.services ?: "-"}\n" +
                         "last rx=${s.lastRx ?: "-"}",
+                    Modifier.padding(top = Space.M),
                 )
             }
         }
 
         // ------------------------------------------------ target
-        Spacer(Modifier.height(10.dp))
-        SectionLabel("SEND TO")
-        Spacer(Modifier.height(6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Toggle("ALL", target == null, small = true) { target = null }
-            assigned.forEach { s -> Toggle(s.name.uppercase(), target == s.mac, small = true) { target = s.mac } }
+        SectionHeader("Send to")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
+            ChoiceChip("All lamps", target == null) { target = null }
+            assigned.forEach { s -> ChoiceChip(s.name, target == s.mac) { target = s.mac } }
         }
 
         // ------------------------------------------------ quick commands
-        Spacer(Modifier.height(14.dp))
-        SectionLabel("QUICK COMMANDS")
-        Spacer(Modifier.height(6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton("QUERY MODEL") { quick { Protocol.QUERY_MODEL } }
-            SmallButton("QUERY HIGHLIGHT") { quick { Protocol.QUERY_HIGHLIGHT } }
-            SmallButton("WHITE 100%") { quick { Protocol.setColor(it, 100f, 100f) } }
-            SmallButton("YELLOW 100%") { quick { Protocol.setColor(it, 0f, 100f) } }
-            SmallButton("BRIGHT 0x00") { quick { Protocol.setColor(it, 100f, 0f, 0x00) } }
-            SmallButton("BRIGHT 0x01") { quick { Protocol.setColor(it, 100f, 0f, 0x01) } }
-            SmallButton("HW FLASH ON") { quick { Protocol.firmwareFlash(it, true) } }
-            SmallButton("HW FLASH OFF") { quick { Protocol.firmwareFlash(it, false) } }
-            SmallButton("HIGHLIGHT ON") { quick { Protocol.highLight(true) } }
-            SmallButton("HIGHLIGHT OFF") { quick { Protocol.highLight(false) } }
-        }
-        Spacer(Modifier.height(10.dp))
-        SectionLabel("KINGTO LAMPS (EXPERIMENTAL)")
-        Spacer(Modifier.height(6.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton("K POWER ON") { quick { KingtoProtocol.POWER_ON } }
-            SmallButton("K POWER OFF") { quick { KingtoProtocol.POWER_OFF } }
-            SmallButton("K WHITE 100%") { quick { KingtoProtocol.dim(100f, 100f) } }
-            SmallButton("K YELLOW 100%") { quick { KingtoProtocol.dim(0f, 100f) } }
-            SmallButton("K MIX 50%") { quick { KingtoProtocol.dim(50f, 50f) } }
-            SmallButton("K FLASH") { quick { KingtoProtocol.dim(50f, 100f, KingtoProtocol.MODE_FLASH_MIX) } }
-            SmallButton("K QUERY STATE") { quick { KingtoProtocol.QUERY_STATE } }
-            SmallButton("K QUERY SETTINGS") { quick { KingtoProtocol.QUERY_SETTINGS } }
-            SmallButton("K CHALLENGE") { quick { KingtoProtocol.challenge() } }
-            SmallButton("K PIN 1234") { quick { KingtoProtocol.pin("1234")!! } }
-        }
-        Text(
-            "Replies from the lamp show up in the LOG tab as green RX lines.",
-            color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
+        SectionHeader("Quick commands")
+        CommandRow(
+            "Query model" to { quick { Protocol.QUERY_MODEL } },
+            "Query highlight" to { quick { Protocol.QUERY_HIGHLIGHT } },
+            "White 100%" to { quick { Protocol.setColor(it, 100f, 100f) } },
+            "Yellow 100%" to { quick { Protocol.setColor(it, 0f, 100f) } },
+            "Off byte 0x00" to { quick { Protocol.setColor(it, 100f, 0f, 0x00) } },
+            "Off byte 0x01" to { quick { Protocol.setColor(it, 100f, 0f, 0x01) } },
+            "HW flash on" to { quick { Protocol.firmwareFlash(it, true) } },
+            "HW flash off" to { quick { Protocol.firmwareFlash(it, false) } },
+            "Highlight on" to { quick { Protocol.highLight(true) } },
+            "Highlight off" to { quick { Protocol.highLight(false) } },
         )
+        SectionHeader("Kingto lamps", supporting = "Experimental")
+        CommandRow(
+            "Power on" to { quick { KingtoProtocol.POWER_ON } },
+            "Power off" to { quick { KingtoProtocol.POWER_OFF } },
+            "White 100%" to { quick { KingtoProtocol.dim(100f, 100f) } },
+            "Yellow 100%" to { quick { KingtoProtocol.dim(0f, 100f) } },
+            "Mix 50%" to { quick { KingtoProtocol.dim(50f, 50f) } },
+            "Flash" to { quick { KingtoProtocol.dim(50f, 100f, KingtoProtocol.MODE_FLASH_MIX) } },
+            "Query state" to { quick { KingtoProtocol.QUERY_STATE } },
+            "Query settings" to { quick { KingtoProtocol.QUERY_SETTINGS } },
+            "Challenge" to { quick { KingtoProtocol.challenge() } },
+            "PIN 1234" to { quick { KingtoProtocol.pin("1234")!! } },
+        )
+        SupportingText("Replies from the lamp show up in the Log tab as green RX lines.", Modifier.padding(top = Space.S))
 
         // ------------------------------------------------ raw console
-        Spacer(Modifier.height(14.dp))
-        SectionLabel("RAW FRAME")
-        Spacer(Modifier.height(6.dp))
-        OutlinedTextField(
-            value = hexText,
-            onValueChange = { hexText = it },
-            singleLine = true,
-            textStyle = androidx.compose.ui.text.TextStyle(color = H4.Text, fontFamily = FontFamily.Monospace, fontSize = 15.sp),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = H4.Amber, unfocusedBorderColor = H4.Border),
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("31 02 01 FE", color = H4.Muted, fontFamily = FontFamily.Monospace) },
-        )
-        val parsed = Protocol.parseHex(hexText)?.let { if (addCrc) Protocol.withCrc(it) else it }
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Switch(
-                checked = addCrc, onCheckedChange = { addCrc = it },
-                colors = SwitchDefaults.colors(checkedTrackColor = H4.Amber, checkedThumbColor = Color.Black),
+        SectionHeader("Raw frame")
+        GroupCard {
+            OutlinedTextField(
+                value = hexText,
+                onValueChange = { hexText = it },
+                singleLine = true,
+                label = { Text("Hex bytes") },
+                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("31 02 01 FE", fontFamily = FontFamily.Monospace) },
             )
-            Gap(8.dp)
-            Text("Add CRC-8", color = H4.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(if (parsed != null) H4.Amber else H4.Surface2)
-                    .clickable(enabled = parsed != null) { parsed?.let { b -> targets().forEach { vm.c.sendRaw(it, b) } } }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) { Text("SEND", color = if (parsed != null) Color.Black else H4.Muted, fontWeight = FontWeight.Bold) }
-        }
-        Mono(
-            if (parsed == null) "Not valid hex (pairs like 31 02 01 FE)"
-            else "→ ${Protocol.hex(parsed)}   ${Protocol.describe(parsed)}",
-        )
-
-        // ------------------------------------------------ rate test
-        Spacer(Modifier.height(14.dp))
-        SectionLabel("WRITE SPEED TEST")
-        Text(
-            "Flashes all assigned lamps as fast as possible for 5 s and measures how many frames per second get through.",
-            color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SmallButton("RUN 5 s TEST") { vm.c.runRateTest(5) }
-            Gap(12.dp)
-            Text(rate ?: "", color = H4.Text, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-        }
-
-        // ------------------------------------------------ settings / crash
-        Spacer(Modifier.height(14.dp))
-        SectionLabel("OTHER")
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Debug mode also writes everything to logcat (tag H4BLE) and logs scan adverts with raw data. " +
-                "With a laptop: adb logcat -s H4BLE",
-            color = H4.Muted, fontSize = 12.sp,
-        )
-        crash?.let { f ->
-            Spacer(Modifier.height(10.dp))
-            Column(Modifier.fillMaxWidth().card(borderColor = H4.Red).padding(12.dp)) {
-                Text("LAST CRASH", color = H4.Red, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Mono(f.readLines().take(3).joinToString("\n"))
-                Row(Modifier.padding(top = 8.dp)) {
-                    SmallButton("SHARE CRASH") { shareText(context, "h4-crash", f.readText()) }
-                    Gap(8.dp)
-                    SmallButton("DELETE") { f.delete(); crash = null }
+            val parsed = Protocol.parseHex(hexText)?.let { if (addCrc) Protocol.withCrc(it) else it }
+            Mono(
+                if (parsed == null) "Not valid hex (pairs like 31 02 01 FE)"
+                else "Frame: ${Protocol.hex(parsed)}   ${Protocol.describe(parsed)}",
+                Modifier.padding(top = Space.S),
+                color = if (parsed == null) scheme.error else scheme.onSurfaceVariant,
+            )
+            VGap(Space.M)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = addCrc, onCheckedChange = { addCrc = it })
+                Gap(Space.M)
+                Text("Add CRC-8", style = type.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
+                Button(
+                    onClick = { parsed?.let { b -> targets().forEach { vm.c.sendRaw(it, b) } } },
+                    enabled = parsed != null,
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.Send, null, Modifier.size(ButtonDefaults.IconSize))
+                    Gap(ButtonDefaults.IconSpacing)
+                    Text("Send")
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        SmallButton("TURN DEBUG MODE OFF") { vm.c.setDebug(false) }
-        Spacer(Modifier.height(30.dp))
+
+        // ------------------------------------------------ rate test
+        SectionHeader("Write speed test")
+        GroupCard {
+            Text(
+                "Flashes all assigned lamps as fast as possible for 5 s and measures how many frames per second get through.",
+                style = type.bodyMedium, color = scheme.onSurfaceVariant,
+            )
+            VGap(Space.M)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton(onClick = { vm.c.runRateTest(5) }) {
+                    Icon(Icons.Rounded.Speed, null, Modifier.size(ButtonDefaults.IconSize))
+                    Gap(ButtonDefaults.IconSpacing)
+                    Text("Run 5 s test")
+                }
+                Gap(Space.M)
+                Text(rate ?: "", style = type.bodySmall, color = scheme.onSurface, fontFamily = FontFamily.Monospace)
+            }
+        }
+
+        // ------------------------------------------------ settings / crash
+        SectionHeader("Other")
+        Text(
+            "Debug mode also writes everything to logcat (tag H4BLE) and logs scan adverts with raw data. " +
+                "With a laptop: adb logcat -s H4BLE",
+            style = type.bodyMedium, color = scheme.onSurfaceVariant,
+        )
+        crash?.let { f ->
+            VGap(Space.M)
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer),
+            ) {
+                Column(Modifier.padding(Space.L)) {
+                    Text("Last crash", style = type.titleMedium)
+                    Mono(f.readLines().take(3).joinToString("\n"), Modifier.padding(top = Space.S), color = scheme.onErrorContainer)
+                    VGap(Space.M)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                        Button(
+                            onClick = { shareText(context, "h4-crash", f.readText()) },
+                            colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                        ) {
+                            Icon(Icons.Rounded.Share, null, Modifier.size(ButtonDefaults.IconSize))
+                            Gap(ButtonDefaults.IconSpacing)
+                            Text("Share crash")
+                        }
+                        TextButton(
+                            onClick = { f.delete(); crash = null },
+                            colors = ButtonDefaults.textButtonColors(contentColor = scheme.onErrorContainer),
+                        ) {
+                            Icon(Icons.Rounded.Delete, null, Modifier.size(ButtonDefaults.IconSize))
+                            Gap(ButtonDefaults.IconSpacing)
+                            Text("Delete")
+                        }
+                    }
+                }
+            }
+        }
+        VGap(Space.L)
+        OutlinedButton(onClick = { vm.c.setDebug(false) }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Rounded.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
+            Gap(ButtonDefaults.IconSpacing)
+            Text("Turn debug mode off")
+        }
+        VGap(Space.XXL)
     }
 }
 
@@ -356,99 +387,129 @@ private fun TestTab(vm: MainViewModel) {
     val runner = vm.c.tests
     val st by runner.state.collectAsStateWithLifecycle()
     val saved = remember(st.report) { runner.lastReportFile().takeIf { it.exists() } }
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-    ) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+        SectionHeader("Test sequence", top = Space.S)
         Text(
-            "Always the same steps, so results can be compared between days, lamps and app versions:\n" +
-                "1 model query · 2 brightness ramp per colour · 3 low end · 4 off byte 0x00 / 0x01 · " +
-                "5 colour check · 6 write speed · 7 strobe 5/10/20 Hz · 8 firmware flash · 9 summary.\n" +
-                "Stand where you can see the lamps. The test stops at a few points and asks what you see. Takes about 2 minutes.",
-            color = H4.Muted, fontSize = 13.sp, lineHeight = 18.sp,
+            "Always the same steps, so results can be compared between days, lamps and app versions:",
+            style = type.bodyMedium, color = scheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(14.dp))
+        VGap(Space.S)
+        listOf(
+            "Model query", "Brightness ramp per colour", "Low end", "Off byte 0x00 / 0x01", "Colour check",
+            "Write speed", "Strobe 5 / 10 / 20 Hz", "Firmware flash", "Summary",
+        ).forEachIndexed { i, step ->
+            Row(Modifier.padding(vertical = 2.dp)) {
+                Text("${i + 1}", style = type.bodyMedium, color = scheme.primary, modifier = Modifier.size(width = 24.dp, height = 20.dp))
+                Text(step, style = type.bodyMedium, color = scheme.onSurface)
+            }
+        }
+        VGap(Space.S)
+        Text(
+            "Stand where you can see the lamps. The test stops at a few points and asks what you see. Takes about 2 minutes.",
+            style = type.bodyMedium, color = scheme.onSurfaceVariant,
+        )
+        VGap(Space.L)
         if (!st.running) {
-            Box(
-                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50)).background(H4.Amber)
-                    .clickable { runner.start() },
-                contentAlignment = Alignment.Center,
-            ) { Text("START TEST SEQUENCE", color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            Button(onClick = { runner.start() }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                Icon(Icons.Rounded.PlayArrow, null)
+                Gap(ButtonDefaults.IconSpacing)
+                Text("Start test sequence", style = type.titleMedium)
+            }
         } else {
-            Column(Modifier.fillMaxWidth().card(borderColor = H4.Amber).padding(16.dp)) {
-                Text(st.step, color = H4.Amber, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(H4.Surface2)) {
-                    Box(Modifier.fillMaxWidth(st.progress).height(6.dp).background(H4.Amber))
-                }
+            GroupCard {
+                Text(st.step, style = type.titleMedium, color = scheme.primary)
+                VGap(Space.M)
+                LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth())
                 st.question?.let { q ->
-                    Spacer(Modifier.height(16.dp))
-                    Text(q.text, color = H4.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
-                    Spacer(Modifier.height(12.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    VGap(Space.XL)
+                    Text(q.text, style = type.titleLarge, color = scheme.onSurface)
+                    VGap(Space.M)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
                         q.options.forEach { o ->
-                            Box(
-                                Modifier.clip(RoundedCornerShape(50)).background(H4.Text)
-                                    .clickable { runner.answer(o) }.padding(horizontal = 18.dp, vertical = 12.dp),
-                            ) { Text(o, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                            FilledTonalButton(onClick = { runner.answer(o) }, modifier = Modifier.height(48.dp)) {
+                                Text(o, style = type.labelLarge)
+                            }
                         }
                     }
                 }
-                Spacer(Modifier.height(14.dp))
-                SmallButton("CANCEL TEST") { runner.cancel() }
+                VGap(Space.L)
+                TextButton(onClick = { runner.cancel() }) {
+                    Icon(Icons.Rounded.Close, null, Modifier.size(ButtonDefaults.IconSize))
+                    Gap(ButtonDefaults.IconSpacing)
+                    Text("Cancel test")
+                }
             }
         }
         if (saved != null && !st.running) {
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Last report: " + SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(saved.lastModified())),
-                    color = H4.Text, fontSize = 14.sp, modifier = Modifier.weight(1f),
+            SectionHeader("Last report")
+            GroupCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(saved.lastModified())),
+                        style = type.titleMedium, color = scheme.onSurface, modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        onClick = { shareText(context, "h4-test-report", saved.readText() + "\n\n" + BleLog.export("---- full log ----")) },
+                    ) {
+                        Icon(Icons.Rounded.Share, null, Modifier.size(ButtonDefaults.IconSize))
+                        Gap(ButtonDefaults.IconSpacing)
+                        Text("Share report")
+                    }
+                }
+                Mono(
+                    saved.readLines().let { l -> l.dropWhile { !it.startsWith("== SUMMARY") }.take(14).joinToString("\n") },
+                    Modifier.padding(top = Space.M),
                 )
-                Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(H4.Amber)
-                        .clickable { shareText(context, "h4-test-report", saved.readText() + "\n\n" + BleLog.export("---- full log ----")) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) { Text("SHARE REPORT", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
             }
-            Spacer(Modifier.height(8.dp))
-            Mono(saved.readLines().let { l -> l.dropWhile { !it.startsWith("== SUMMARY") }.take(14).joinToString("\n") })
         }
-        Spacer(Modifier.height(30.dp))
+        VGap(Space.XXL)
     }
 }
 
 // ---------------------------------------------------------------------- bits
 
+/** Monospace data text (body-small size) in on-surface-variant. */
 @Composable
-internal fun Mono(text: String) = Text(
-    text, color = H4.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 15.sp,
-    modifier = Modifier.padding(top = 6.dp),
+internal fun Mono(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) = Text(
+    text, color = color, fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 15.sp, modifier = modifier,
 )
 
+/** Dark well for raw log / report text: surface-container-lowest, medium corners. */
 @Composable
-internal fun SmallButton(label: String, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50)).border(1.dp, H4.Border, RoundedCornerShape(50))
-            .background(H4.Surface2).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
-    ) { Text(label, color = H4.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+internal fun Modifier.console(): Modifier =
+    clip(RoundedCornerShape(Corner.M)).background(MaterialTheme.colorScheme.surfaceContainerLowest)
+
+/** M3 filter chip used as a single choice: a check icon when selected. */
+@Composable
+private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+        } else null,
+    )
 }
 
+/** Wrapping row of outlined command buttons (sentence-case labels). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Toggle(label: String, on: Boolean, modifier: Modifier = Modifier, small: Boolean = false, onClick: () -> Unit) {
-    Box(
-        modifier.clip(RoundedCornerShape(50))
-            .background(if (on) H4.Text else H4.Surface2)
-            .border(1.dp, if (on) H4.Text else H4.Border, RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (small) 8.dp else 12.dp, vertical = if (small) 6.dp else 9.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label, color = if (on) Color.Black else H4.Text, fontSize = if (small) 11.sp else 13.sp,
-            fontWeight = FontWeight.SemiBold, maxLines = 1,
-        )
+private fun CommandRow(vararg commands: Pair<String, () -> Unit>) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
+        commands.forEach { (label, run) -> OutlinedButton(onClick = run) { Text(label) } }
     }
+}
+
+/** Button content: a leading 18 dp icon and a label, as M3 buttons with an icon use. */
+@Composable
+internal fun IconLabel(icon: ImageVector, label: String) {
+    Icon(icon, null, Modifier.size(ButtonDefaults.IconSize))
+    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+    Text(label)
 }
 
 /** Save text in the cache and open Android's share sheet (WhatsApp, mail, Drive, Claude app, …). */

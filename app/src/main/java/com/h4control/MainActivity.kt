@@ -1,5 +1,7 @@
 package com.h4control
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.togetherWith
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
@@ -37,6 +39,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.ui.EffectsSheet
 import com.h4control.ui.H4
+import com.h4control.ui.BeamColors
+import com.h4control.ui.DefaultAccent
 import com.h4control.ui.H4Theme
 import com.h4control.ui.MainScreen
 import com.h4control.ui.MainViewModel
@@ -109,6 +113,10 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            val themeCfg by vm.config.collectAsStateWithLifecycle()
+            LaunchedEffect(themeCfg.accent) {
+                BeamColors.accent = themeCfg.accent?.let { androidx.compose.ui.graphics.Color(it) } ?: DefaultAccent
+            }
             H4Theme {
                 LaunchedEffect(Unit) {
                     while (true) {
@@ -116,7 +124,18 @@ class MainActivity : ComponentActivity() {
                         delay(2_000)
                     }
                 }
-                Box(Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding()) { App() }
+                androidx.compose.runtime.CompositionLocalProvider(com.h4control.ui.LocalShowHints provides themeCfg.debug) {
+                    // Tablets / landscape: content keeps a readable phone-like width, centred (M3 max width).
+                    Box(
+                        Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding(),
+                        contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+                    ) {
+                        // Landscape uses two panes, so it may grow to the M3 maximum of 1040 dp.
+                        val screen = androidx.compose.ui.platform.LocalConfiguration.current
+                        val wide = screen.screenWidthDp > screen.screenHeightDp
+                        Box(Modifier.widthIn(max = if (wide) 1040.dp else 640.dp).fillMaxSize()) { App() }
+                    }
+                }
             }
         }
     }
@@ -139,10 +158,10 @@ class MainActivity : ComponentActivity() {
 
         val banner: @Composable () -> Unit = {
             when {
-                !permsOk -> Banner("Bluetooth permission is needed to find and control the lights.", "GRANT") {
+                !permsOk -> Banner("Bluetooth permission is needed to find and control the lights.", "Grant") {
                     permLauncher.launch(requiredPerms)
                 }
-                !btOn -> Banner("Bluetooth is off.", "TURN ON") {
+                !btOn -> Banner("Bluetooth is off.", "Turn on") {
                     try {
                         enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
                     } catch (_: SecurityException) {
@@ -151,40 +170,61 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        if (customEdit != null) {
-            com.h4control.ui.CustomEffectEditor(vm, customEdit!!.ifEmpty { null }) {
-                customEdit = null
-                effectsOpen = true // back to the effects page
-            }
-        } else if (debugOpen && cfg.debug) {
-            com.h4control.ui.DebugScreen(vm) { debugOpen = false }
-        } else if (setupOpen) {
-            SetupScreen(
-                vm, setupFocus,
-                onDone = { setupOpen = false; setupFocus = null },
-                onEdit = { editIndex = it.index },
-            )
-        } else {
-            MainScreen(
-                vm, banner,
-                onOpenSetup = { setupFocus = it; setupOpen = true },
-                onOpenEffects = { effectsOpen = true },
-                onOpenDebug = { debugOpen = true },
-                onEditTile = { if (!vm.locked.value) editIndex = it.index },
-                onPanic = {
-                    vm.stopEffect()
-                    Toast.makeText(this, "Panic reset: solid lights restored", Toast.LENGTH_SHORT).show()
-                },
-                onStartMusic = { startMusic(it) },
-            )
-            if (effectsOpen) {
-                EffectsSheet(
-                    vm,
-                    onDismiss = { effectsOpen = false },
-                    onEditCustom = { id -> effectsOpen = false; customEdit = id ?: "" },
+        // Material 3 shared-axis (X) transition between the full screens: forward slides in from the
+        // right, back slides out to the right. Main = level 0, the other screens = level 1.
+        val screen = when {
+            customEdit != null -> "editor"
+            debugOpen && cfg.debug -> "debug"
+            setupOpen -> "setup"
+            else -> "main"
+        }
+        androidx.compose.animation.AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                val forward = targetState != "main"
+                val dir = if (forward) 1 else -1
+                val enter = androidx.compose.animation.slideInHorizontally(
+                    androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ) { w -> dir * w / 5 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(250, delayMillis = 100))
+                val exit = androidx.compose.animation.slideOutHorizontally(
+                    androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ) { w -> -dir * w / 5 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100))
+                enter togetherWith exit
+            },
+            label = "screen",
+        ) { target ->
+            when (target) {
+                "editor" -> com.h4control.ui.CustomEffectEditor(vm, customEdit?.ifEmpty { null }) {
+                    customEdit = null
+                    effectsOpen = true // back to the effects page
+                }
+                "debug" -> com.h4control.ui.DebugScreen(vm) { debugOpen = false }
+                "setup" -> SetupScreen(
+                    vm, setupFocus,
+                    onDone = { setupOpen = false; setupFocus = null },
+                    onEdit = { editIndex = it.index },
+                )
+                else -> MainScreen(
+                    vm, banner,
+                    onOpenSetup = { setupFocus = it; setupOpen = true },
+                    onOpenEffects = { effectsOpen = true },
+                    onOpenDebug = { debugOpen = true },
+                    onEditTile = { if (!vm.locked.value) editIndex = it.index },
+                    onPanic = {
+                        vm.stopEffect()
+                        Toast.makeText(this@MainActivity, "Panic reset: solid lights restored", Toast.LENGTH_SHORT).show()
+                    },
                     onStartMusic = { startMusic(it) },
                 )
             }
+        }
+        if (screen == "main" && effectsOpen) {
+            EffectsSheet(
+                vm,
+                onDismiss = { effectsOpen = false },
+                onEditCustom = { id -> effectsOpen = false; customEdit = id ?: "" },
+                onStartMusic = { startMusic(it) },
+            )
         }
 
         editIndex?.let { idx ->
@@ -210,15 +250,16 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Banner(text: String, action: String, onClick: () -> Unit) {
         Row(
-            Modifier.fillMaxWidth().background(H4.Amber.copy(alpha = 0.12f)).padding(horizontal = 20.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().background(androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer)
+                .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text, color = H4.Amber, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Spacer(Modifier.padding(4.dp))
             Text(
-                action, color = H4.Amber, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable(onClick = onClick).padding(6.dp),
+                text, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f),
             )
+            androidx.compose.material3.TextButton(onClick = onClick) { Text(action) }
         }
     }
 }

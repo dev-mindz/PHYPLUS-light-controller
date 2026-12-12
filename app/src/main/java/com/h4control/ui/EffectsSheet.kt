@@ -1,5 +1,45 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.h4control.ui
 
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.InvertColors
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.SyncAlt
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import android.widget.Toast
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,6 +79,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import android.os.SystemClock
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -48,6 +93,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -57,11 +103,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -100,68 +148,159 @@ fun EffectsSheet(
     val cfg by vm.config.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val multicolor by vm.multicolor.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(TAB_EFFECTS) }
+    // Opens on the tab of what is running, otherwise on the tab that was open last time.
+    var tab by rememberSaveable {
+        mutableStateOf(
+            when (vm.running.value) {
+                null -> vm.sheetTab.value
+                Effect.MUSIC -> TAB_MUSIC
+                Effect.MORSE -> TAB_MORSE
+                else -> if (vm.padMode.value) TAB_PADS else TAB_EFFECTS
+            }
+        )
+    }
+    LaunchedEffect(tab) { vm.sheetTab.value = tab }
     val hasLights = cfg.slots.any { it.mac != null }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = H4.Surface,
         scrimColor = Color.Black.copy(alpha = 0.25f), // keep the grid visible as live preview
+        sheetMaxWidth = 1040.dp, // landscape: room for the two-pane layout
+        dragHandle = { SheetHandle() },
     ) {
         // Full height on every tab, so switching tabs never makes the sheet jump.
-        Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp).navigationBarsPadding()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⚡", color = H4.Amber, fontSize = 22.sp)
-                Gap(12.dp)
-                Segmented(
-                    listOf("EFFECTS", "PADS", "MUSIC", "MORSE"), tab, Modifier.weight(1f).height(40.dp),
-                ) { tab = it }
-            }
-            Spacer(Modifier.height(12.dp))
-            if (tab != TAB_MUSIC) { // MUSIC has its own card with the dots and the meters
-                // Stays in view while the list scrolls (e.g. down to the speed slider).
-                EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
-                Spacer(Modifier.height(10.dp))
-            }
-
-            if (tab == TAB_PADS) {
-                // No scrolling here: the pads take all the room that is left.
-                Column(Modifier.weight(1f)) { PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor) }
-            } else Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
-                // key(tab): every tab has its own scroll position and opens at the top.
-                if (tab == TAB_EFFECTS) {
-                    EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom)
-                } else if (tab == TAB_MORSE) {
-                    MorseTab(vm, running)
-                } else {
-                    MusicTab(vm, cfg.rows, cfg.cols, preview, running, multicolor, onStartMusic)
+        Column(Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding()) {
+            PrimaryTabRow(
+                selectedTabIndex = tab,
+                containerColor = Color.Transparent,
+            ) {
+                listOf("Effects", "Pads", "Music", "Morse").forEachIndexed { i, label ->
+                    Tab(
+                        selected = tab == i,
+                        onClick = { tab = i },
+                        text = { Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Rounded press / focus state instead of a square block.
+                        modifier = Modifier.padding(horizontal = Space.XS).clip(RoundedCornerShape(Corner.L)),
+                    )
                 }
             }
-
-            Spacer(Modifier.height(12.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .shadow(12.dp, RoundedCornerShape(14.dp), ambientColor = H4.Red, spotColor = H4.Red)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(H4.Red)
-                    .clickable {
-                        vm.stopEffect()
-                        tab = TAB_EFFECTS
-                    },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White))
-                Gap(12.dp)
-                Text("STOP EFFECTS (NORMAL LIGHTS)", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+          // The same preview card, same size and place, on every tab. It never scrolls.
+          val previewCard: @Composable () -> Unit = {
+            if (tab == TAB_MUSIC) MusicPreviewCard(vm, cfg.rows, cfg.cols, preview, running)
+            else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
+          }
+          // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
+          val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+            when (tab) {
+                TAB_EFFECTS -> EffectSettings(vm, multicolor, card = !landscape)
+                TAB_PADS -> PadsToggles(vm)
+                TAB_MUSIC -> MusicSource(vm, running, onStartMusic, top = if (landscape) 0.dp else Space.S)
+                else -> SosButton(vm, running)
             }
-            Spacer(Modifier.height(14.dp))
+          }
+          val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+            when (tab) {
+                TAB_EFFECTS -> EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom, first = landscape)
+                TAB_PADS -> PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor)
+                TAB_MUSIC -> MusicTab(vm, running, multicolor, first = landscape)
+                else -> MorseTab(vm, running, first = landscape)
+            }
+          }
+          val stop: @Composable () -> Unit = {
+            Button(
+                // Stays on the current tab. On Pads the pads stay ready after the reset.
+                onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+            ) {
+                Icon(Icons.Rounded.Stop, null, Modifier.size(ButtonDefaults.IconSize))
+                Gap(ButtonDefaults.IconSpacing)
+                Text("Stop effects · normal lights", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            }
+          }
+          BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
+            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                    Column(Modifier.weight(0.4f).fillMaxHeight()) {
+                        VGap(Space.M)
+                        previewCard()
+                        // Scrolls only if a short screen cannot fit it all.
+                        VGap(Space.M)
+                        Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
+                            side(true)
+                            VGap(Space.S)
+                        }
+                        stop()
+                        VGap(Space.M)
+                    }
+                    Column(Modifier.weight(0.6f).fillMaxHeight()) {
+                        TabBody(tab) { main(true) }
+                    }
+                }
+            } else Column(Modifier.fillMaxSize()) {
+                VGap(Space.M)
+                previewCard()
+                TabBody(tab) {
+                    side(false)
+                    main(false)
+                }
+                VGap(Space.M)
+                stop()
+                VGap(Space.M)
+            }
+          }
         }
     }
 }
+
+/**
+ * The part under the pinned preview: scrolls on every tab except Pads (the pads take all the
+ * room that is left). key(tab): every tab has its own scroll position and opens at the top.
+ */
+@Composable
+private fun ColumnScope.TabBody(tab: Int, content: @Composable ColumnScope.() -> Unit) {
+    if (tab == TAB_PADS) {
+        Column(Modifier.weight(1f)) {
+            VGap(Space.M)
+            content()
+        }
+    } else {
+        val scroll = key(tab) { rememberScrollState() }
+        // Tiles ignore a touch that only stops a moving list (see rememberScrollBusy).
+        val busy = rememberScrollBusy(scroll)
+        CompositionLocalProvider(LocalScrollBusy provides busy) {
+            // Fixed gap under the preview: the list scrolls away below it, never flush against it.
+            VGap(Space.M)
+            Column(Modifier.weight(1f).verticalScroll(scroll)) {
+                content()
+                VGap(Space.L)
+            }
+        }
+    }
+}
+
+/** M3 drag handle with a compact top margin (the default one wastes ~40 dp above the tabs). */
+@Composable
+private fun SheetHandle() {
+    Box(
+        Modifier.fillMaxWidth().padding(top = Space.S, bottom = Space.XS),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(width = 32.dp, height = 4.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+        )
+    }
+}
+
+/** Fixed height of the preview card, the same on every tab. */
+private val PreviewHeight = 88.dp
 
 /** Live preview: one dot per light, laid out like the real grid. Pinned above the scrolling part. */
 @Composable
@@ -174,27 +313,118 @@ private fun EffectPreviewCard(
     hasLights: Boolean,
 ) {
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
-    Row(
-        Modifier.fillMaxWidth().card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
-        Gap(16.dp)
-        Column(Modifier.weight(1f)) {
-            Text("PREVIEW", style = H4.Label)
+    val morseCursor by vm.c.engine.morseCursor.collectAsStateWithLifecycle()
+    val morseText by vm.c.engine.morseText.collectAsStateWithLifecycle()
+    if (running == Effect.MORSE && morseText.isNotEmpty()) {
+        // Morse: the preview card shows what is being sent, the current letter lit up.
+        PreviewShell(rows, cols, preview) {
+            Text("Sending", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildAnnotatedString {
+                        morseText.forEachIndexed { i, ch ->
+                            if (i == morseCursor) {
+                                withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
+                            } else {
+                                withStyle(SpanStyle(color = if (morseCursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
+                            }
+                        }
+                    },
+                    style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                )
+                val code = morseText.getOrNull(morseCursor)?.let { Morse.TABLE[it] }
+                if (code != null) {
+                    Gap(Space.M)
+                    Text(code.map { if (it == '-') "−" else "·" }.joinToString(" "), color = H4.Accent,
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1)
+                }
+            }
+        }
+        return
+    }
+    PreviewShell(rows, cols, preview) {
+            Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val pads by vm.padMode.collectAsStateWithLifecycle()
             val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
             Text(
                 when {
-                    pads -> if (padsStrobe) "PADS · STROBE" else "PADS"
-                    else -> runningTitle ?: "Tap an effect"
+                    pads -> if (padsStrobe) "Pads · strobe" else "Pads"
+                    else -> runningTitle?.let(::displayName) ?: "Tap an effect"
                 },
-                color = if (running != null || pads) H4.Amber else H4.Muted,
-                fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                color = if (running != null || pads) H4.Accent else H4.Muted,
+                style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (!hasLights) Text("No lights assigned: preview only", color = H4.Muted, fontSize = 11.sp, maxLines = 1)
-        }
+            if (!hasLights) Text("No lights assigned: preview only", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
     }
+}
+
+/**
+ * The light preview card at the top of every tab: same size, dots and padding everywhere
+ * (effects, pads and Morse show the effect name; music shows the bass / hi-hat meters).
+ */
+@Composable
+private fun PreviewShell(
+    rows: Int,
+    cols: Int,
+    preview: Map<Int, PreviewFrame>,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().height(PreviewHeight).card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = Space.L, vertical = Space.M),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
+        Gap(Space.L)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, content = content)
+    }
+}
+
+/** Effect settings: per light / synced, flashes per burst and the colour toggles. */
+@Composable
+private fun EffectSettings(vm: MainViewModel, multicolor: Boolean, card: Boolean) {
+    val mode by vm.mode.collectAsStateWithLifecycle()
+    val count by vm.flashCount.collectAsStateWithLifecycle()
+    val invert by vm.invert.collectAsStateWithLifecycle()
+    val alternate by vm.alternate.collectAsStateWithLifecycle()
+    val body: @Composable ColumnScope.() -> Unit = {
+        // Landscape (no card): the M3 small (40 dp) button size, so it all fits under the preview.
+        val h = if (card) 48.dp else 40.dp
+        val gap = if (card) Space.M else Space.S
+        BeamSegmented(
+            listOf("Per light", "Synced"),
+            if (mode == EffectMode.INDEPENDENT) 0 else 1,
+            Modifier.fillMaxWidth(),
+            height = h,
+        ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
+        VGap(gap)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            CountStepper(count) { vm.setFlashCount(it) }
+        }
+        VGap(gap)
+        ColorToggles(vm, multicolor, h)
+        val hint = listOfNotNull(
+            "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
+            "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
+            "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
+        )
+        hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
+    }
+    if (card) GroupCard(content = body) else Column(content = body)
+}
+
+/** Multicolor / Alternate / Invert, shared by the effects and music tabs. */
+@Composable
+private fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = 48.dp) {
+    val invert by vm.invert.collectAsStateWithLifecycle()
+    val alternate by vm.alternate.collectAsStateWithLifecycle()
+    BeamToggleGroup(listOf(
+        multicolorToggle(multicolor) { vm.setMulticolor(it) },
+        iconToggle("Alternate", alternate, Icons.Rounded.SyncAlt) { vm.setAlternate(it) },
+        iconToggle("Invert", invert, Icons.Rounded.InvertColors) { vm.invert.value = it },
+    ), height = height)
 }
 
 @Composable
@@ -208,46 +438,22 @@ private fun EffectsTab(
     multicolor: Boolean,
     customs: List<com.h4control.effects.CustomEffect>,
     onEditCustom: (String?) -> Unit,
+    /** True when the tiles are the first thing in their pane (landscape). */
+    first: Boolean = false,
 ) {
-    val speed by vm.speed.collectAsStateWithLifecycle()
     val mode by vm.mode.collectAsStateWithLifecycle()
     val count by vm.flashCount.collectAsStateWithLifecycle()
-    val invert by vm.invert.collectAsStateWithLifecycle()
-    val alternate by vm.alternate.collectAsStateWithLifecycle()
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Segmented(
-            listOf("PER LIGHT", "SYNCED"),
-            if (mode == EffectMode.INDEPENDENT) 0 else 1,
-            Modifier.weight(1f).height(42.dp),
-        ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
-        Gap(10.dp)
-        CountStepper("FLASHES", count, Modifier.width(168.dp)) { vm.setFlashCount(it) }
-    }
-    Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MulticolorToggle(multicolor, Modifier.weight(1f)) { vm.setMulticolor(it) }
-        ToggleChip("ALTERNATE", alternate, "⇆", Modifier.weight(1f)) { vm.setAlternate(it) }
-        ToggleChip("INVERT", invert, "◑", Modifier.weight(0.8f)) { vm.invert.value = it }
-    }
-    val hint = listOfNotNull(
-        "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
-        "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
-        "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
-    )
-    hint.forEach {
-        Text(it, color = H4.Amber, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-    }
-    Spacer(Modifier.height(10.dp))
+    SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed", top = if (first) 0.dp else Space.XL)
 
-    Effect.entries.filter { it.builtIn }.chunked(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    EFFECT_ORDER.chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { e ->
                 // Effects that look exactly like another one on this grid are greyed out.
                 val dup = vm.c.engine.duplicateOf(e, rows, cols, mode)
                 EffectTile(
-                    e.glyph, e.title(count),
-                    if (dup != null) "= ${dup.title(count)} on ${rows}x$cols" else e.subtitle(count),
+                    e.icon, displayName(e.title(count)),
+                    if (dup != null) "= ${displayName(dup.title(count))} on ${rows}x$cols" else e.subtitle(count),
                     active = running == e, modifier = Modifier.weight(1f),
                     enabled = dup == null,
                     onStart = { vm.startEffect(e) }, onStop = { vm.stopEffect() },
@@ -258,67 +464,85 @@ private fun EffectsTab(
     }
 
     // ---- user-made effects
-    Text("MY EFFECTS", style = H4.Label, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+    SectionHeader("My effects", top = Space.L)
     val tiles: List<com.h4control.effects.CustomEffect?> = customs + listOf(null) // null = "+ NEW"
     tiles.chunked(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { ce ->
                 if (ce == null) {
-                    Column(
-                        Modifier.weight(1f).height(88.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(1.dp, H4.Muted, RoundedCornerShape(16.dp))
-                            .clickable { onEditCustom(null) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                    OutlinedCard(
+                        onClick = { onEditCustom(null) },
+                        modifier = Modifier.weight(1f).height(96.dp),
+                        shape = RoundedCornerShape(Corner.XLI),
+                        colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
-                        Text("+", color = H4.Text, fontSize = 26.sp)
-                        Text("NEW EFFECT", color = H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Column(
+                            Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                            VGap(Space.XS)
+                            Text("New effect", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 } else {
                     Box(Modifier.weight(1f)) {
                         EffectTile(
-                            "✎", ce.name.uppercase(), "${ce.steps.size} blocks",
+                            Effect.CUSTOM.icon, ce.name, "${ce.steps.size} blocks",
                             active = running == Effect.CUSTOM && runningTitle == ce.name,
                             modifier = Modifier.fillMaxWidth(),
                             onStart = { vm.startCustom(ce) }, onStop = { vm.stopEffect() },
                         )
-                        Box(
-                            Modifier.align(Alignment.TopEnd).size(34.dp).clip(CircleShape)
-                                .clickable { onEditCustom(ce.id) },
-                            contentAlignment = Alignment.Center,
-                        ) { Text("⋯", color = H4.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                        IconButton(
+                            onClick = { onEditCustom(ce.id) },
+                            modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
+                        ) { Icon(Icons.Filled.MoreVert, "Edit effect", tint = H4.Muted, modifier = Modifier.size(18.dp)) }
                     }
                 }
             }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
-    Text("Tap = on / off  ·  Hold = only while pressed", color = H4.Muted, fontSize = 12.sp)
-
-    Spacer(Modifier.height(8.dp))
     SpeedSlider(vm)
 }
 
 /** Effect speed; shared by the effects and the pad strobe. */
 @Composable
-private fun SpeedSlider(vm: MainViewModel, label: String = "EFFECT SPEED") {
+private fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top: Dp = Space.L, strobe: Boolean = false) {
     val speed by vm.speed.collectAsStateWithLifecycle()
-    val period = vm.c.engine.periodMs(speed)
-    Text(
-        "$label: ${String.format(Locale.US, "%.1f", 1000.0 / period)} Hz (${period}ms)",
-        color = H4.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-    )
+    // Strobe: one flash = on + off, so the numbers show the real flash rate (as Rapid strobe).
+    val period = if (strobe) vm.c.engine.strobeFlashMs(speed) * 2 else vm.c.engine.periodMs(speed)
+    SectionHeader(label, supporting = "${String.format(Locale.US, "%.1f", 1000.0 / period)} Hz · $period ms", top = top)
     Slider(
         value = speed,
         onValueChange = { vm.speed.value = it },
-        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
     )
-    Row(Modifier.fillMaxWidth()) {
-        Text("Slow", color = H4.Muted, fontSize = 13.sp)
-        Spacer(Modifier.weight(1f))
-        Text("Rave", color = H4.Muted, fontSize = 13.sp)
-    }
+    SliderEnds("Slow", "Rave")
+}
+
+/** Strobe / Multicolor / Invert for the pads (left pane in landscape, above the pads in portrait). */
+@Composable
+private fun PadsToggles(vm: MainViewModel) {
+    val padsInvert by vm.padsInvert.collectAsStateWithLifecycle()
+    val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
+    val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
+    BeamToggleGroup(listOf(
+        iconToggle("Strobe", padsStrobe, Icons.Rounded.Bolt) { vm.setPadsStrobe(it) },
+        multicolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() },
+        iconToggle("Invert", padsInvert, Icons.Rounded.InvertColors) { vm.setPadsInvert(it) },
+    ))
+    SupportingText(
+        when {
+            padsStrobe -> "Hold a pad = that light strobes (speed below)." +
+                if (padsInvert) " Lights off otherwise." else " Lights on otherwise."
+            padsInvert -> "Lights off. Hold a pad = that light ON."
+            else -> "Lights on. Hold a pad = that light OFF."
+        } + " Multi-touch works; colours from the main screen.",
+        Modifier.padding(top = Space.S),
+    )
+    VGap(Space.L)
 }
 
 @Composable
@@ -335,185 +559,126 @@ private fun ColumnScope.PadsTab(
         vm.enterPads()
         onDispose { vm.exitPads() }
     }
-    val padsInvert by vm.padsInvert.collectAsStateWithLifecycle()
     val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
-    val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ToggleChip("STROBE", padsStrobe, "✺", Modifier.weight(1f)) { vm.setPadsStrobe(it) }
-        MulticolorToggle(padsMulti, Modifier.weight(1.1f)) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() }
-        ToggleChip("INVERT", padsInvert, "◑", Modifier.weight(0.9f)) { vm.setPadsInvert(it) }
-    }
-    Text(
-        when {
-            padsStrobe -> "Hold a pad = that light strobes (speed below)." +
-                if (padsInvert) " Lights off otherwise." else " Lights on otherwise."
-            padsInvert -> "Lights off. Hold a pad = that light ON."
-            else -> "Lights on. Hold a pad = that light OFF."
-        } + " Multi-touch works; colours from the main screen.",
-        color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
-    )
-    Spacer(Modifier.height(10.dp))
     PadGrid(rows, cols, slots, preview, Modifier.weight(1f)) { i, on -> vm.pad(i, on) }
-    Spacer(Modifier.height(10.dp))
-    SpeedSlider(vm, if (padsStrobe) "STROBE SPEED" else "STROBE SPEED (STROBE OFF)")
+    SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true)
+}
+
+private fun sendMorse(vm: MainViewModel, context: android.content.Context, t: String) {
+    if (!vm.c.startMorse(t)) Toast.makeText(context, "Nothing to send: use letters, digits or . , ? ! / -", Toast.LENGTH_SHORT).show()
+}
+
+/** SOS: one tap, keeps the typed text (left pane in landscape, top of the Morse tab in portrait). */
+@Composable
+private fun SosButton(vm: MainViewModel, running: Effect?) {
+    val context = LocalContext.current
+    val sendingText by vm.c.engine.morseText.collectAsStateWithLifecycle()
+    val sending = running == Effect.MORSE
+    fun send(t: String) = sendMorse(vm, context, t)
+    // SOS: one tap, keeps the typed text.
+    val sosOn = sending && sendingText == "SOS"
+    val scheme = MaterialTheme.colorScheme
+    Button(
+        onClick = { send("SOS") },
+        modifier = Modifier.fillMaxWidth().height(88.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (sosOn) scheme.errorContainer else scheme.error,
+            contentColor = if (sosOn) scheme.onErrorContainer else scheme.onError,
+        ),
+    ) {
+        Text("SOS", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
+        Gap(Space.L)
+        Text("· · ·  − − −  · · ·", style = MaterialTheme.typography.titleLarge)
+    }
 }
 
 @Composable
-private fun MorseTab(vm: MainViewModel, running: Effect?) {
+private fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = false) {
     val c = vm.c
     val context = LocalContext.current
     val text by c.morseText.collectAsStateWithLifecycle()
     val wpm by c.engine.morseWpm.collectAsStateWithLifecycle()
     val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
-    val cursor by c.engine.morseCursor.collectAsStateWithLifecycle()
-    val sendingText by c.engine.morseText.collectAsStateWithLifecycle()
     val sending = running == Effect.MORSE
-    fun send(t: String) {
-        if (!c.startMorse(t)) Toast.makeText(context, "Nothing to send: use letters, digits or . , ? ! / -", Toast.LENGTH_SHORT).show()
-    }
+    fun send(t: String) = sendMorse(vm, context, t)
 
-    // SOS: one tap, keeps the typed text.
-    Row(
-        Modifier.fillMaxWidth().height(96.dp)
-            .shadow(10.dp, RoundedCornerShape(14.dp), ambientColor = H4.Red, spotColor = H4.Red)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (sending && sendingText == "SOS") Color(0xFF3A1010) else H4.Red)
-            .border(1.dp, H4.Red, RoundedCornerShape(14.dp))
-            .clickable { send("SOS") },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("SOS", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Black)
-        Gap(18.dp)
-        Text("· · ·  − − −  · · ·", color = Color.White.copy(alpha = 0.85f), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-    }
-    Spacer(Modifier.height(14.dp))
-
-    Text("YOUR TEXT", style = H4.Label)
-    Spacer(Modifier.height(6.dp))
+    if (!first) VGap(Space.XL)
     OutlinedTextField(
         value = text,
         onValueChange = { c.setMorseText(it) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        placeholder = { Text("Type a message", color = H4.Muted) },
+        label = { Text("Your text") },
+        placeholder = { Text("Type a message") },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { send(text) }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = H4.Text, unfocusedTextColor = H4.Text,
-            focusedBorderColor = H4.Amber, unfocusedBorderColor = H4.Border, cursorColor = H4.Amber,
-        ),
     )
     // Shown with real dot / dash glyphs: "-" and "." are too small to read at a glance.
     val code = Morse.code(text).map { when (it) { '.' -> '·'; '-' -> '−'; else -> it } }.joinToString("")
     Text(
         code.ifEmpty { "Letters, digits and . , ? ! / - @ & ' ( ) +" },
         color = if (code.isEmpty()) H4.Muted else H4.Text.copy(alpha = 0.8f),
-        fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
-        maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+        style = MaterialTheme.typography.titleMedium, letterSpacing = 1.sp,
+        maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Space.S, start = Space.L),
     )
-    Spacer(Modifier.height(10.dp))
+    VGap(Space.L)
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
-                .background(if (sending) Color(0xFF221D0B) else H4.Amber)
-                .border(1.dp, H4.Amber, RoundedCornerShape(14.dp))
-                .clickable { if (sending) vm.stopEffect() else send(text) },
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                if (sending) "■  STOP MORSE" else "▶  FLASH TEXT",
-                color = if (sending) H4.Amber else Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-            )
+        PlayStopButton(sending, if (sending) "Stop Morse" else "Flash text", Modifier.weight(1f)) {
+            if (sending) vm.stopEffect() else send(text)
         }
-        Gap(10.dp)
-        ToggleChip("REPEAT", repeat, "↻", Modifier.width(130.dp)) { c.setMorseRepeat(it) }
+        Gap(Space.M)
+        RepeatToggleButton(repeat, Modifier.width(132.dp)) { c.setMorseRepeat(it) }
     }
 
-    // What is being flashed right now: the current letter lights up.
-    // Always there (fixed place on the page); shows the letter being sent while MORSE runs.
-    Spacer(Modifier.height(10.dp))
-    Column(Modifier.fillMaxWidth().heightIn(min = 170.dp).card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 16.dp, vertical = 12.dp)) {
-        if (!sending || sendingText.isEmpty()) {
-            Text("READY", style = H4.Label)
-            Text(
-                "Tap SOS, or type a text and tap FLASH TEXT. The letter being sent lights up here.",
-                color = H4.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
-            )
-        } else {
-            Text("SENDING", style = H4.Label)
-            Text(
-                buildAnnotatedString {
-                    sendingText.forEachIndexed { i, ch ->
-                        if (i == cursor) {
-                            withStyle(SpanStyle(color = H4.Amber, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
-                        } else {
-                            withStyle(SpanStyle(color = if (cursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
-                        }
-                    }
-                },
-                fontSize = 34.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            val now = sendingText.getOrNull(cursor)?.let { Morse.TABLE[it] }
-            Text(
-                now?.map { if (it == '-') "−" else "·" }?.joinToString("  ") ?: " ",
-                color = H4.Amber, fontSize = 40.sp, fontWeight = FontWeight.Black,
-            )
-        }
-    }
-
-    Spacer(Modifier.height(10.dp))
-    Text(
-        "SPEED: $wpm WPM (dot ${Morse.unitMs(wpm)} ms)",
-        color = H4.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-    )
+    SectionHeader("Speed", supporting = "$wpm WPM · dot ${Morse.unitMs(wpm)} ms")
     Slider(
         value = wpm.toFloat(),
         onValueChange = { c.setMorseWpm(it.roundToInt()) },
         valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
     )
-    Row(Modifier.fillMaxWidth()) {
-        Text("Slow", color = H4.Muted, fontSize = 13.sp)
-        Spacer(Modifier.weight(1f))
-        Text("Fast", color = H4.Muted, fontSize = 13.sp)
-    }
-    Text(
+    SliderEnds("Slow", "Fast")
+    SupportingText(
         if (repeat) "Repeats until you stop it." else "Sends the text once, then back to the normal light.",
-        color = H4.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp),
+        Modifier.padding(top = Space.S),
     )
+    VGap(Space.L)
 }
 
+/** Music preview: the light dots plus live bass / hi-hat meters, in the shared preview card. */
 @Composable
-private fun MusicTab(
+private fun MusicPreviewCard(
     vm: MainViewModel,
     rows: Int,
     cols: Int,
     preview: Map<Int, PreviewFrame>,
     running: Effect?,
-    multicolor: Boolean,
-    onStart: (MusicInput.Source) -> Unit,
 ) {
+    val frame by vm.c.music.frame.collectAsStateWithLifecycle()
+    val on = running == Effect.MUSIC
+    PreviewShell(rows, cols, preview) {
+        Meter("Bass", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
+        VGap(Space.S)
+        Meter("Hi-hat", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
+    }
+}
+
+/** Sound source and the start / stop button (left pane in landscape, top of the music tab in portrait). */
+@Composable
+private fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInput.Source) -> Unit, top: Dp) {
     val c = vm.c
     val source by c.musicSource.collectAsStateWithLifecycle()
-    val mode by c.engine.musicMode.collectAsStateWithLifecycle()
-    val delayMs by c.musicDelayMs.collectAsStateWithLifecycle()
-    val sens by c.musicSensitivity.collectAsStateWithLifecycle()
-    val frame by c.music.frame.collectAsStateWithLifecycle()
     val status by c.music.status.collectAsStateWithLifecycle()
-    val alternate by vm.alternate.collectAsStateWithLifecycle()
-    val invert by vm.invert.collectAsStateWithLifecycle()
     val on = running == Effect.MUSIC
-
-    // Source
-    Text("SOUND FROM", style = H4.Label)
-    Spacer(Modifier.height(6.dp))
+    status?.takeIf { on }?.let {
+        SupportingText(it, Modifier.padding(bottom = Space.S), color = MaterialTheme.colorScheme.error, always = true)
+    }
+    SectionHeader("Sound from", top = top)
     Segmented(
-        listOf("PHONE AUDIO", "MIC"),
+        listOf("Phone audio", "Microphone"),
         if (source == MusicInput.Source.PHONE) 0 else 1,
-        Modifier.fillMaxWidth().height(42.dp),
+        Modifier.fillMaxWidth(),
     ) {
         val s = if (it == 0) MusicInput.Source.PHONE else MusicInput.Source.MIC
         if (s != source) {
@@ -521,102 +686,98 @@ private fun MusicTab(
             if (on) onStart(s) // switch source on the fly
         }
     }
-    Text(
+    SupportingText(
         if (source == MusicInput.Source.PHONE)
             "Everything this phone plays (Spotify, YouTube…), also over Bluetooth or aux."
         else "The microphone hears the room: use this when the music doesn't come from this phone.",
-        color = H4.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp),
+        Modifier.padding(top = Space.S),
     )
-    Spacer(Modifier.height(10.dp))
+    VGap(Space.L)
+    PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth()) {
+        if (on) vm.stopEffect() else onStart(source)
+    }
+}
 
-    // Start / stop + live meters
-    Row(
-        Modifier.fillMaxWidth().card(radius = 14.dp, fill = H4.Bg).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 12.dp else 18.dp, gap = 10.dp)
-        Gap(14.dp)
-        Column(Modifier.weight(1f)) {
-            Meter("BASS", if (on) frame.bass else 0f, H4.Amber, frame.bassHits)
-            Spacer(Modifier.height(6.dp))
-            Meter("HI-HAT", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
-        }
-    }
-    status?.takeIf { on }?.let {
-        Text(it, color = H4.Red, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-    }
-    Spacer(Modifier.height(10.dp))
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (on) Color(0xFF221D0B) else H4.Amber)
-            .border(1.dp, H4.Amber, RoundedCornerShape(14.dp))
-            .clickable { if (on) vm.stopEffect() else onStart(source) },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            if (on) "■  STOP MUSIC MODE" else "♫  START MUSIC MODE",
-            color = if (on) H4.Amber else Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-        )
-    }
-    Spacer(Modifier.height(12.dp))
+@Composable
+private fun MusicTab(
+    vm: MainViewModel,
+    running: Effect?,
+    multicolor: Boolean,
+    /** True when the mode tiles are the first thing in their pane (landscape). */
+    first: Boolean = false,
+) {
+    val c = vm.c
+    val mode by c.engine.musicMode.collectAsStateWithLifecycle()
+    val delayMs by c.musicDelayMs.collectAsStateWithLifecycle()
+    val sens by c.musicSensitivity.collectAsStateWithLifecycle()
 
     // Modes
+    SectionHeader("Mode", top = if (first) 0.dp else Space.XL)
     MusicMode.entries.chunked(3).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { m ->
+                // M3 standard button group of toggle buttons: round at rest, the chosen one turns
+                // square-ish with the accent fill (shape and colour both say "selected").
                 val sel = m == mode
-                Column(
-                    Modifier.weight(1f).height(80.dp)
-                        .card(
-                            selected = sel,
-                            fill = if (sel) Color(0xFF221D0B) else H4.Surface2,
-                            borderColor = if (sel) H4.Amber else H4.Border,
-                        )
-                        .clickable { c.setMusicMode(m) }
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                val corner by animateDpAsState(if (sel) Corner.L else Corner.XLI, spring(stiffness = Spring.StiffnessMediumLow), label = "corner")
+                val bg by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "bg")
+                val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "fg")
+                Surface(
+                    selected = sel,
+                    onClick = { c.setMusicMode(m) },
+                    modifier = Modifier.weight(1f).height(96.dp),
+                    shape = RoundedCornerShape(corner),
+                    color = bg,
+                    contentColor = fg,
                 ) {
-                    Text(m.glyph, color = if (sel) H4.Amber else H4.Text, fontSize = 18.sp, maxLines = 1)
-                    Text(m.title, color = H4.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(m.subtitle, color = H4.Muted, fontSize = 10.sp,
-                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Column(
+                        Modifier.padding(horizontal = Space.S, vertical = Space.S),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(m.icon, null, Modifier.size(24.dp))
+                        VGap(Space.XS)
+                        Text(displayName(m.title), style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (showHints()) {
+                            Text(m.subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MulticolorToggle(multicolor, Modifier.weight(1f)) { vm.setMulticolor(it) }
-        ToggleChip("ALTERNATE", alternate, "⇆", Modifier.weight(1f)) { vm.setAlternate(it) }
-        ToggleChip("INVERT", invert, "◑", Modifier.weight(0.8f)) { vm.invert.value = it }
-    }
-    Text(
+    VGap(Space.S)
+    ColorToggles(vm, multicolor)
+    SupportingText(
         "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
             "Invert: lights stay on and the beat switches them off.",
-        color = H4.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp),
+        Modifier.padding(top = Space.S),
     )
-    Spacer(Modifier.height(12.dp))
 
-    Text("SENSITIVITY: ${(sens * 100).toInt()}%", color = H4.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    // Hit length: how long the lights stay on after a bass hit (flash modes).
+    val hitMs by c.engine.musicHitMs.collectAsStateWithLifecycle()
+    SectionHeader("Hit length", supporting = "${hitMs.toInt()} ms")
     Slider(
-        value = sens, onValueChange = { c.setMusicSensitivity(it) },
-        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
+        value = hitMs, onValueChange = { c.setMusicHitMs((it / 10).roundToInt() * 10f) },
+        valueRange = 60f..800f,
     )
-    Text("Higher = reacts to softer beats too.", color = H4.Muted, fontSize = 11.sp)
-    Spacer(Modifier.height(8.dp))
-    Text("SYNC DELAY: $delayMs ms", color = H4.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    SupportingText("How long the lights stay on after a bass hit (Bass flash, Bounce, Bass + hats).")
+
+    SectionHeader("Sensitivity", supporting = "${(sens * 100).toInt()}%")
+    Slider(value = sens, onValueChange = { c.setMusicSensitivity(it) })
+    SupportingText("Higher = reacts to softer beats too.")
+    SectionHeader("Sync delay", supporting = "$delayMs ms")
     Slider(
         value = delayMs.toFloat(), onValueChange = { c.setMusicDelay((it / 10).toInt() * 10) },
         valueRange = 0f..500f,
-        colors = SliderDefaults.colors(thumbColor = H4.Text, activeTrackColor = H4.Text, inactiveTrackColor = H4.Border),
     )
-    Text(
+    SupportingText(
         "Lights ahead of the music? Bluetooth radios play late: slide right until the flash lands on the kick (often 150–300 ms).",
-        color = H4.Muted, fontSize = 11.sp,
     )
+    VGap(Space.L)
 }
 
 /** Horizontal level bar; the dot lights up briefly on every detected hit. */
@@ -630,17 +791,17 @@ private fun Meter(label: String, value: Float, color: Color, hits: Long) {
     }
     val lit = System.currentTimeMillis() < flashUntil
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = H4.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(52.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = H4.Muted, modifier = Modifier.width(56.dp))
         Box(
-            Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(H4.Border),
+            Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             Box(
                 Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight()
-                    .clip(RoundedCornerShape(5.dp)).background(color),
+                    .clip(RoundedCornerShape(Corner.XS)).background(color),
             )
         }
         Gap(8.dp)
-        Box(Modifier.size(12.dp).clip(CircleShape).background(if (lit) color else H4.Border))
+        Box(Modifier.size(10.dp).clip(CircleShape).background(if (lit) color else MaterialTheme.colorScheme.outlineVariant))
     }
 }
 
@@ -657,7 +818,7 @@ private fun PadGrid(
     val haptics = LocalHapticFeedback.current
     val currentOnPad by rememberUpdatedState(onPad)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val gap = 10.dp
+        val gap = Space.Gutter
         val padW = (maxWidth - gap * (cols - 1)) / cols
         // Pads share all the height they get (big targets to hit without looking).
         val padH = if (maxHeight != Dp.Infinity) (maxHeight - gap * (rows - 1)) / rows else min(padW, 150.dp)
@@ -706,21 +867,18 @@ private fun PadGrid(
                                     .width(padW)
                                     .height(padH)
                                     .card(
-                                        selected = lit,
-                                        fill = if (lit) tint.copy(alpha = 0.22f) else H4.Surface2,
-                                        borderColor = if (lit) tint else H4.Border,
+                                        radius = Corner.XL,
+                                        // Lit = a flat tonal fill in the lamp colour (M3: no glow, no outline).
+                                        fill = if (lit) lerp(MaterialTheme.colorScheme.surfaceContainerHigh, tint, 0.45f)
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh,
                                     )
-                                    .background(
-                                        if (lit) Brush.radialGradient(listOf(tint.copy(alpha = 0.55f), Color.Transparent))
-                                        else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
-                                    )
-                                    .padding(10.dp),
+                                    .padding(Space.L),
                             ) {
-                                Text("${i + 1}", color = H4.Muted, fontSize = 14.sp)
+                                Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = H4.Muted)
                                 Text(
-                                    slots.getOrNull(i)?.name?.uppercase() ?: "",
+                                    slots.getOrNull(i)?.name ?: "",
                                     color = if (lit) H4.Text else H4.Muted,
-                                    fontSize = if (rows > 2) 16.sp else 22.sp, fontWeight = FontWeight.Bold,
+                                    style = if (rows > 2) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.align(Alignment.BottomStart),
                                 )
@@ -734,102 +892,118 @@ private fun PadGrid(
 }
 
 @Composable
-private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
-    Row(
-        modifier
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, H4.Border, RoundedCornerShape(12.dp))
-            .padding(3.dp),
-    ) {
-        labels.forEachIndexed { i, label ->
-            val sel = i == selected
-            Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(9.dp))
-                    .background(if (sel) H4.Border else Color.Transparent)
-                    .clickable { onSelect(i) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label, color = if (sel) H4.Text else H4.Muted, fontSize = 13.sp, maxLines = 1,
-                    fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
-                )
-            }
+private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) =
+    BeamSegmented(labels, selected, modifier, onSelect = onSelect)
+
+/** A button-group toggle with a Material icon. */
+private fun iconToggle(label: String, on: Boolean, icon: ImageVector, onChange: (Boolean) -> Unit) =
+    GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(18.dp)) }, onChange = onChange)
+
+@Composable
+private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedIconButton(onClick = { onChange(value - 1) }, enabled = value > 1) {
+            Icon(Icons.Rounded.Remove, "Fewer")
+        }
+        Text(
+            "$value", color = H4.Accent, style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center, modifier = Modifier.width(40.dp),
+        )
+        OutlinedIconButton(onClick = { onChange(value + 1) }, enabled = value < 10) {
+            Icon(Icons.Rounded.Add, "More")
         }
     }
 }
 
+/** Big start / stop action: filled when it starts something, tonal while it runs. */
 @Composable
-private fun ToggleChip(label: String, on: Boolean, glyph: String, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (on) Color(0xFF221D0B) else Color.Transparent)
-            .border(1.dp, if (on) H4.Amber else H4.Border, RoundedCornerShape(12.dp))
-            .clickable { onChange(!on) }
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(glyph, color = if (on) H4.Amber else H4.Muted, fontSize = 15.sp)
-        Gap(6.dp)
-        Text(label, color = if (on) H4.Amber else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        Icon(if (running) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+        Gap(ButtonDefaults.IconSpacing)
+        Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+    if (running) {
+        FilledTonalButton(onClick = onClick, modifier = modifier.height(56.dp), content = content)
+    } else {
+        Button(onClick = onClick, modifier = modifier.height(56.dp), content = content)
     }
 }
 
+/**
+ * On/off toggle that sits next to a 56 dp action button: same height and full shape, outlined when
+ * off and tonal-filled with a check when on (the Material 3 toggle-button pattern).
+ */
 @Composable
-private fun CountStepper(label: String, value: Int, modifier: Modifier, onChange: (Int) -> Unit) {
-    Row(
-        modifier.height(42.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, H4.Border, RoundedCornerShape(12.dp))
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = H4.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp).weight(1f))
-        Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).clickable(enabled = value > 1) { onChange(value - 1) },
-            contentAlignment = Alignment.Center,
-        ) { Text("−", color = if (value > 1) H4.Text else H4.Border, fontSize = 20.sp) }
-        Text("$value", color = H4.Amber, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 6.dp))
-        Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).clickable(enabled = value < 10) { onChange(value + 1) },
-            contentAlignment = Alignment.Center,
-        ) { Text("+", color = if (value < 10) H4.Text else H4.Border, fontSize = 20.sp) }
+private fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Repeat, null, Modifier.size(ButtonDefaults.IconSize))
+        Gap(ButtonDefaults.IconSpacing)
+        Text("Repeat", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+    val m = modifier.height(56.dp).semantics { stateDescription = if (on) "On" else "Off" }
+    if (on) {
+        FilledTonalButton(onClick = { onChange(false) }, modifier = m, content = content)
+    } else {
+        OutlinedButton(onClick = { onChange(true) }, modifier = m, content = content)
     }
 }
 
+/** "Slow … Fast" labels under a slider. */
 @Composable
-private fun MulticolorToggle(on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (on) Color(0xFF221D0B) else Color.Transparent)
-            .border(1.dp, if (on) H4.Amber else H4.Border, RoundedCornerShape(12.dp))
-            .clickable { onChange(!on) }
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // half white / half yellow dot
+private fun SliderEnds(start: String, end: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(start, style = MaterialTheme.typography.labelMedium, color = H4.Muted)
+        Spacer(Modifier.weight(1f))
+        Text(end, style = MaterialTheme.typography.labelMedium, color = H4.Muted)
+    }
+}
+
+/** Multicolor toggle: a half white / half yellow dot, the two lamp colours. */
+private fun multicolorToggle(on: Boolean, onChange: (Boolean) -> Unit) =
+    GroupToggle("Multicolor", on, icon = {
         Box(
             Modifier.size(14.dp).clip(CircleShape)
-                .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Amber)),
+                .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Lamp)),
         )
-        Gap(8.dp)
-        Text("MULTICOLOR", color = if (on) H4.Amber else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }, onChange = onChange)
+
+/** Order of the built-in effect tiles (three per row). */
+private val EFFECT_ORDER = listOf(
+    Effect.WIG_WAG, Effect.TRIPLE_STROBE, Effect.STACK,
+    Effect.COLOR_SHIFT, Effect.RAPID_STROBE, Effect.PULSE,
+    Effect.GRID_SWEEP, Effect.CHECKERBOARD, Effect.HW_FLASH,
+    Effect.DEMO,
+)
+
+/**
+ * True while the list scrolls or flings, and for a moment after: a touch then only stops the
+ * list and must not start an effect.
+ */
+private val LocalScrollBusy = compositionLocalOf<() -> Boolean> { { false } }
+
+@Composable
+private fun rememberScrollBusy(scroll: ScrollState): () -> Boolean {
+    val lastScroll = remember(scroll) { longArrayOf(0L) }
+    LaunchedEffect(scroll) {
+        snapshotFlow { scroll.isScrollInProgress }.collect { lastScroll[0] = SystemClock.uptimeMillis() }
+    }
+    return remember(scroll) {
+        { scroll.isScrollInProgress || SystemClock.uptimeMillis() - lastScroll[0] < SCROLL_SETTLE_MS }
     }
 }
+
+private const val SCROLL_SETTLE_MS = 150L
+
+/** Finger down and still this long: the effect starts and runs while held (momentary). */
+private const val HOLD_START_MS = 180L
 
 /**
  * Tap = toggle. Hold (≥ 300 ms) = momentary: the effect starts on touch and stops on release.
  */
 @Composable
 private fun EffectTile(
-    glyph: String,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     active: Boolean,
@@ -842,23 +1016,70 @@ private fun EffectTile(
     val isActive by rememberUpdatedState(active)
     val start by rememberUpdatedState(onStart)
     val stop by rememberUpdatedState(onStop)
+    val scrollBusy by rememberUpdatedState(LocalScrollBusy.current)
     var pressed by remember { mutableStateOf(false) }
+    // M3 standard button group of toggle buttons: round at rest, squeezes while pressed, and the
+    // running effect turns square-ish with the accent fill.
+    val corner by animateDpAsState(
+        when { pressed -> Corner.M; active -> Corner.L; else -> Corner.XLI },
+        spring(stiffness = Spring.StiffnessMediumLow), label = "corner",
+    )
+    val scheme = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHigh, label = "bg")
+    val fg by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurface, label = "fg")
     Column(
         modifier
-            .height(88.dp)
-            .card(
-                selected = active || pressed,
-                fill = if (active) Color(0xFF221D0B) else H4.Surface2,
-                borderColor = if (active) H4.Amber else if (pressed) H4.Text else H4.Border,
-            )
+            .height(96.dp)
+            .clip(RoundedCornerShape(corner))
+            .background(bg)
             .alpha(if (enabled || active) 1f else 0.35f)
-            .pointerInput(enabled, active) {
-                if (!enabled && !active) return@pointerInput
+            // TalkBack: a toggle button with its state; double-tap = start / stop.
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = if (active) "On" else "Off"
+                onClick { if (isActive) stop() else start(); true }
+            }
+            // Greyed out (looks like another effect on this grid) is only a visual hint: still tappable.
+            // Keyed on Unit, not on `active`: a key change restarts the handler, and starting the
+            // effect while held used to kill the gesture mid-press (tile stuck square, the
+            // release never stopped the effect).
+            .pointerInput(Unit) {
                 awaitEachGesture {
-                    val down = awaitFirstDown()
-                    down.consume()
+                  try {
+                    // The down is not consumed and nothing starts right away: if the finger moves
+                    // past the touch slop first, the list scrolls and the tile stays untouched.
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // A touch that stops a scrolling / flinging list is not a tap.
+                    if (scrollBusy()) return@awaitEachGesture
                     pressed = true
                     val wasActive = isActive
+                    var scrolled = false
+                    val quickUp = withTimeoutOrNull(HOLD_START_MS) {
+                        var upChange: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                        while (true) {
+                            val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (ch.changedToUp()) { upChange = ch; break }
+                            if (ch.isConsumed || (ch.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                scrolled = true
+                                break
+                            }
+                        }
+                        upChange
+                    }
+                    if (scrolled) {
+                        pressed = false
+                        return@awaitEachGesture
+                    }
+                    if (quickUp != null) { // a plain tap: toggle
+                        quickUp.consume()
+                        pressed = false
+                        if (wasActive) stop() else {
+                            start()
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        return@awaitEachGesture
+                    }
+                    // Held still: momentary mode, on while the finger stays down.
                     if (!wasActive) {
                         start()
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -868,24 +1089,31 @@ private fun EffectTile(
                     pressed = false
                     val heldMs = (up?.uptimeMillis ?: (down.uptimeMillis + 1_000)) - down.uptimeMillis
                     when {
+                        up == null -> if (!wasActive) stop() // the list took over: undo the hold
                         wasActive -> stop()          // tap or hold on a running effect → off
                         heldMs >= 300 -> stop()      // momentary: released after a hold → off
                         else -> Unit                 // short tap → stays on
                     }
+                  } finally {
+                    pressed = false
+                  }
                 }
             }
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+            .padding(horizontal = Space.S, vertical = Space.S),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(glyph, color = if (active) H4.Amber else H4.Text, fontSize = 20.sp, maxLines = 1)
+        Icon(icon, null, Modifier.size(24.dp), tint = fg)
+        VGap(Space.XS)
         Text(
-            title, color = H4.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            title, color = fg, style = MaterialTheme.typography.labelLarge,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            subtitle, color = H4.Muted, fontSize = 11.sp,
-            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        if (showHints()) {
+            Text(
+                subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

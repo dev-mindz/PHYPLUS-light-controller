@@ -1,6 +1,16 @@
 package com.h4control.ui
 
+import androidx.compose.material3.MaterialTheme
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,23 +66,30 @@ fun PresetRow(
     val haptics = LocalHapticFeedback.current
     var confirm by remember { mutableStateOf<Int?>(null) }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         presets.forEachIndexed { n, p ->
             val states = p?.states?.filterKeys { it in current.keys }.orEmpty()
             val first = states.values.firstOrNull()
             val mixed = states.values.distinct().size > 1
             val active = p != null && isActive(p)
             val fx = p?.let(effectLabel)
+            // M3 connected button group (like colour temperature and brightness): the preset that
+            // matches the lights now is fully round with the accent fill.
+            val interaction = remember { MutableInteractionSource() }
+            val shape = connectedItemShape(n, presets.size, active, 72.dp)
+            val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHighest, label = "bg")
+            val fg by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurface, label = "fg")
             Column(
                 Modifier
                     .weight(1f)
-                    .height(82.dp)
-                    .card(
-                        selected = active,
-                        fill = if (active) Color(0xFF221D0B) else H4.Surface2,
-                        borderColor = if (active) H4.Amber else H4.Border,
-                    )
+                    .height(72.dp)
+                    .clip(shape)
+                    .background(bg)
                     .combinedClickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
                         enabled = enabled,
                         onClick = { onApply(n) },
                         onLongClick = {
@@ -81,7 +98,7 @@ fun PresetRow(
                         },
                     )
                     .alpha(if (enabled) 1f else 0.4f)
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = Space.S, vertical = Space.S),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -90,34 +107,31 @@ fun PresetRow(
                         val c1 = lampColor(first.color)
                         val c2 = lampColor(states.values.last().color)
                         Box(
-                            Modifier.size(12.dp).clip(CircleShape).background(
+                            Modifier.size(10.dp).clip(CircleShape).background(
                                 Brush.horizontalGradient(0.5f to c1, 0.5f to c2),
                             ).alpha(0.4f + 0.6f * first.brightness / 100f),
                         )
-                        Gap(6.dp)
+                        Gap(Space.XS + 2.dp)
                     }
-                    Text(
-                        "P${n + 1}", color = if (active) H4.Amber else H4.Text,
-                        fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                    )
+                    Text("P${n + 1}", style = type.titleSmall, color = fg)
                 }
                 // Line 1: the light. Line 2: the effect it runs (blank for solid light).
                 Text(
                     when {
-                        first == null -> "empty"
-                        p?.power == false -> "lights off"
-                        mixed -> "mixed"
+                        first == null -> "Empty"
+                        p?.power == false -> "Lights off"
+                        mixed -> "Mixed"
                         else -> "${kelvinOf(first.color)}K ${first.brightness.roundToInt()}%"
                     },
-                    color = H4.Muted,
-                    fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    if (fx != null && p?.power != false) fx else "",
-                    color = H4.Amber.copy(alpha = 0.9f),
-                    fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    style = type.labelSmall, color = fg.copy(alpha = 0.75f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+                if (fx != null && p?.power != false) {
+                    Text(
+                        displayName(fx), style = type.labelSmall, color = if (active) fg else scheme.primary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -125,20 +139,18 @@ fun PresetRow(
     confirm?.let { n ->
         AlertDialog(
             onDismissRequest = { confirm = null },
-            containerColor = H4.Surface,
-            title = { Text("Save preset P${n + 1}?", color = H4.Text) },
+            title = { Text("Save preset P${n + 1}?") },
             text = {
                 Text(
                     "Saves everything as it is now: lights on/off, colour and brightness of every light, " +
                         "the running effect or music mode and its settings" +
                         (if (presets.getOrNull(n) != null) ". Replaces what P${n + 1} holds now." else "."),
-                    color = H4.Muted,
                 )
             },
             confirmButton = {
-                TextButton(onClick = { onSave(n); confirm = null }) { Text("OK", color = H4.Amber) }
+                TextButton(onClick = { onSave(n); confirm = null }) { Text("Save") }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("CANCEL", color = H4.Muted) } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
     }
 }

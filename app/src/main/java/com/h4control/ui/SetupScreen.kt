@@ -34,8 +34,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothSearching
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -105,57 +121,51 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         target = cfg.slots.firstOrNull { it.mac == null && it.index != idx }?.index
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(H4.Bg)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onDone) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = H4.Text)
-            }
-            Text("BLE & GRID SETUP", color = H4.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            Pill(
-                Modifier.clip(RoundedCornerShape(50)).clickable {
-                    if (scanning) vm.stopScan() else vm.startScan(showAll)
-                },
-                border = if (scanning) H4.Text.copy(alpha = 0.4f) else H4.Border,
-            ) {
-                Text(if (scanning) "ᛒ SCANNING" else "ᛒ SCAN", color = H4.Text, fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold)
-            }
-        }
-
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    Column(Modifier.fillMaxSize().background(scheme.surface)) {
+      BeamTopBar("Settings", onBack = onDone) {
+          FilledTonalButton(onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) }) {
+              Icon(
+                  if (scanning) Icons.Rounded.BluetoothSearching else Icons.Rounded.Bluetooth, null,
+                  Modifier.size(ButtonDefaults.IconSize),
+              )
+              Gap(ButtonDefaults.IconSpacing)
+              Text(if (scanning) "Scanning…" else "Scan")
+          }
+          Gap(Space.S)
+      }
+      val lampsPane: @Composable ColumnScope.() -> Unit = {
+        PaneTitle("Lamps")
         // ---------------------------------------------------------------- layout
-        Spacer(Modifier.height(18.dp))
-        SectionLabel("GRID LAYOUT")
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(1 to 2, 2 to 2, 1 to 4).forEach { (r, c) ->
-                val sel = !custom && cfg.rows == r && cfg.cols == c
-                Chip("${r}x$c", sel, Modifier.weight(1f)) { custom = false; vm.c.setGrid(r, c) }
+        SectionHeader("Grid layout", top = Space.S)
+        val grids = listOf(1 to 2, 2 to 2, 1 to 4)
+        BeamSegmented(
+            options = grids.map { (r, c) -> "${r}x$c" } + "Custom",
+            selected = if (custom) grids.size else grids.indexOf(cfg.rows to cfg.cols),
+        ) { i ->
+            if (i == grids.size) {
+                custom = true
+            } else {
+                custom = false
+                vm.c.setGrid(grids[i].first, grids[i].second)
             }
-            Chip("Custom", custom, Modifier.weight(1.3f)) { custom = true }
         }
         if (custom) {
-            Spacer(Modifier.height(10.dp))
+            VGap(Space.M)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Stepper("Rows", cfg.rows) { vm.c.setGrid(it, cfg.cols) }
-                Gap(20.dp)
-                Stepper("Cols", cfg.cols) { vm.c.setGrid(cfg.rows, it) }
+                Spacer(Modifier.weight(1f))
+                Stepper("Columns", cfg.cols) { vm.c.setGrid(cfg.rows, it) }
             }
         }
 
         // ---------------------------------------------------------------- mapping
-        Spacer(Modifier.height(22.dp))
-        SectionLabel("GRID MAPPING")
-        Text(
+        SectionHeader("Grid mapping")
+        SupportingText(
             "Tap a slot to pick it, then tap a device below to assign it. " +
                 "Lights the wrong way round? Hold a slot and drag it onto another to swap.",
-            color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
+            Modifier.padding(bottom = Space.M),
         )
         val bounds = remember { mutableStateMapOf<Int, Rect>() }
         var dragFrom by remember { mutableStateOf<Int?>(null) }
@@ -167,7 +177,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         }
         val hover = dropTarget()
         for (r in 0 until cfg.rows) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
                 for (c in 0 until cfg.cols) {
                     val slot = cfg.slots.getOrNull(r * cfg.cols + c) ?: continue
                     val dragging = dragFrom == slot.index
@@ -218,37 +228,27 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                 }
             }
         }
-        hint?.let { Text(it, color = H4.Amber, fontSize = 13.sp) }
+        hint?.let { Text(it, style = type.bodyMedium, color = scheme.primary) }
 
         // ---------------------------------------------------------------- devices
-        Spacer(Modifier.height(18.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("NEARBY BLE DEVICES")
-            Spacer(Modifier.weight(1f))
-            Text("Show all", color = H4.Muted, fontSize = 14.sp)
-            Gap(10.dp)
-            Switch(
-                checked = showAll, onCheckedChange = { showAll = it },
-                colors = SwitchDefaults.colors(checkedTrackColor = H4.Amber, checkedThumbColor = Color.Black),
-            )
+        SectionHeader("Nearby Bluetooth devices") {
+            Text("Show all", style = type.labelLarge, color = scheme.onSurfaceVariant)
+            Gap(Space.S)
+            Switch(checked = showAll, onCheckedChange = { showAll = it })
         }
         if (results.size > 1) {
-            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("New devices are added at the bottom.", color = H4.Muted, fontSize = 12.sp,
-                    modifier = Modifier.weight(1f))
-                Box(
-                    Modifier.clip(RoundedCornerShape(50)).border(1.dp, H4.Border, RoundedCornerShape(50))
-                        .clickable { vm.sortBySignal() }.padding(horizontal = 12.dp, vertical = 6.dp),
-                ) { Text("SORT BY SIGNAL", color = H4.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                Box(Modifier.weight(1f)) { SupportingText("New devices are added at the bottom.") }
+                TextButton(onClick = { vm.sortBySignal() }) { Text("Sort by signal") }
             }
+            VGap(Space.S)
         }
-        Spacer(Modifier.height(10.dp))
         if (results.isEmpty()) {
             Text(
                 if (scanning) "Searching… make sure the lights are powered."
-                else "No devices found. Tap SCAN, or enable \"Show all\" if your lights don't advertise a known lamp service (FF01 / FFD5).",
-                color = H4.Muted, fontSize = 13.sp,
+                else if (!showHints()) "No devices found."
+                else "No devices found. Tap Scan, or turn on \"Show all\" if your lights don't advertise a known lamp service (FF01 / FFD5).",
+                style = type.bodyMedium, color = scheme.onSurfaceVariant,
             )
         }
         results.forEach { d -> key(d.mac) {
@@ -256,23 +256,17 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             val state = d.mac.let { links[it]?.state }
             val isMax = links[d.mac]?.isMax == true || d.mac in cfg.maxMacs
             val isKingto = d.kingto || links[d.mac]?.kind == LampKind.KINGTO
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp)
-                    .card()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            ) {
+            GroupCard(Modifier.padding(bottom = Space.Gutter)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("ᛒ", color = H4.Muted, fontSize = 22.sp)
-                    Gap(12.dp)
+                    Icon(Icons.Rounded.Bluetooth, null, tint = scheme.onSurfaceVariant)
+                    Gap(Space.M)
                     if (slot != null) {
-                        Dot(if (state == LinkState.READY) H4.Green else H4.Amber)
-                        Gap(10.dp)
+                        Dot(if (state == LinkState.READY) H4.Green else H4.Warn)
+                        Gap(Space.S)
                     }
                     Column(Modifier.weight(1f)) {
                         // Full name, wraps instead of being cut: lamps often differ only at the end.
-                        Text(d.name ?: "Unknown device", color = H4.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(d.name ?: "Unknown device", style = type.titleMedium, color = scheme.onSurface)
                         Text(
                             buildString {
                                 append(d.mac); append(" · ${d.rssi} dBm")
@@ -281,43 +275,37 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                                 if (links[d.mac]?.pinAccepted == true) append(" · PIN OK")
                                 if (slot != null) append(" · ${slot.name}")
                             },
-                            color = H4.Muted, fontSize = 11.sp,
+                            style = type.bodySmall, color = scheme.onSurfaceVariant,
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                VGap(Space.M)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (d.advertisesService) {
                         Box(
-                            Modifier.clip(RoundedCornerShape(4.dp)).background(H4.Amber)
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                        ) { Text("LAMP", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                            Modifier.clip(MaterialTheme.shapes.extraSmall).background(scheme.primaryContainer)
+                                .padding(horizontal = Space.S, vertical = Space.XS),
+                        ) { Text("Lamp", style = type.labelMedium, color = scheme.onPrimaryContainer) }
                     }
                     if (isKingto && slot != null) {
                         Gap(8.dp)
                         val rejected = links[d.mac]?.pinRejected == true
-                        Box(
-                            Modifier.clip(RoundedCornerShape(50))
-                                .border(1.dp, if (rejected) H4.Red else H4.Muted, RoundedCornerShape(50))
-                                .clickable { pinFor = d.mac }.padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            Text(if (rejected) "PIN WRONG" else "PIN", color = if (rejected) H4.Red else H4.Text,
-                                fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
+                        OutlinedButton(
+                            onClick = { pinFor = d.mac },
+                            border = BorderStroke(1.dp, if (rejected) H4.Red else MaterialTheme.colorScheme.outline),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = if (rejected) H4.Red else H4.Text),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                        ) { Text(if (rejected) "PIN wrong" else "PIN", maxLines = 1) }
                     }
                     Spacer(Modifier.weight(1f))
                     BlinkButton(identifying[d.mac]) { vm.c.identify(d.mac) }
                     Gap(8.dp)
                     when {
                         slot != null && state == LinkState.READY -> Badge("Connected", H4.Green)
-                        slot != null -> Badge("Connecting…", H4.Amber)
-                        else -> Box(
-                            Modifier.clip(RoundedCornerShape(50)).border(1.dp, H4.Muted, RoundedCornerShape(50))
-                                .clickable { assign(d.mac, d.name) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) {
+                        slot != null -> Badge("Connecting…", H4.Warn)
+                        else -> FilledTonalButton(onClick = { assign(d.mac, d.name) }) {
                             val tName = target?.let { cfg.slots.getOrNull(it)?.name }
-                            Text(if (tName != null) "Assign → $tName" else "Assign", color = H4.Text, fontSize = 14.sp,
-                                maxLines = 1)
+                            Text(if (tName != null) "Assign to $tName" else "Assign", maxLines = 1)
                         }
                     }
                 }
@@ -332,96 +320,111 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             )
         }
 
-        // ---------------------------------------------------------------- advanced
-        Spacer(Modifier.height(16.dp))
-        SectionLabel("STROBE \"OFF\" LEVEL")
-        Text(
-            "The original app never sends brightness 0. If your lights don't go dark during strobes, try 0x01.",
-            color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Chip("0x00 (off)", cfg.offByte == 0, Modifier.weight(1f)) { vm.c.setOffByte(0) }
-            Chip("0x01 (min)", cfg.offByte == 1, Modifier.weight(1f)) { vm.c.setOffByte(1) }
-        }
+      }
+      val appPane: @Composable ColumnScope.() -> Unit = {
+        PaneTitle("Appearance")
+        // ---------------------------------------------------------------- look
+        AccentColorSetting(current = cfg.accent, onPick = { vm.c.setAccent(it) }, top = Space.S)
 
-        Spacer(Modifier.height(16.dp))
+        // ---------------------------------------------------------------- advanced
+        PaneTitle("Advanced", top = Space.XXL)
+        SectionHeader("Strobe \"off\" level", top = Space.S)
+        SupportingText(
+            "The original app never sends brightness 0. If your lights don't go dark during strobes, try 0x01.",
+            Modifier.padding(bottom = Space.M),
+        )
+        BeamSegmented(listOf("0x00 (off)", "0x01 (min)"), selected = cfg.offByte.coerceIn(0, 1)) { vm.c.setOffByte(it) }
+
+        VGap(Space.XL)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                SectionLabel("DEBUG MODE")
-                Text(
-                    "Logs every Bluetooth frame. Adds a DEBUG button on the main screen with the log, " +
+                Text("Debug mode", style = type.titleSmall, color = scheme.onSurface)
+                SupportingText(
+                    "Logs every Bluetooth frame. Adds a debug bar on the main screen with the log, " +
                         "a command console and a speed test.",
-                    color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp),
+                    Modifier.padding(top = Space.XS),
                 )
             }
-            Gap(10.dp)
+            Gap(Space.L)
             Switch(
                 checked = cfg.debug, onCheckedChange = { vm.c.setDebug(it) },
-                colors = SwitchDefaults.colors(checkedTrackColor = H4.Amber, checkedThumbColor = Color.Black),
             )
         }
 
-        Spacer(Modifier.height(24.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-                .clip(RoundedCornerShape(50))
-                .border(2.dp, H4.Text, RoundedCornerShape(50))
-                .clickable(onClick = onDone),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("DONE", color = H4.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        VGap(Space.XXL)
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Text("Done", style = type.titleMedium)
         }
         Text(
             "${com.h4control.BuildConfig.APP_NAME} v${com.h4control.BuildConfig.VERSION_NAME} (build ${com.h4control.BuildConfig.VERSION_CODE})",
-            color = H4.Muted, fontSize = 12.sp,
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
+            style = type.labelMedium, color = scheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.M),
         )
-        Spacer(Modifier.height(24.dp))
+        VGap(Space.XL)
+      }
+      BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+            // Landscape: M3 two-pane layout. Lamps (grid, mapping, devices) on the left, app settings
+            // on the right; each pane scrolls on its own.
+            Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), content = lampsPane)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.L)
+                        .clip(MaterialTheme.shapes.large).background(scheme.surfaceContainerLow)
+                        .verticalScroll(rememberScrollState()).padding(horizontal = Space.XL),
+                ) {
+                    VGap(Space.S)
+                    appPane()
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen),
+            ) {
+                lampsPane()
+                VGap(Space.XL)
+                appPane()
+            }
+        }
+      }
     }
 }
 
+/** Title of a settings pane / category (M3 title-large), above its title-small sections. */
 @Composable
-private fun Chip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) H4.Surface2 else H4.Surface)
-            .border(if (selected) 2.dp else 1.dp, if (selected) H4.Text else H4.Border, RoundedCornerShape(50))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = if (selected) H4.Text else H4.Muted, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-    }
+private fun PaneTitle(text: String, top: androidx.compose.ui.unit.Dp = Space.S) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = top, bottom = Space.S),
+    )
 }
 
 @Composable
 private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = H4.Muted, fontSize = 14.sp)
-        Gap(8.dp)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Gap(Space.M)
         listOf(-1, +1).forEachIndexed { i, delta ->
-            if (i == 1) Text("$value", color = H4.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 10.dp))
+            if (i == 1) Text("$value", style = MaterialTheme.typography.titleLarge, color = H4.Accent,
+                modifier = Modifier.padding(horizontal = Space.M))
             val next = value + delta
-            Box(
-                Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, H4.Border, RoundedCornerShape(10.dp))
-                    .clickable(enabled = next in 1..MAX_DIM) { onChange(next) },
-                contentAlignment = Alignment.Center,
-            ) { Text(if (delta < 0) "−" else "+", color = H4.Text, fontSize = 20.sp) }
+            OutlinedIconButton(onClick = { onChange(next) }, enabled = next in 1..MAX_DIM) {
+                Icon(if (delta < 0) Icons.Rounded.Remove else Icons.Rounded.Add, if (delta < 0) "Fewer" else "More")
+            }
         }
     }
 }
 
 @Composable
 private fun BlinkButton(state: String?, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50))
-            .border(1.dp, if (state != null) H4.Amber else H4.Border, RoundedCornerShape(50))
-            .clickable(enabled = state == null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+    OutlinedButton(
+        onClick = onClick,
+        enabled = state == null,
+        border = BorderStroke(1.dp, if (state != null) H4.Accent else MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = H4.Text, disabledContentColor = H4.Accent),
+        contentPadding = PaddingValues(horizontal = 14.dp),
     ) {
         Text(
             when (state) {
@@ -430,7 +433,7 @@ private fun BlinkButton(state: String?, onClick: () -> Unit) {
                 "failed" -> "No answer"
                 else -> "Blink"
             },
-            color = if (state != null) H4.Amber else H4.Text, fontSize = 14.sp, maxLines = 1,
+            maxLines = 1,
         )
     }
 }
@@ -439,8 +442,8 @@ private fun BlinkButton(state: String?, onClick: () -> Unit) {
 private fun Badge(text: String, color: Color) {
     Box(
         Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.15f))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-    ) { Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            .padding(horizontal = Space.L, vertical = Space.S + 2.dp),
+    ) { Text(text, color = color, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
@@ -461,24 +464,24 @@ private fun MappingTile(
         Row(
             modifier
                 .height(h)
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (targeted) H4.Amber.copy(alpha = 0.08f) else Color.Transparent)
+                .clip(RoundedCornerShape(Corner.L))
+                .background(if (targeted) H4.Accent.copy(alpha = 0.08f) else Color.Transparent)
                 .drawBehind {
                     drawRoundRect(
-                        color = if (targeted) H4.Amber else H4.Muted.copy(alpha = 0.6f),
-                        cornerRadius = CornerRadius(16.dp.toPx()),
+                        color = if (targeted) H4.Accent else H4.Muted.copy(alpha = 0.6f),
+                        cornerRadius = CornerRadius(Corner.L.toPx()),
                         style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))),
                     )
                 }
                 .clickable(onClick = onClick)
-                .padding(horizontal = 14.dp),
+                .padding(start = Space.L),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(slot.name, color = H4.Text, fontSize = if (compact) 13.sp else 16.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (targeted) "Pick a device ↓" else "Tap to assign", color = if (targeted) H4.Amber else H4.Muted,
-                    fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                    color = H4.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (targeted) "Pick a device below" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Rename", tint = H4.Muted) }
         }
@@ -486,44 +489,40 @@ private fun MappingTile(
         Row(
             modifier
                 .height(h)
-                .card(selected = targeted, borderColor = if (targeted) H4.Amber else H4.Border)
+                .card(fill = if (targeted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(onClick = onClick)
-                .padding(start = 12.dp, end = 2.dp),
+                .padding(start = Space.L, end = Space.XS),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Dot(when (link) {
                 LinkState.READY -> H4.Green
-                LinkState.CONNECTING -> H4.Amber
+                LinkState.CONNECTING -> H4.Warn
                 else -> H4.Red
             })
-            Gap(8.dp)
+            Gap(Space.M)
             Column(Modifier.weight(1f)) {
-                Text(slot.name, color = H4.Text, fontSize = if (compact) 14.sp else 17.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                    color = H4.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     when (blinkState) {
                         "connecting" -> "connecting…"
                         "blinking" -> "blinking…"
                         "failed" -> "blink failed"
-                        else -> deviceName ?: ("…" + slot.mac!!.takeLast(8))
+                        else -> deviceName ?: ("…" + slot.mac!!.takeLast(5))
                     },
-                    color = if (blinkState != null) H4.Amber else H4.Muted, fontSize = 10.sp, lineHeight = 12.sp,
+                    color = if (blinkState != null) H4.Accent else H4.Muted, style = MaterialTheme.typography.labelSmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onBlink),
-                contentAlignment = Alignment.Center,
-            ) {
+            IconButton(onClick = onBlink, modifier = Modifier.size(40.dp)) {
                 HeadlightIcon(
-                    tint = if (blinkState != null) H4.Amber else H4.Muted,
+                    tint = if (blinkState != null) H4.Accent else H4.Muted,
                     modifier = Modifier.width(22.dp).height(14.dp),
                 )
             }
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onEdit),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Filled.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
@@ -543,8 +542,7 @@ fun TileEditDialog(
     var name by remember(slot.index) { mutableStateOf(if (slot.customName) slot.name else "") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = H4.Surface,
-        title = { Text("Light: ${slot.name}", color = H4.Text) },
+        title = { Text("Light: ${slot.name}") },
         text = {
             Column {
                 OutlinedTextField(
@@ -553,29 +551,26 @@ fun TileEditDialog(
                     placeholder = { Text(slot.name) },
                     label = { Text("Name") },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = H4.Amber, focusedLabelColor = H4.Amber, cursorColor = H4.Amber,
-                    ),
                 )
                 Spacer(Modifier.height(10.dp))
                 if (slot.mac == null) {
-                    Text("No device assigned", color = H4.Muted, fontSize = 13.sp)
+                    Text("No device assigned", style = MaterialTheme.typography.bodyMedium, color = H4.Muted)
                 } else {
-                    Text("Device: ${deviceName ?: "(name unknown)"}", color = H4.Text, fontSize = 14.sp)
-                    Text(slot.mac, color = H4.Muted, fontSize = 12.sp)
+                    Text("Device: ${deviceName ?: "(name unknown)"}", style = MaterialTheme.typography.bodyLarge)
+                    Text(slot.mac, style = MaterialTheme.typography.bodySmall, color = H4.Muted)
                     Spacer(Modifier.height(8.dp))
                     BlinkButton(blinkState, onBlink)
                 }
                 Row(Modifier.padding(top = 8.dp)) {
-                    TextButton(onClick = onReassign) { Text(if (slot.mac == null) "ASSIGN DEVICE" else "REASSIGN", color = H4.Amber) }
-                    if (slot.mac != null) TextButton(onClick = onUnassign) { Text("UNASSIGN", color = H4.Red) }
+                    TextButton(onClick = onReassign) { Text(if (slot.mac == null) "Assign device" else "Reassign") }
+                    if (slot.mac != null) TextButton(onClick = onUnassign) { Text("Unassign", color = H4.Red) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onRename(name.ifBlank { null }) }) { Text("SAVE", color = H4.Text) }
+            TextButton(onClick = { onRename(name.ifBlank { null }) }) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = H4.Muted) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -591,18 +586,17 @@ private fun KingtoPinDialog(
     val valid = pin.isEmpty() || (pin.length == 4 && pin.all { it.isDigit() })
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = H4.Surface,
-        title = { Text("Lamp PIN", color = H4.Text) },
+        title = { Text("Lamp PIN") },
         text = {
             Column {
                 Text(
                     "Kingto lamps can be locked with a 4-digit code. If yours is locked, enter its code here. " +
                         "Leave empty for the default code $DEFAULT_KINGTO_PIN.",
-                    color = H4.Muted, fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 if (rejected) {
                     Spacer(Modifier.height(6.dp))
-                    Text("The lamp rejected the current code.", color = H4.Red, fontSize = 13.sp)
+                    Text("The lamp rejected the current code.", color = H4.Red, style = MaterialTheme.typography.bodyMedium)
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
@@ -613,17 +607,14 @@ private fun KingtoPinDialog(
                     singleLine = true,
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = H4.Amber, focusedLabelColor = H4.Amber, cursorColor = H4.Amber,
-                    ),
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = { onSave(pin.ifEmpty { null }) }, enabled = valid) {
-                Text("SAVE & SEND", color = if (valid) H4.Text else H4.Muted)
+                Text("Save & send")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CANCEL", color = H4.Muted) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

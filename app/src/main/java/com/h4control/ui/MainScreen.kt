@@ -1,5 +1,26 @@
 package com.h4control.ui
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconToggleButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +29,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,7 +68,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -101,217 +125,244 @@ fun MainScreen(
 
     val assigned = cfg.slots.count { it.mac != null }
     val ready = cfg.slots.count { s -> s.mac != null && links[s.mac]?.state == LinkState.READY }
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
 
-    Box(
+    Column(
         Modifier
             .fillMaxSize()
-            .background(H4.Bg)
+            .background(scheme.surface)
             // Panic reset: double-tap any empty space.
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onPanic() }) },
     ) {
-        Column(Modifier.fillMaxSize()) {
-            // ---------------------------------------------------------- top bar
-            Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(com.h4control.BuildConfig.APP_NAME.uppercase(), color = H4.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Gap(10.dp)
-                PowerButton(cfg.powerOn) { vm.togglePower() }
-                Spacer(Modifier.weight(1f))
-
-                val ok = assigned > 0 && ready == assigned
-                val pillColor = when {
-                    assigned == 0 -> H4.Muted
-                    ok -> H4.Green
-                    else -> H4.Amber
-                }
-                Pill(
-                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onOpenSetup(null) },
-                    border = pillColor.copy(alpha = 0.5f),
-                ) {
-                    Dot(pillColor, 8.dp)
-                    Gap(8.dp)
-                    Text(
-                        if (assigned == 0) "SET UP · SCAN" else "🔗 $ready/$assigned · SCAN",
-                        color = pillColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-            HorizontalDivider(color = H4.Border)
-            banner()
-            if (cfg.debug) {
+        // ---------------------------------------------------------- top app bar
+        val ok = assigned > 0 && ready == assigned
+        // Chip in the user's accent colour; only the dot shows the link state.
+        val statusColor = if (assigned == 0) scheme.onSurfaceVariant else scheme.primary
+        val dotColor = when {
+            assigned == 0 -> scheme.onSurfaceVariant
+            ok -> H4.Green
+            else -> H4.Warn
+        }
+        BeamTopBar(com.h4control.BuildConfig.APP_NAME) {
+            AssistChip(
+                onClick = { onOpenSetup(null) },
+                label = { Text(if (assigned == 0) "Set up · Scan" else "$ready/$assigned · Scan", style = type.labelLarge) },
+                leadingIcon = { Dot(dotColor, 8.dp) },
+                shape = CircleShape,
+                colors = AssistChipDefaults.assistChipColors(labelColor = statusColor),
+                border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
+            )
+            Gap(Space.S)
+            PowerButton(cfg.powerOn) { vm.togglePower() }
+            Gap(Space.S)
+        }
+        banner()
+        if (cfg.debug) {
+            Surface(onClick = onOpenDebug, color = scheme.errorContainer, contentColor = scheme.onErrorContainer) {
                 Row(
-                    Modifier.fillMaxWidth().background(H4.Red.copy(alpha = 0.12f)).clickable(onClick = onOpenDebug)
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = Space.Screen, vertical = Space.S),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Dot(H4.Red, 8.dp)
-                    Gap(8.dp)
-                    Text("DEBUG MODE · logging Bluetooth", color = H4.Red, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Text("OPEN LOG ›", color = H4.Red, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Dot(scheme.error, 8.dp)
+                    Gap(Space.S)
+                    Text("Debug mode · logging Bluetooth", style = type.labelLarge, modifier = Modifier.weight(1f))
+                    Text("Open log", style = type.labelLarge)
+                }
+            }
+        }
+
+        // Portrait: one column. Landscape (wide and low, M3 medium/expanded width): two panes,
+        // the lamps on the left and the controls on the right, so nothing has to shrink away.
+        val lamps: @Composable ColumnScope.() -> Unit = {
+            // ------------------------------------------------------ current state
+            VGap(Space.S)
+            CurrentCard(
+                title = when {
+                    running != null -> "${displayName(runningTitle ?: running!!.title)} · ${kelvinOf(focusState.color)}K"
+                    !cfg.powerOn -> "Lights off"
+                    else -> "${colorLabel(focusState.color)} · ${focusState.brightness.roundToInt()}%"
+                },
+                label = when {
+                    !showHints() -> if (running != null) "Effect running" else "Now"
+                    running != null -> "Effect running · double-tap background = stop"
+                    else -> "Now · double-tap background = panic reset"
+                },
+                tint = lampColor(focusState.color),
+                level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
+            )
+            // Gestures are only explained in debug mode, so new users get them once here.
+            // A dialog, so it never pushes the lamp grid out of the way.
+            if (!cfg.tipsSeen && !showHints()) {
+                GestureTips { vm.c.setTipsSeen() }
+            }
+
+            // ------------------------------------------------------ spatial grid
+            Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).padding(top = Space.L, bottom = Space.S)) {
+                LightGrid(
+                    cfg.rows, cfg.cols, cfg.slots,
+                    stateOf = ::stateOf,
+                    preview = if (running != null || padMode) preview else emptyMap(),
+                    powerOn = cfg.powerOn,
+                    linkOf = { mac -> mac?.let { links[it]?.state } },
+                    selected = selected,
+                    enabled = controlsEnabled,
+                    onTap = { vm.toggleTile(it) },
+                    onLongPress = onEditTile,
+                )
+                if (cfg.slots.size > 1) {
+                    Box(
+                        Modifier
+                            .align(Alignment.Center)
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(if (locked) scheme.primaryContainer else scheme.surfaceContainerHighest)
+                            .drawBehind {
+                                if (lockProgress > 0f) drawArc(
+                                    H4.Accent, -90f, 360f * lockProgress, false,
+                                    style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                                )
+                            }
+                            .then(lockGesture),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Lock, "Lock controls",
+                            tint = if (locked) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
 
-            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-                // ------------------------------------------------------ current state
-                Spacer(Modifier.height(12.dp))
-                CurrentCard(
-                    title = when {
-                        running != null -> "${runningTitle ?: running!!.title} · ${kelvinOf(focusState.color)}K"
-                        !cfg.powerOn -> "LIGHTS OFF"
-                        else -> "${colorLabel(focusState.color)} · ${focusState.brightness.roundToInt()}%"
-                    },
-                    label = if (running != null) "EFFECT RUNNING:" else "CURRENT:",
-                    tint = lampColor(focusState.color),
-                    level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
+            // ------------------------------------------------------ selection + lock status
+            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                val all = selected.size == cfg.slots.size
+                FilterChip(
+                    selected = all,
+                    onClick = { vm.selectAll() },
+                    enabled = controlsEnabled,
+                    label = { Text("Select all", style = type.labelLarge) },
+                    leadingIcon = if (all) {
+                        { Icon(Icons.Filled.Check, null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else null,
+                    shape = CircleShape,
                 )
-
-                // ------------------------------------------------------ spatial grid
-                Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).padding(vertical = 10.dp)) {
-                    LightGrid(
-                        cfg.rows, cfg.cols, cfg.slots,
-                        stateOf = ::stateOf,
-                        preview = if (running != null || padMode) preview else emptyMap(),
-                        powerOn = cfg.powerOn,
-                        linkOf = { mac -> mac?.let { links[it]?.state } },
-                        selected = selected,
+                Gap(Space.M)
+                Text("${selected.size} of ${cfg.slots.size}", style = type.labelLarge, color = scheme.onSurfaceVariant)
+                // Lamps show different light (and no effect is running): one tap copies the first
+                // selected lamp's colour and brightness to all of them.
+                val states = cfg.slots.filter { it.mac != null }.map { stateOf(it.index) }
+                val outOfSync = running == null && cfg.powerOn && states.size > 1 &&
+                    states.any { kotlin.math.abs(it.color - states[0].color) > 0.5f || kotlin.math.abs(it.brightness - states[0].brightness) > 0.5f }
+                if (outOfSync) {
+                    Gap(Space.S)
+                    AssistChip(
+                        onClick = { vm.syncAll(focusState) },
                         enabled = controlsEnabled,
-                        onTap = { vm.toggleTile(it) },
-                        onLongPress = onEditTile,
+                        label = { Text("Sync", style = type.labelLarge) },
+                        leadingIcon = { Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                        shape = CircleShape,
                     )
-                    if (cfg.slots.size > 1) {
-                        Box(
-                            Modifier
-                                .align(Alignment.Center)
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(H4.Surface2)
-                                .border(1.dp, if (locked) H4.Amber else H4.Border, CircleShape)
-                                .drawBehind {
-                                    if (lockProgress > 0f) drawArc(
-                                        H4.Amber, -90f, 360f * lockProgress, false,
-                                        style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
-                                    )
-                                }
-                                .then(lockGesture),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.Lock, "Lock controls",
-                                tint = if (locked) H4.Amber else H4.Muted, modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
                 }
-
-                // ------------------------------------------------------ selection + lock status
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val all = selected.size == cfg.slots.size
-                    Pill(
-                        Modifier.clip(RoundedCornerShape(50)).clickable(enabled = controlsEnabled) { vm.selectAll() },
-                        border = if (all) H4.Amber else H4.Border,
-                    ) {
-                        Text("SELECT ALL", color = if (all) H4.Amber else H4.Text, fontSize = 13.sp)
-                    }
-                    Gap(10.dp)
-                    Text("${selected.size}/${cfg.slots.size}", color = H4.Muted, fontSize = 13.sp)
-                    Spacer(Modifier.weight(1f))
-                    Row(
-                        Modifier.clip(RoundedCornerShape(8.dp)).then(lockGesture).padding(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (lockProgress > 0f) {
-                            val left = kotlin.math.ceil(3f - lockProgress * 3f).toInt().coerceAtLeast(0)
-                            Text(
-                                if (lockProgress >= 1f) "✓ RELEASE" else "${if (locked) "UNLOCKING" else "LOCKING"}… ${left}s",
-                                color = H4.Amber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            )
-                        } else if (locked) {
-                            Icon(Icons.Filled.Lock, null, tint = H4.Amber, modifier = Modifier.size(14.dp))
-                            Gap(6.dp)
-                            Text("LOCKED · HOLD 3S", color = H4.Amber, fontSize = 13.sp)
-                        } else {
-                            Dot(if (cfg.powerOn) H4.Green else H4.Red)
-                            Gap(8.dp)
-                            Text(
-                                "${if (cfg.powerOn) "ON" else "OFF"} · HOLD 3S TO LOCK",
-                                color = H4.Muted, fontSize = 12.sp, maxLines = 1,
-                            )
-                        }
-                    }
-                }
-
-                // ------------------------------------------------------ colour temperature
-                Spacer(Modifier.height(12.dp))
-                SectionLabel("COLOR TEMPERATURE (HOLD TO SLIDE)")
-                Spacer(Modifier.height(8.dp))
-                ColorTempControl(
-                    value = focusState.color,
-                    enabled = controlsEnabled,
-                    onChange = { v, final -> vm.setColor(v, final) },
-                )
-
-                // ------------------------------------------------------ user presets
-                Spacer(Modifier.height(12.dp))
-                SectionLabel("PRESETS (HOLD TO SAVE)")
-                Spacer(Modifier.height(8.dp))
-                PresetRow(
-                    presets = cfg.presets,
-                    current = cfg.slots.associate { it.index to stateOf(it.index) },
-                    enabled = controlsEnabled,
-                    effectLabel = { p -> vm.c.presetLabel(p, cfg) },
-                    // Reads running / live / config, so it updates when any of them changes.
-                    isActive = { p -> running.let { vm.c.presetActive(p) } },
-                    onApply = { n ->
-                        if (cfg.presets.getOrNull(n) == null) {
-                            Toast.makeText(context, "Empty. Hold to save the current state as P${n + 1}", Toast.LENGTH_SHORT).show()
-                        } else {
-                            val r = vm.c.applyPreset(n)
-                            r.startMusic?.let(onStartMusic)
-                            r.message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
-                        }
-                    },
-                    onSave = { n -> vm.c.savePreset(n) },
-                )
-
-                // ------------------------------------------------------ brightness
-                Spacer(Modifier.height(12.dp))
-                SectionLabel("BRIGHTNESS (HOLD TO SLIDE)")
-                Spacer(Modifier.height(8.dp))
-                BrightnessControl(
-                    value = focusState.brightness,
-                    tint = lampColor(focusState.color),
-                    enabled = controlsEnabled,
-                    onChange = { v, final -> vm.setBrightness(v, final) },
-                )
-                Text(
-                    "Tap preset · Hold to slide · Double-tap = panic reset",
-                    color = H4.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-
-                // ------------------------------------------------------ effects anchor
-                Spacer(Modifier.height(10.dp))
-                val eff = running
+                Spacer(Modifier.weight(1f))
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 14.dp)
-                        .height(60.dp)
-                        .card(borderColor = if (eff != null) H4.Red else H4.Border, fill = H4.Surface2)
-                        .clickable(enabled = controlsEnabled || eff != null) { onOpenEffects() }
-                        .alpha(if (controlsEnabled || eff != null) 1f else 0.4f),
-                    horizontalArrangement = Arrangement.Center,
+                    Modifier.clip(CircleShape).then(lockGesture).padding(horizontal = Space.S, vertical = Space.S),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("⚡", color = H4.Amber, fontSize = 22.sp)
-                    Gap(10.dp)
-                    Text(
-                        if (eff != null) "${runningTitle ?: eff.title} RUNNING · OPEN" else "EFFECTS & STROBE  ▲",
-                        color = if (eff != null) H4.Red else H4.Text,
-                        fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    if (lockProgress > 0f) {
+                        val left = kotlin.math.ceil(3f - lockProgress * 3f).toInt().coerceAtLeast(0)
+                        Text(
+                            if (lockProgress >= 1f) "Release" else "${if (locked) "Unlocking" else "Locking"}… ${left}s",
+                            style = type.labelLarge, color = scheme.primary,
+                        )
+                    } else if (locked) {
+                        Icon(Icons.Filled.Lock, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+                        Gap(Space.XS)
+                        Text(if (showHints()) "Locked · hold 3 s" else "Locked", style = type.labelLarge, color = scheme.primary)
+                    } else {
+                        Dot(if (cfg.powerOn) H4.Green else scheme.error, 8.dp)
+                        Gap(Space.S)
+                        Text(
+                            (if (cfg.powerOn) "On" else "Off") + (if (showHints()) " · hold 3 s to lock" else ""),
+                            style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+        }
+        val controls: @Composable ColumnScope.() -> Unit = {
+            // ------------------------------------------------------ user presets
+            SectionHeader("Presets", hint = "Hold to save", top = Space.M)
+            PresetRow(
+                presets = cfg.presets,
+                current = cfg.slots.associate { it.index to stateOf(it.index) },
+                enabled = controlsEnabled,
+                effectLabel = { p -> vm.c.presetLabel(p, cfg) },
+                // Reads running / live / config, so it updates when any of them changes.
+                isActive = { p -> running.let { vm.c.presetActive(p) } },
+                onApply = { n ->
+                    if (cfg.presets.getOrNull(n) == null) {
+                        Toast.makeText(context, "Empty. Hold to save the current state as P${n + 1}", Toast.LENGTH_SHORT).show()
+                    } else {
+                        val r = vm.c.applyPreset(n)
+                        r.startMusic?.let(onStartMusic)
+                        r.message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                    }
+                },
+                onSave = { n -> vm.c.savePreset(n) },
+            )
+
+            // ------------------------------------------------------ colour temperature
+            SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.L)
+            ColorTempControl(
+                value = focusState.color,
+                enabled = controlsEnabled,
+                onChange = { v, final -> vm.setColor(v, final) },
+            )
+
+            // ------------------------------------------------------ brightness
+            SectionHeader("Brightness", hint = "Hold to slide", top = Space.L)
+            BrightnessControl(
+                value = focusState.brightness,
+                tint = lampColor(focusState.color),
+                enabled = controlsEnabled,
+                onChange = { v, final -> vm.setBrightness(v, final) },
+            )
+
+            // ------------------------------------------------------ effects
+            VGap(Space.L)
+            val eff = running
+            FilledTonalButton(
+                onClick = onOpenEffects,
+                enabled = controlsEnabled || eff != null,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                colors = if (eff != null) {
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer,
                     )
+                } else {
+                    ButtonDefaults.filledTonalButtonColors()
+                },
+            ) {
+                Text(
+                    if (eff != null) "${displayName(runningTitle ?: eff.title)} running · Open" else "Effects & strobe",
+                    style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            VGap(Space.L)
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
+            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), content = lamps)
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), content = controls)
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    lamps()
+                    controls()
                 }
             }
         }
@@ -320,16 +371,16 @@ fun MainScreen(
 
 @Composable
 private fun PowerButton(on: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(if (on) H4.Green.copy(alpha = 0.15f) else H4.Surface2)
-            .border(1.dp, if (on) H4.Green else H4.Border, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+    FilledIconToggleButton(
+        checked = on,
+        onCheckedChange = { onClick() },
+        modifier = Modifier.semantics { contentDescription = if (on) "Lights on" else "Lights off" },
+        colors = IconButtonDefaults.filledIconToggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            checkedContainerColor = H4.Green.copy(alpha = 0.2f),
+        ),
     ) {
-        PowerIcon(if (on) H4.Green else H4.Muted, Modifier.size(18.dp))
+        PowerIcon(if (on) H4.Green else MaterialTheme.colorScheme.onSurfaceVariant, Modifier.size(20.dp))
     }
 }
 
@@ -348,7 +399,7 @@ fun LightGrid(
     onLongPress: (Slot) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val gap = 10.dp
+        val gap = Space.Gutter
         val tileW = (maxWidth - gap * (cols - 1)) / cols
         // Fill the free height, but never taller than 1.4x the tile width.
         val tileH = ((maxHeight - gap * (rows - 1)) / rows).coerceAtMost(tileW * 1.4f)
@@ -371,6 +422,7 @@ fun LightGrid(
                             selected = slot.index in selected,
                             beamsRight = cols == 1 || c >= cols / 2.0,
                             enabled = enabled,
+                            compact = rows * cols > 4,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             onTap = { onTap(slot.index) },
                             onLongPress = { onLongPress(slot) },
@@ -393,90 +445,108 @@ private fun LightTile(
     selected: Boolean,
     beamsRight: Boolean,
     enabled: Boolean,
+    compact: Boolean,
     modifier: Modifier,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
     val assigned = slot.mac != null
     val tint = lampColor(color)
     val level = (brightness / 100f).coerceIn(0f, 1f)
     val on = level > 0f && (assigned || previewing)
     Box(
         modifier
-            .card(selected = selected)
-            .background(
-                if (on) Brush.radialGradient(listOf(tint.copy(alpha = 0.18f * level), Color.Transparent))
-                else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
+            // Selected = tonal accent fill (no outline), the same "on" language as the button groups.
+            // Flat M3 fill, no glow: the lamp icon shows the colour and brightness.
+            .card(
+                radius = Corner.XL,
+                // Selected = tonal fill in the lamp's own light colour (not the accent).
+                fill = if (selected) lerp(scheme.surfaceContainerHigh, tint, if (on) 0.18f + 0.17f * level else 0.12f)
+                else scheme.surfaceContainerHigh,
             )
             .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress)
-            .padding(10.dp),
+            .padding(Space.M),
     ) {
         val dot = when {
-            !assigned -> H4.Border
+            !assigned -> scheme.outlineVariant
             link == LinkState.READY -> H4.Green
-            link == LinkState.CONNECTING -> H4.Amber
-            else -> H4.Red
+            link == LinkState.CONNECTING -> H4.Warn
+            else -> scheme.error
         }
         // Fixed height: the dot must not jump when the % label appears / disappears.
-        Row(Modifier.height(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.height(24.dp).padding(start = Space.XS), verticalAlignment = Alignment.CenterVertically) {
             Dot(dot, 8.dp)
-            Gap(6.dp)
-            Text(
-                if (on) "${brightness.roundToInt()}%" else "",
-                color = H4.Muted, fontSize = 12.sp, lineHeight = 12.sp, maxLines = 1,
-            )
+            Gap(Space.S)
+            Text(if (on) "${brightness.roundToInt()}%" else "", style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
         }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 6.dp, y = (-6).dp)
-                .size(36.dp)
-                .clip(CircleShape)
-                .clickable(enabled = enabled, onClick = onLongPress),
-            contentAlignment = Alignment.Center,
+        IconButton(
+            onClick = onLongPress,
+            enabled = enabled,
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.S, y = (-Space.S)).size(40.dp),
         ) {
-            Icon(Icons.Filled.Edit, "Rename", tint = H4.Muted, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             HeadlightIcon(
-                tint = if (on) tint else H4.Muted.copy(alpha = if (assigned) 0.7f else 0.3f),
+                tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
                 beamsRight = !beamsRight, // mirror like the design: left lamp has dome on the left
                 glow = if (on) level else 0f,
-                modifier = Modifier.width(56.dp).height(36.dp),
+                modifier = if (compact) Modifier.width(40.dp).height(26.dp) else Modifier.width(56.dp).height(36.dp),
             )
-            Spacer(Modifier.height(6.dp))
+            VGap(Space.S)
             Text(
-                slot.name.uppercase(),
-                color = if (assigned) H4.Text else H4.Muted,
-                fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                slot.name,
+                style = if (compact) type.titleSmall else type.titleMedium,
+                color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (!assigned) Text("not assigned", color = H4.Muted, fontSize = 11.sp)
+            if (!assigned) Text("Not assigned", style = type.labelSmall, color = scheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun CurrentCard(title: String, label: String, tint: Color, level: Float) {
+    val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
             .fillMaxWidth()
-            .height(64.dp)
-            .card(radius = 14.dp),
+            .height(72.dp)
+            .card(fill = scheme.surfaceContainer),
     ) {
+        // Flat swatch of the current lamp colour (no gradient), dimmed with the brightness.
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .fillMaxWidth(0.45f)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, tint.copy(alpha = 0.10f + 0.35f * level), tint.copy(alpha = 0.05f))
-                    )
-                ),
+                .padding(end = Space.L)
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(lerp(scheme.surfaceContainerHighest, tint, 0.25f + 0.75f * level)),
         )
-        Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp)) {
-            Text(label, color = H4.Muted, fontSize = 12.sp)
-            Text(title, color = H4.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Column(Modifier.align(Alignment.CenterStart).padding(horizontal = Space.L)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            VGap(Space.XS)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/** One-time Material 3 card that lists the hidden gestures; "Got it" hides it for good. */
+@Composable
+private fun GestureTips(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Gestures") },
+        text = {
+            Text(
+                "Hold colour or brightness to slide · hold a preset to save · double-tap the background " +
+                    "for panic reset · hold the lock 3 s to lock",
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
+    )
 }

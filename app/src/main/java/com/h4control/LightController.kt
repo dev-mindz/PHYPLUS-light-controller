@@ -114,7 +114,7 @@ class LightController(context: Context) {
         if (!config.value.powerOn) scope.launch { repo.setPower(true) }
         val cfg = config.value
         lastMorse = clean
-        engine.startMorse(clean, allTargets(), cfg.rows, cfg.cols)
+        engine.startMorse(clean, effectTargets(), cfg.rows, cfg.cols)
         return true
     }
 
@@ -142,6 +142,11 @@ class LightController(context: Context) {
         musicPrefs.edit().putInt("delay", musicDelayMs.value).apply()
     }
 
+    fun setMusicHitMs(ms: Float) {
+        engine.musicHitMs.value = ms.coerceIn(60f, 800f)
+        musicPrefs.edit().putFloat("hit_ms", engine.musicHitMs.value).apply()
+    }
+
     fun setMusicSensitivity(v: Float) {
         musicSensitivity.value = v.coerceIn(0f, 1f)
         music.analyzer.sensitivity = musicSensitivity.value
@@ -151,7 +156,7 @@ class LightController(context: Context) {
     /** Capture is running: hand the beat to the engine. */
     private fun startMusicEffect() {
         val cfg = config.value
-        engine.startMusic({ music.frameAt(musicDelayMs.value) }, allTargets(), cfg.rows, cfg.cols)
+        engine.startMusic({ music.frameAt(musicDelayMs.value) }, effectTargets(), cfg.rows, cfg.cols)
     }
 
     /** Mic: needs RECORD_AUDIO (asked by the activity). */
@@ -174,6 +179,7 @@ class LightController(context: Context) {
         engine.musicMode.value = runCatching { MusicMode.valueOf(musicPrefs.getString("mode", "")!!) }
             .getOrDefault(MusicMode.BASS_FLASH)
         music.analyzer.sensitivity = musicSensitivity.value
+        engine.musicHitMs.value = musicPrefs.getFloat("hit_ms", com.h4control.effects.DEFAULT_HIT_MS)
         music.onStopped = { stopEffect() }
         // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.
         scope.launch {
@@ -218,7 +224,7 @@ class LightController(context: Context) {
         // Slider stream: at most one write per 50 ms.
         scope.launch {
             for (u in liveSignal) {
-                if (!effectsBusy) sendStates(_live.value)
+                sendStates(_live.value.filterKeys { !engine.owns(it) })
                 delay(50)
             }
         }
@@ -237,9 +243,8 @@ class LightController(context: Context) {
     }
 
     private fun onLampReady(mac: String) {
-        if (effectsBusy) return
         val cfg = config.value
-        val idx = cfg.slots.filter { it.mac == mac }.map { it.index }
+        val idx = cfg.slots.filter { it.mac == mac }.map { it.index }.filterNot { engine.owns(it) }
         sendStates(idx.associateWith { stateOf(it) })
     }
 
@@ -273,7 +278,8 @@ class LightController(context: Context) {
 
     private fun commit(states: Map<Int, SlotState>) {
         _live.update { it + states }
-        if (!effectsBusy) sendStates(states)
+        // Lamps that a running effect does not drive show the new light right away.
+        sendStates(states.filterKeys { !engine.owns(it) })
         scope.launch {
             repo.saveStates(states)
             // Wait until the stored config reflects the save, then drop only untouched live values.
@@ -393,7 +399,7 @@ class LightController(context: Context) {
         val count = p.settings?.flashCount ?: engine.flashCount.value
         return when (fx) {
             Effect.CUSTOM -> cfg.customEffects.firstOrNull { it.id == p.customId }?.name ?: "deleted effect"
-            Effect.MUSIC -> "♫ " + (p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m).title }.getOrNull() } ?: "MUSIC")
+            Effect.MUSIC -> "MUSIC · " + (p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m).title }.getOrNull() } ?: "MUSIC")
             Effect.MORSE -> "MORSE " + (p.morseText ?: "")
             else -> fx.title(count)
         }
@@ -428,11 +434,30 @@ class LightController(context: Context) {
         }
     }
 
-    /** An effect or the drum pads currently own the lamps. */
-    private val effectsBusy get() = engine.running.value != null || engine.padMode.value
 
     private fun allTargets(): List<EffectTarget> =
         config.value.slots.map { EffectTarget(it.index, it.row, it.col) }
+
+    /**
+     * Lamps selected on the main screen (null = all). Effects, music and Morse only drive these:
+     * the other lamps get no commands and keep their own solid light.
+     */
+    val selection = MutableStateFlow<Set<Int>?>(null)
+
+    /** Targets for an effect: the selected lamps, or every lamp when the selection is empty. */
+    private fun effectTargets(): List<EffectTarget> {
+        val sel = selection.value
+        val all = allTargets()
+        return if (sel == null) all else all.filter { it.index in sel }.ifEmpty { all }
+    }
+
+    /** Selection changed on the main screen: a running effect moves to the new set of lamps. */
+    fun selectionChanged(sel: Set<Int>?) {
+        if (selection.value == sel) return
+        selection.value = sel
+        // Nothing selected (a step on the way to another choice): the effect keeps its lamps.
+        if (!engine.padMode.value && sel?.isEmpty() != true) restartCurrent()
+    }
 
     fun enterPads() {
         music.stop()
@@ -440,6 +465,17 @@ class LightController(context: Context) {
     }
 
     fun pad(index: Int, on: Boolean) = engine.pad(index, on)
+
+    /** Stop button on the Pads tab: back to the normal light, and the pads stay ready. */
+    fun resetPads() {
+        music.stop()
+        scope.launch {
+            engine.stop()
+            if (!config.value.powerOn) repo.setPower(true)
+            restoreSolid(true)
+            engine.startPads(allTargets())
+        }
+    }
 
     fun exitPads() {
         scope.launch {
@@ -452,9 +488,7 @@ class LightController(context: Context) {
 
     fun startEffect(effect: Effect) {
         val cfg = config.value
-        // All slots take part: assigned lamps get the frames, every tile shows the preview.
-        val targets = allTargets()
-        engine.start(effect, targets, cfg.rows, cfg.cols)
+        engine.start(effect, effectTargets(), cfg.rows, cfg.cols)
     }
 
     private var lastCustom: CustomEffect? = null
@@ -462,7 +496,7 @@ class LightController(context: Context) {
     fun startCustom(e: CustomEffect) {
         val cfg = config.value
         lastCustom = e
-        engine.startCustom(e, allTargets(), cfg.rows, cfg.cols)
+        engine.startCustom(e, effectTargets(), cfg.rows, cfg.cols)
     }
 
     /** Restart whatever runs (after a setting that is read only at start changed). */
@@ -489,9 +523,15 @@ class LightController(context: Context) {
     /** Stop button, notification "Stop" and the double-tap panic reset all land here. */
     fun stopEffect() {
         scope.launch {
+            // Only the lamps the effect drove get commands; the others already show their light.
+            val driven = config.value.slots.map { it.index }.filter { engine.owns(it) }
             engine.stop()
-            if (!config.value.powerOn) repo.setPower(true)
-            restoreSolid(true)
+            if (!config.value.powerOn) {
+                repo.setPower(true)
+                restoreSolid(true)
+            } else {
+                sendStates(driven.associateWith { stateOf(it) }, true)
+            }
         }
     }
 
@@ -537,6 +577,9 @@ class LightController(context: Context) {
     }
     fun setOffByte(v: Int) = scope.launch { repo.setOffByte(v) }
     fun setDebug(on: Boolean) = scope.launch { repo.setDebug(on) }
+    fun setAccent(argb: Int?) = scope.launch { repo.setAccent(argb) }
+
+    fun setTipsSeen() = scope.launch { repo.setTipsSeen() }
 
     // ------------------------------------------------------------ debug tools
 

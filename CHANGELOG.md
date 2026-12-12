@@ -1,7 +1,85 @@
 # Changelog
 
 ## Unreleased
-- Debug screen: new DIAGNOSE tab ("Diagnose a bulb"). Scans every Bluetooth device, not only known lamps.
+- Custom effect editor in Material 3: filled block cards with a type icon, sentence-case labels,
+  filter chips with a check, Material icons for every block type and action, single lamps only
+  offered when the grid has more than two. Effects sheet: a fixed gap under the pinned preview.
+- No emoji or text symbols as icons anywhere: effect and music-mode tiles, toggles, play / stop,
+  repeat, steppers and the Scan button use Material icons (rounded).
+- Effects sheet: much less empty space above the tabs (compact drag handle), and the preview card has
+  the same size and place on every tab, pinned while the list scrolls (Music included).
+- Landscape: each tab's own settings move to the left pane under the preview (effect settings, pad
+  toggles, SOS, music source and start), the right pane keeps the rest.
+- "Lamps & grid" is now "Settings", with Lamps / Appearance / Advanced sections and a two-pane layout
+  in landscape (lamps left, app settings right).
+- Effects follow the lamp selection on the main screen: effects, custom effects, music and Morse only
+  send to the selected lamps (nothing selected = all lamps). The other lamps get no commands and keep
+  their own light, and changing their colour or brightness while an effect runs works right away.
+  Changing the selection moves a running effect to the new lamps. Pads keep one pad per lamp.
+- Bigger grids: Sweep runs over every single lamp (on 2x2: down the left column, up the right one),
+  and Pulse and Color shift flow as a wave over all lamps instead of two groups of two.
+- Effect tiles: holding a tile runs the effect until you let go again (momentary), and the tile
+  no longer stays square after a long press. A touch that stops a scrolling list never starts an effect.
+- The Stop button stays on the tab you are on (on Pads the pads stay ready).
+- Scrolling the Effects list with a finger on a tile no longer starts that effect.
+- Pads strobe flashes at the Rapid strobe rhythm, and its speed numbers show that real flash rate.
+- Music: new Hit length slider (how long the lights stay on after a bass hit).
+- Preview dots fade smoothly with the brightness (no more on/off jump at dim levels).
+- Test-round fixes: the Scan chip and tabs follow the accent / M3 shapes, selected lamp tiles take the
+  lamp's light colour, no emoji on the Effects button, Morse shows what it sends in the preview card,
+  rotation is no longer locked, gesture tips are a one-time dialog, Select all can deselect everything,
+  a Sync chip appears when the lamps differ, and the sheet reopens on the last or running tab.
+- Landscape: the main screen splits into two panes (lamps left, presets / colour / brightness right)
+  and the Effects sheet puts the preview and Stop on the left, the tab's controls on the right.
+- No more glows or gradients: lit pads, lamp tiles, lamp icons, preview dots and the "Now" card use flat Material 3 fills (the
+  card shows a small colour swatch). The Morse "Sending" card is shorter so the speed slider fits.
+- Material 3 Expressive: toolchain moved to Android Gradle plugin 9.1, Gradle 9.3, compileSdk 37 and
+  the latest Compose BOM. Option rows now use the official Expressive ToggleButton with connected
+  button-group shapes, and the theme uses the expressive (spring) motion scheme.
+- Material 3 restyle, step 1: the whole app now runs on a full Material 3 colour scheme (all colour
+  roles, surface containers, type and shape scale). The amber look stays the default.
+- New ACCENT COLOR setting on the Setup page: amber, orange, red, pink, purple, blue, cyan, green, white,
+  or a custom colour (hue / saturation / brightness picker with preview). It is remembered and drives
+  buttons, switches, sliders and highlights. Lamp colours (3000K yellow, cool white) and the
+  "connecting" status colour never change with it. Text on the accent picks black or white for contrast.
+- MD3 audit fixes: TalkBack roles and on/off state on effect tiles, colour temperature and
+  brightness buttons; 48 dp icon buttons; a one-time "Gestures" card on the main screen (hold to
+  slide / save, double-tap = panic, hold the lock) since hints are hidden; shared-axis slide between
+  main, setup, editor and debug, with Android predictive back; "selected" is a tonal fill everywhere
+  (lamp tiles, mapping slots, pads) instead of an outline; corner radii from one token scale
+  (`Corner`); content keeps a 640 dp max width on tablets / landscape.
+- Clean screens: help texts, tile subtitles ("L ⇄ R flash"), gesture hints ("Hold to slide") and the
+  option explanations only show while Debug mode is on. Errors and live status always show.
+- Colour temperature and brightness presets are Material 3 connected button groups (hold still slides).
+  Effect and music mode names in sentence case ("Wig-wag", "Bass + hats"). Music tab: the light
+  preview with the bass / hi-hat meters is at the top, like the preview on the other tabs. Main
+  screen: presets (now a connected button group too) sit above colour temperature. The music preview
+  card is the same size as on the other tabs. Greyed-out effects (same look as another one on this
+  grid) can be tapped again; tile order: Wig-wag, 3x strobe, Stack / Color shift, Rapid strobe,
+  Pulse / Sweep, Checker, HW flash / Demo.
+- Material 3 redesign (not just a reskin), every screen: one spacing scale on the 8 dp grid (`Space` in
+  `ui/Design.kt`), the M3 type scale instead of loose font sizes, sentence case, top app bars, section
+  headers with their value or hint on the right, filled tiles without outlines at rest (outline only when
+  selected), 16 dp screen margins and 56 dp main actions. No shadows (tonal surfaces only). Functions
+  and gestures are unchanged.
+  - Main: app bar with the connection chip and power toggle, "Now" card (with the double-tap hint),
+    rounder lamp tiles, compact colour temperature buttons, inverse-coloured active brightness,
+    full-width Effects & strobe button.
+  - Effects sheet: full-width tabs, options grouped in a card, 96 dp effect tiles, speed / sensitivity /
+    delay values in the section headers, filled start and tonal stop buttons, big SOS button. Option
+    toggles (Strobe, Multicolor, Alternate, Invert) are an M3 connected button group: 2 dp gaps, round
+    outer corners, and a toggle that is on morphs to fully round with the accent fill. Single-choice rows (sound source, grid layout, per
+    light / synced, strobe "off" level, debug tabs) use the same connected button group;
+    the effect tiles, presets and music modes are a standard button group of toggle buttons (round at rest, the chosen mode turns
+    square-ish with the accent fill); Morse Repeat is a 56 dp toggle button next to Flash text.
+  - Setup: app bar with back and Scan, device cards, Show all in the section header, Done button.
+  - Effect editor and Debug: app bars, section headers, M3 buttons and steppers.
+- The Material 3 Claude skill (hamen/material-3-skill, MIT) is included in `.claude/skills/material-3/`
+  as the design guide for this restyle.
+- Debug screen in Material 3, like the rest of the app: top app bar with clear / share icons, a connected
+  button group for the tabs and log filters, filled cards for lamps, raw frame, speed test, test sequence
+  and crash, sentence-case buttons with Material icons, and the app's spacing tokens.
+- Debug screen: new Diagnose tab ("Diagnose a bulb"). Scans every Bluetooth device, not only known lamps.
   Tap one to connect read-only: it records name, RSSI, raw advertisement (service UUIDs, manufacturer and
   service data) and every service, characteristic (with properties), readable value and descriptor. It never
   writes anything to the device. Shows which family the device matches (KVD/PHYPLUS, pwmLight, Kingto or

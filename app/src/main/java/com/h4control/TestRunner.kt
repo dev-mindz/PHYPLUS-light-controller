@@ -40,7 +40,7 @@ class TestRunner(private val c: LightController) {
     private val yesNo = listOf("YES", "NO", "NOT SURE")
 
     companion object {
-        const val REPEAT = "↻ REPEAT"
+        const val REPEAT = "REPEAT"
     }
 
     fun answer(a: String) {

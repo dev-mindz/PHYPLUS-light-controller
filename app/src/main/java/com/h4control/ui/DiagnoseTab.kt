@@ -1,23 +1,43 @@
 package com.h4control.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothSearching
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DataObject
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -28,7 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +60,7 @@ import com.h4control.ble.DiagDevice
 import com.h4control.ble.FamilyMatch
 
 /**
- * Debug → DIAGNOSE: scan every BLE device, tap one to read its advertisement and full GATT table
+ * Debug → Diagnose: scan every BLE device, tap one to read its advertisement and full GATT table
  * (read-only, nothing is written), see which lamp family it matches and share the report.
  */
 @Composable
@@ -52,19 +72,39 @@ internal fun DiagnoseTab(vm: MainViewModel) {
     val report = st.report
     when {
         report != null -> ReportView(report, onBack = { d.closeReport() })
-        st.busy != null -> Column(Modifier.fillMaxSize().padding(16.dp)) {
-            Column(Modifier.fillMaxWidth().card(borderColor = H4.Amber).padding(16.dp)) {
-                Text("Diagnosing ${st.busy}", color = H4.Amber, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text(st.step, color = H4.Text, fontSize = 14.sp)
-                Spacer(Modifier.height(4.dp))
-                Text("Read-only: nothing is sent to the device.", color = H4.Muted, fontSize = 12.sp)
-                Spacer(Modifier.height(12.dp))
-                SmallButton("CANCEL") { d.cancel() }
+        st.busy != null -> Busy(st.busy!!, st.step, onCancel = { d.cancel() })
+        else -> DeviceList(
+            st.scanning, st.devices, onScan = { if (st.scanning) d.stopScan() else d.startScan() },
+            onSort = { d.sortBySignal() }, onPick = { d.diagnose(it) },
+        )
+    }
+}
+
+/** A family match that is worth highlighting (known family, not a weak guess). */
+private val FamilyMatch.known get() = family != "Unknown" && confidence != Confidence.WEAK
+
+@Composable
+private fun Busy(mac: String, step: String, onCancel: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    Column(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
+        VGap(Space.S)
+        GroupCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                Gap(Space.L)
+                Column(Modifier.weight(1f)) {
+                    Text("Diagnosing", style = type.titleMedium, color = scheme.onSurface)
+                    Text(mac, style = type.bodySmall, color = scheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
+                }
             }
+            VGap(Space.L)
+            Text(step, style = type.bodyLarge, color = scheme.onSurface)
+            VGap(Space.XS)
+            SupportingText("Read-only: nothing is sent to the device.", always = true)
+            VGap(Space.M)
+            OutlinedButton(onClick = onCancel) { IconLabel(Icons.Rounded.Close, "Cancel") }
         }
-        else -> DeviceList(st.scanning, st.devices, onScan = { if (st.scanning) d.stopScan() else d.startScan() },
-            onSort = { d.sortBySignal() }, onPick = { d.diagnose(it) })
     }
 }
 
@@ -72,64 +112,109 @@ internal fun DiagnoseTab(vm: MainViewModel) {
 private fun DeviceList(
     scanning: Boolean, devices: List<DiagDevice>, onScan: () -> Unit, onSort: () -> Unit, onPick: (String) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Text(
-            "Shows every Bluetooth device nearby, not only known lamps. Tap one to connect and read its " +
-                "advertisement and all services and characteristics. Nothing is written to the device. " +
-                "Close the vendor app first: most bulbs accept one connection at a time.",
-            color = H4.Muted, fontSize = 12.sp, lineHeight = 16.sp,
-        )
-        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(if (scanning) H4.Surface2 else H4.Amber)
-                    .clickable(onClick = onScan).padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    if (scanning) "STOP SCAN" else "SCAN ALL DEVICES",
-                    color = if (scanning) H4.Text else Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Space.Screen, end = Space.Screen, bottom = Space.XXL),
+        verticalArrangement = Arrangement.spacedBy(Space.Gutter),
+    ) {
+        item {
+            Column {
+                SupportingText(
+                    "Shows every Bluetooth device nearby, not only known lamps. Tap one to connect and read its " +
+                        "advertisement and all services and characteristics. Nothing is written to the device. " +
+                        "Close the vendor app first: most bulbs accept one connection at a time.",
+                    Modifier.padding(top = Space.S),
                 )
-            }
-            Gap(8.dp)
-            SmallButton("SORT BY SIGNAL", onSort)
-            Spacer(Modifier.weight(1f))
-            Text("${devices.size}", color = H4.Muted, fontSize = 12.sp)
-        }
-        if (devices.isEmpty()) {
-            Text(
-                if (scanning) "Searching…" else "Tap SCAN ALL DEVICES.",
-                color = H4.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(devices, key = { it.mac }) { dev ->
-                val a = dev.advert
-                val hint = dev.hint
-                val known = hint.family != "Unknown" && hint.confidence != Confidence.WEAK
-                Column(
-                    Modifier.fillMaxWidth().card(borderColor = if (known) H4.Amber else H4.Border)
-                        .clickable { onPick(dev.mac) }.padding(horizontal = 12.dp, vertical = 10.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            a.name ?: "(no name)", color = if (a.name != null) H4.Text else H4.Muted,
-                            fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1,
-                        )
-                        Text("${a.rssi} dBm", color = H4.Muted, fontSize = 12.sp)
-                    }
-                    Text(dev.mac, color = H4.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                    val uuids = a.serviceUuids.joinToString(" ") { BulbFingerprint.shortName(it).take(8) }
-                    val mfr = a.manufacturerData.keys.joinToString(" ") { "0x%04X".format(it) }
-                    if (uuids.isNotEmpty() || mfr.isNotEmpty()) {
-                        Text(
-                            listOfNotNull(uuids.ifEmpty { null }?.let { "uuids $it" }, mfr.ifEmpty { null }?.let { "mfr $it" })
-                                .joinToString("  "),
-                            color = H4.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1,
+                Row(Modifier.padding(top = Space.M), verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalButton(onClick = onScan) {
+                        IconLabel(
+                            if (scanning) Icons.Rounded.BluetoothSearching else Icons.Rounded.Bluetooth,
+                            if (scanning) "Stop scan" else "Scan all devices",
                         )
                     }
-                    if (hint.family != "Unknown") Text(hint.family, color = if (known) H4.Amber else H4.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onSort, enabled = devices.size > 1) {
+                        IconLabel(Icons.AutoMirrored.Rounded.Sort, "Sort by signal")
+                    }
+                }
+                SectionHeader(
+                    "Nearby devices", top = Space.L,
+                    supporting = if (devices.isEmpty()) null else "${devices.size} found",
+                )
+                if (devices.isEmpty()) {
+                    Text(
+                        if (scanning) "Searching…" else "No devices yet. Tap Scan all devices.",
+                        style = type.bodyMedium, color = scheme.onSurfaceVariant,
+                    )
                 }
             }
         }
+        items(devices, key = { it.mac }) { dev -> DeviceCard(dev) { onPick(dev.mac) } }
+    }
+}
+
+@Composable
+private fun DeviceCard(dev: DiagDevice, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val a = dev.advert
+    val hint = dev.hint
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer, contentColor = scheme.onSurface),
+    ) {
+        Row(Modifier.padding(start = Space.L, top = Space.M, bottom = Space.M, end = Space.S), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (hint.known) Icons.Rounded.Lightbulb else Icons.Rounded.Bluetooth, null,
+                tint = if (hint.known) scheme.primary else scheme.onSurfaceVariant,
+            )
+            Gap(Space.L)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    a.name ?: "No name", style = type.titleMedium,
+                    color = if (a.name != null) scheme.onSurface else scheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${dev.mac} · ${a.rssi} dBm", style = type.bodySmall, color = scheme.onSurfaceVariant,
+                )
+                val uuids = a.serviceUuids.joinToString(" ") { BulbFingerprint.shortName(it).take(8) }
+                val mfr = a.manufacturerData.keys.joinToString(" ") { "0x%04X".format(it) }
+                if (uuids.isNotEmpty() || mfr.isNotEmpty()) {
+                    Text(
+                        listOfNotNull(uuids.ifEmpty { null }?.let { "uuids $it" }, mfr.ifEmpty { null }?.let { "mfr $it" })
+                            .joinToString("  "),
+                        style = type.bodySmall, color = scheme.onSurfaceVariant, fontFamily = FontFamily.Monospace,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (hint.family != "Unknown") {
+                    VGap(Space.S)
+                    FamilyTag(hint.family, hint.known)
+                }
+            }
+            Icon(Icons.Rounded.ChevronRight, "Diagnose", tint = scheme.onSurfaceVariant, modifier = Modifier.padding(start = Space.S))
+        }
+    }
+}
+
+/** Small label tag (M3 badge-like): primary container for a real match, neutral for a weak guess. */
+@Composable
+private fun FamilyTag(text: String, strong: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.clip(MaterialTheme.shapes.extraSmall)
+            .background(if (strong) scheme.primaryContainer else scheme.surfaceContainerHighest)
+            .padding(horizontal = Space.S, vertical = Space.XS),
+    ) {
+        Text(
+            text, style = MaterialTheme.typography.labelMedium,
+            color = if (strong) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -137,54 +222,89 @@ private fun DeviceList(
 private fun ReportView(r: BulbReport, onBack: () -> Unit) {
     val context = LocalContext.current
     val text = remember(r) { BulbReportFormat.text(r) }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallButton("← LIST", onBack)
-            Spacer(Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(H4.Amber)
-                    .clickable { shareText(context, "beamctl-diagnosis", text) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            ) { Text("SHARE TEXT", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-            SmallButton("SHARE JSON") { shareText(context, "beamctl-diagnosis", BulbReportFormat.json(r), ext = "json") }
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back to the device list") }
+            Gap(Space.XS)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    r.advert?.name ?: "No name", style = type.titleLarge, color = scheme.onSurface,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(r.mac, style = type.bodySmall, color = scheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Text(r.advert?.name ?: "(no name)", color = H4.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(r.mac, color = H4.Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-            Spacer(Modifier.height(8.dp))
+        VGap(Space.M)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+            Button(onClick = { shareText(context, "beamctl-diagnosis", text) }, Modifier.weight(1f)) {
+                IconLabel(Icons.Rounded.Share, "Share text")
+            }
+            OutlinedButton(
+                onClick = { shareText(context, "beamctl-diagnosis", BulbReportFormat.json(r), ext = "json") },
+                Modifier.weight(1f),
+            ) { IconLabel(Icons.Rounded.DataObject, "Share JSON") }
+        }
+
+        SectionHeader("Lamp family", top = Space.XL)
+        Column(verticalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             r.families.forEach { FamilyCard(it) }
             r.error?.let {
-                Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).card(borderColor = H4.Red).padding(12.dp)) {
-                    Text("COULD NOT READ GATT", color = H4.Red, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(it, color = H4.Text, fontSize = 13.sp)
+                Card(
+                    Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer),
+                ) {
+                    Row(Modifier.padding(Space.L)) {
+                        Icon(Icons.Rounded.ErrorOutline, null)
+                        Gap(Space.M)
+                        Column {
+                            Text("Could not read GATT", style = type.titleSmall)
+                            Text(it, style = type.bodyMedium)
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF050506))
-                    .horizontalScroll(rememberScrollState()).padding(8.dp),
-            ) {
-                Text(text, color = H4.Text, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp, softWrap = false)
-            }
-            Spacer(Modifier.height(30.dp))
         }
+
+        SectionHeader("Full report", top = Space.XL)
+        Box(
+            Modifier.fillMaxWidth().console().horizontalScroll(rememberScrollState()).padding(Space.M),
+        ) {
+            Text(
+                text, color = scheme.onSurface, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp,
+                softWrap = false,
+            )
+        }
+        VGap(Space.XXL)
     }
 }
 
 @Composable
 private fun FamilyCard(f: FamilyMatch) {
-    val color = when {
-        f.family == "Unknown" -> H4.Muted
-        f.confidence == Confidence.WEAK -> H4.Muted
-        else -> H4.Amber
-    }
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).card(borderColor = color).padding(12.dp)) {
-        Text(f.family, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text(
-            "${f.confidence.name.lowercase()} match · BeamCtl: ${f.beamCtl}",
-            color = H4.Text, fontSize = 12.sp,
-        )
-        Text(f.evidence, color = H4.Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val known = f.known
+    val content = if (known) scheme.onSecondaryContainer else scheme.onSurface
+    val sub: Color = if (known) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (known) scheme.secondaryContainer else scheme.surfaceContainer,
+            contentColor = content,
+        ),
+    ) {
+        Column(Modifier.padding(Space.L)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(f.family, style = type.titleMedium, color = content, modifier = Modifier.weight(1f))
+                FamilyTag(f.confidence.name.lowercase().replaceFirstChar { it.uppercase() } + " match", known)
+            }
+            VGap(Space.XS)
+            Text("BeamCtl: ${f.beamCtl}", style = type.bodyMedium, color = content)
+            VGap(Space.S)
+            Text(f.evidence, style = type.bodySmall, color = sub, fontFamily = FontFamily.Monospace)
+        }
     }
 }

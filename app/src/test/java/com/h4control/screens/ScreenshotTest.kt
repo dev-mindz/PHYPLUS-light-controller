@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -23,6 +24,8 @@ import com.h4control.ble.ServiceDump
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.MusicMode
+import com.h4control.ui.BeamColors
+import com.h4control.ui.DefaultAccent
 import com.h4control.ui.MainViewModel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -75,7 +78,11 @@ class ScreenshotTest {
 
     @After
     fun tearDown() {
+        // The settings store and the theme state live for the whole test process: reset the accent
+        // so a custom one cannot leak into the next test's screenshots.
+        if (::c.isInitialized) runCatching { runBlocking { c.setAccent(null).join() } }
         scenario?.close()
+        BeamColors.accent = DefaultAccent
         // Stop this test's background work so it cannot fail the next test.
         runCatching { runBlocking { c.engine.stop(fade = false) } }
         // This test's own Application controller is unused by the screen: stop it.
@@ -95,7 +102,7 @@ class ScreenshotTest {
     private fun main(block: () -> Unit) = scenario!!.onActivity { block() }
 
     /** Opens the app with two connected demo lamps, 3000K yellow at 75 %. */
-    private fun launch() {
+    private fun launch(tips: Boolean = false) {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario!!.onActivity { a ->
             c = ViewModelProvider(a)[MainViewModel::class.java].c
@@ -103,6 +110,7 @@ class ScreenshotTest {
         }
         runBlocking {
             withTimeout(10_000) { c.config.first { it.loaded } }
+            if (!tips) c.setTipsSeen().join() // the one-time gestures dialog is not part of the README shots
             c.assign(0, left).join()
             c.assign(1, right).join()
             withTimeout(10_000) { c.config.first { it.assignedMacs.size == 2 } }
@@ -123,10 +131,12 @@ class ScreenshotTest {
     }
 
     private fun look(color: Float, brightness: Float) {
-        main {
-            c.setColor(listOf(0, 1), color)
-            c.setBrightness(listOf(0, 1), brightness, final = true)
-        }
+        // One write at a time: colour and brightness both rewrite the slot list, and two writes in
+        // flight could race (the second one then reads the old slots).
+        main { c.setColor(listOf(0, 1), color) }
+        runBlocking { withTimeout(10_000) { c.config.first { cfg -> cfg.slots.all { it.state.color == color } } } }
+        ShadowLooper.idleMainLooper()
+        main { c.setBrightness(listOf(0, 1), brightness, final = true) }
         runBlocking {
             withTimeout(10_000) {
                 c.config.first { cfg -> cfg.slots.all { it.state.color == color && it.state.brightness == brightness } }
@@ -147,7 +157,7 @@ class ScreenshotTest {
     }
 
     private fun openSheet(tab: String? = null) {
-        compose.onNodeWithText("EFFECTS & STROBE", substring = true).performClick()
+        compose.onNodeWithText("Effects & strobe", substring = true, ignoreCase = true).performClick()
         settle()
         tab?.let {
             compose.onNodeWithText(it).performClick()
@@ -163,14 +173,95 @@ class ScreenshotTest {
     @Test fun effects() {
         launch()
         openSheet()
-        compose.onNodeWithText("L ⇄ R flash").performClick() // unique: preset P4 also says WIG-WAG
-        settle()
+        // Started in code: tapping the tile would scroll the sheet, and tile subtitles are hidden.
+        main { c.startEffect(Effect.WIG_WAG) }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
         shot("effects")
+    }
+
+    // Landscape (phone on its side): checks the 640 dp max width and how the sheet fits.
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeMain() {
+        launch()
+        shot("landscape-main")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeEffects() {
+        launch()
+        openSheet()
+        main { c.startEffect(Effect.WIG_WAG) }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
+        shot("landscape-effects")
+    }
+
+    // Landscape checks: each tab's own settings sit in the left pane under the pinned preview.
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapePads() {
+        launch()
+        openSheet("Pads")
+        runBlocking { withTimeout(5_000) { c.engine.padMode.first { it } } }
+        main { c.engine.padsStrobe.value = true }
+        shot("landscape-pads")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeMusic() {
+        launch()
+        openSheet("Music")
+        shot("landscape-music")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeMorse() {
+        launch()
+        openSheet("Morse")
+        main { c.setMorseText("Hello") }
+        shot("landscape-morse")
+    }
+
+    // Settings in landscape: the two-pane layout (lamps left, app settings right).
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeSettings() {
+        launch()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        main {
+            c.bus.demoScan(
+                listOf(
+                    ScannedDevice(left, "KLightPlus1A2B3C", -52, true),
+                    ScannedDevice(right, "KLightPlus4D5E6F", -58, true),
+                ),
+            )
+        }
+        shot("landscape-settings")
+    }
+
+    // The custom effect editor (New effect tile at the bottom of the Effects tab).
+    @Test fun editor() {
+        launch()
+        openSheet()
+        compose.onNodeWithText("New effect").performScrollTo().performClick()
+        settle()
+        shot("editor")
+    }
+
+    // Checks: first start shows the gestures dialog on top, the lamp grid keeps its size.
+    @Test fun tips() {
+        launch(tips = true)
+        shot("check-tips")
+    }
+
+    // Checks: lamps with different light show the Sync chip.
+    @Test fun outOfSync() {
+        launch()
+        main { c.setBrightness(listOf(1), 30f, true) }
+        shot("check-sync")
     }
 
     @Test fun pads() {
         launch()
-        openSheet("PADS")
+        openSheet("Pads")
         runBlocking { withTimeout(5_000) { c.engine.padMode.first { it } } }
         main {
             c.engine.padsStrobe.value = true
@@ -181,7 +272,7 @@ class ScreenshotTest {
 
     @Test fun music() {
         launch()
-        openSheet("MUSIC")
+        openSheet("Music")
         val frame = MusicFrame(0, bass = 0.82f, hats = 0.45f, level = 0.7f, bassHits = 1, hatHits = 1)
         main {
             c.setMusicMode(MusicMode.BASS_HATS)
@@ -195,7 +286,7 @@ class ScreenshotTest {
 
     @Test fun morse() {
         launch()
-        openSheet("MORSE")
+        openSheet("Morse")
         main {
             c.setMorseText("Hello")
             c.setMorseWpm(8) // slow, so the screenshot catches a letter
@@ -207,7 +298,7 @@ class ScreenshotTest {
 
     @Test fun connect() {
         launch()
-        compose.onNodeWithText("SCAN", substring = true).performClick()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
         settle()
         main {
             c.bus.demoScan(
@@ -221,13 +312,29 @@ class ScreenshotTest {
         shot("connect")
     }
 
+    /** Debug screen: the Log, Tools and Test tabs (only reachable in debug mode). */
+    @Test fun debugTabs() {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        compose.onNodeWithText("Open log").performClick()
+        settle()
+        shot("debug-log")
+        compose.onNodeWithText("Tools").performClick()
+        shot("debug-tools")
+        compose.onNodeWithText("Test").performClick()
+        shot("debug-test")
+        // Settings survive between tests in this JVM: leave debug mode off for the others.
+        runBlocking { c.setDebug(false).join() }
+    }
+
     @Test fun diagnose() {
         launch()
         runBlocking { c.setDebug(true).join() }
         settle()
-        compose.onNodeWithText("OPEN LOG", substring = true).performClick()
+        compose.onNodeWithText("Open log").performClick()
         settle()
-        compose.onNodeWithText("DIAGNOSE").performClick()
+        compose.onNodeWithText("Diagnose").performClick()
         val u = BulbFingerprint::short
         fun adv(name: String?, rssi: Int, uuids: List<Int>, mfr: Map<Int, ByteArray> = emptyMap()) =
             AdvertData(name, rssi, true, null, uuids.map(u), mfr, emptyMap(), null)
@@ -255,5 +362,29 @@ class ScreenshotTest {
         // Settings survive between tests in this JVM: leave debug mode off for the others.
         main { c.diagnoser.demo(emptyList(), null) }
         runBlocking { c.setDebug(false).join() }
+    }
+
+    /** Picks a blue accent (Material 3 primary) so the README shows that the colour is configurable. */
+    private fun blueAccent() {
+        runBlocking {
+            c.setAccent(0xFF4DA3FF.toInt()).join()
+            withTimeout(10_000) { c.config.first { it.accent == 0xFF4DA3FF.toInt() } }
+        }
+        settle()
+    }
+
+    @Test fun accent() {
+        launch()
+        blueAccent()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        compose.onNodeWithText("Accent colour").performScrollTo()
+        shot("accent")
+    }
+
+    @Test fun mainAccent() {
+        launch()
+        blueAccent()
+        shot("main-accent")
     }
 }

@@ -226,7 +226,7 @@ private fun ReportView(r: BulbReport, onBack: () -> Unit) {
     val type = MaterialTheme.typography
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back to the device list") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back to the device list", tint = scheme.onSurface) }
             Gap(Space.XS)
             Column(Modifier.weight(1f)) {
                 Text(

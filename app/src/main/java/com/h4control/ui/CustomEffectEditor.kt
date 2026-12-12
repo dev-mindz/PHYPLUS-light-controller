@@ -10,6 +10,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -35,15 +36,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.HourglassEmpty
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,7 +91,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     val running by vm.running.collectAsStateWithLifecycle()
     val original = remember(effectId) { cfg.customEffects.firstOrNull { it.id == effectId } }
     val id = remember(effectId) { original?.id ?: UUID.randomUUID().toString() }
-    var name by remember(effectId) { mutableStateOf(original?.name ?: "MY EFFECT ${cfg.customEffects.size + 1}") }
+    var name by remember(effectId) { mutableStateOf(original?.name ?: "My effect ${cfg.customEffects.size + 1}") }
     val steps = remember(effectId) {
         mutableStateListOf<Step>().apply {
             addAll(
@@ -97,7 +105,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     }
     var confirmDelete by remember { mutableStateOf(false) }
     var dirty by remember { mutableStateOf(false) }
-    fun current() = CustomEffect(id, name.trim().ifEmpty { "MY EFFECT" }, steps.toList())
+    fun current() = CustomEffect(id, name.trim().ifEmpty { "My effect" }, steps.toList())
     fun edit(i: Int, s: Step) { steps[i] = s; dirty = true }
 
     fun close() {
@@ -141,8 +149,10 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                     onDelete = { steps.removeAt(i); dirty = true },
                 )
                 if (i < steps.lastIndex) {
-                    Icon(Icons.Rounded.ArrowDownward, null, tint = H4.Muted,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.XS).size(18.dp))
+                    Icon(
+                        Icons.Rounded.ArrowDownward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.XS).size(18.dp),
+                    )
                 }
             }
             if (steps.isNotEmpty()) {
@@ -150,9 +160,9 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                     Modifier.align(Alignment.CenterHorizontally).padding(top = Space.S),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Repeat, null, tint = H4.Muted, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Repeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                     Gap(Space.XS)
-                    Text("Back to block 1", style = MaterialTheme.typography.labelMedium, color = H4.Muted)
+                    Text("Back to block 1", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -161,10 +171,8 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 StepType.entries.forEach { t ->
                     AssistChip(
                         onClick = { steps.add(Step(t)); dirty = true },
-                        label = { Text(t.label, style = MaterialTheme.typography.labelLarge) },
-                        leadingIcon = { Icon(Icons.Filled.Add, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
-                        colors = AssistChipDefaults.assistChipColors(labelColor = typeColor(t), leadingIconContentColor = typeColor(t)),
-                        border = BorderStroke(1.dp, typeColor(t)),
+                        label = { Text(displayName(t.label)) },
+                        leadingIcon = { Icon(t.icon, null, Modifier.size(AssistChipDefaults.IconSize)) },
                     )
                 }
             }
@@ -172,28 +180,29 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             VGap(Space.XL)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val trying = running == Effect.CUSTOM
-                val scheme = MaterialTheme.colorScheme
-                FilledTonalButton(
-                    onClick = { if (trying) vm.stopEffect() else vm.startCustom(current()) },
-                    modifier = Modifier.weight(1f).height(56.dp),
-                    colors = if (trying) {
-                        ButtonDefaults.filledTonalButtonColors(containerColor = scheme.error, contentColor = scheme.onError)
-                    } else {
-                        ButtonDefaults.filledTonalButtonColors()
-                    },
-                ) {
+                val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                     Icon(if (trying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
                     Gap(ButtonDefaults.IconSpacing)
                     Text(if (trying) "Stop" else "Try it", style = MaterialTheme.typography.titleMedium)
+                }
+                // Filled when it starts something, tonal while it runs (same as Flash text / music).
+                if (trying) {
+                    FilledTonalButton(onClick = { vm.stopEffect() }, modifier = Modifier.weight(1f).height(56.dp), content = content)
+                } else {
+                    Button(onClick = { vm.startCustom(current()) }, modifier = Modifier.weight(1f).height(56.dp), content = content)
                 }
                 if (original != null) {
                     Gap(Space.M)
                     OutlinedButton(
                         onClick = { confirmDelete = true },
                         modifier = Modifier.height(56.dp),
-                        border = BorderStroke(1.dp, H4.Red),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = H4.Red),
-                    ) { Text("Delete", style = MaterialTheme.typography.titleMedium) }
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) {
+                        Icon(Icons.Rounded.Delete, null, Modifier.size(ButtonDefaults.IconSize))
+                        Gap(ButtonDefaults.IconSpacing)
+                        Text("Delete", style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
             if (dirty && running == Effect.CUSTOM) {
@@ -207,30 +216,34 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
+            icon = { Icon(Icons.Rounded.Delete, null) },
             title = { Text("Delete \"${original?.name}\"?") },
+            text = { Text("This effect and the presets that use it will no longer play it.") },
             confirmButton = {
                 TextButton(onClick = { vm.c.deleteCustom(id); confirmDelete = false; close() }) {
-                    Text("Delete", color = H4.Red)
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("CANCEL") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
     }
 }
 
-private fun typeColor(t: StepType): Color = when (t) {
-    StepType.FLASH -> H4.Lamp
-    StepType.ON -> H4.Green
-    StepType.OFF -> H4.Red
-    StepType.WAIT -> Color(0xFF7DB7FF)
-    StepType.COLOR -> H4.CoolWhite
-}
+/** Material icon for each block type. */
+private val StepType.icon: ImageVector
+    get() = when (this) {
+        StepType.FLASH -> Icons.Rounded.Bolt
+        StepType.ON -> Icons.Rounded.Lightbulb
+        StepType.OFF -> Icons.Rounded.PowerSettingsNew
+        StepType.WAIT -> Icons.Rounded.HourglassEmpty
+        StepType.COLOR -> Icons.Rounded.Palette
+    }
 
 private fun targetLabel(t: Target, slots: List<Slot>): String = when (t) {
-    Target.All -> "ALL"
-    Target.Left -> "LEFT"
-    Target.Right -> "RIGHT"
-    is Target.Slot -> slots.getOrNull(t.index)?.name?.uppercase() ?: "LAMP ${t.index + 1}"
+    Target.All -> "All"
+    Target.Left -> "Left half"
+    Target.Right -> "Right half"
+    is Target.Slot -> slots.getOrNull(t.index)?.name ?: "Lamp ${t.index + 1}"
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -246,52 +259,61 @@ private fun BlockCard(
     onDown: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val tc = typeColor(step.type)
-    OutlinedCard(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.outlinedCardColors(containerColor = H4.Surface),
-        border = BorderStroke(1.dp, tc.copy(alpha = 0.5f)),
-    ) { Column(Modifier.padding(start = Space.L, end = Space.S, top = Space.S, bottom = Space.M)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${index + 1}", style = MaterialTheme.typography.labelMedium, color = H4.Muted)
-            Gap(Space.M)
-            Text(step.type.label, style = MaterialTheme.typography.titleMedium, color = tc)
-            Gap(Space.S)
-            Text(summary(step, slots), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            SmallIcon(Icons.Filled.KeyboardArrowUp, canUp, onUp)
-            SmallIcon(Icons.Filled.KeyboardArrowDown, canDown, onDown)
-            SmallIcon(Icons.Filled.Delete, true, onDelete, H4.Red)
-        }
-        if (step.type != StepType.WAIT) {
-            VGap(Space.S)
-            val targets = listOf(Target.All, Target.Left, Target.Right) + slots.map { Target.Slot(it.index) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                targets.forEach { t -> Choice(targetLabel(t, slots), step.target == t) { onChange(step.copy(target = t)) } }
+    val scheme = MaterialTheme.colorScheme
+    // M3 filled card: tonal surface, no coloured outline. The type shows as icon + title.
+    GroupCard(padding = 0.dp) {
+        Column(Modifier.padding(start = Space.L, end = Space.XS, top = Space.S, bottom = Space.L)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(scheme.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(step.type.icon, null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(20.dp)) }
+                Gap(Space.M)
+                Column(Modifier.weight(1f)) {
+                    Text("${index + 1}. ${displayName(step.type.label)}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                    Text(
+                        summary(step, slots), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                BlockAction(Icons.Rounded.KeyboardArrowUp, "Move up", canUp, onUp)
+                BlockAction(Icons.Rounded.KeyboardArrowDown, "Move down", canDown, onDown)
+                BlockAction(Icons.Rounded.Delete, "Delete block", true, onDelete)
             }
-        }
-        when (step.type) {
-            StepType.FLASH -> {
-                VGap(Space.S)
-                Stepper("TIMES", "${step.value}×", step.value > 1, step.value < 20,
-                    { onChange(step.copy(value = step.value - 1)) }, { onChange(step.copy(value = step.value + 1)) })
-            }
-            StepType.WAIT -> {
-                VGap(Space.S)
-                val i = WAIT_CHOICES.indexOfFirst { it >= step.value }.let { if (it < 0) WAIT_CHOICES.lastIndex else it }
-                Stepper("DURATION", formatMs(step.value), i > 0, i < WAIT_CHOICES.lastIndex,
-                    { onChange(step.copy(value = WAIT_CHOICES[i - 1])) }, { onChange(step.copy(value = WAIT_CHOICES[i + 1])) })
-            }
-            StepType.COLOR -> {
-                VGap(Space.S)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                    COLOR_CHOICES.forEach { (v, label) -> Choice(label, step.value == v) { onChange(step.copy(value = v)) } }
+            Column(Modifier.padding(end = Space.M)) {
+                if (step.type != StepType.WAIT) {
+                    VGap(Space.M)
+                    // Single lamps only when the grid has more than the two halves (or the block uses one).
+                    val lamps = if (slots.size > 2 || step.target is Target.Slot) slots.map { Target.Slot(it.index) } else emptyList()
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                        (listOf(Target.All, Target.Left, Target.Right) + lamps).forEach { t ->
+                            Choice(targetLabel(t, slots), step.target == t) { onChange(step.copy(target = t)) }
+                        }
+                    }
+                }
+                when (step.type) {
+                    StepType.FLASH -> {
+                        VGap(Space.S)
+                        Stepper("Times", "${step.value}x", step.value > 1, step.value < 20,
+                            { onChange(step.copy(value = step.value - 1)) }, { onChange(step.copy(value = step.value + 1)) })
+                    }
+                    StepType.WAIT -> {
+                        VGap(Space.S)
+                        val i = WAIT_CHOICES.indexOfFirst { it >= step.value }.let { if (it < 0) WAIT_CHOICES.lastIndex else it }
+                        Stepper("Duration", formatMs(step.value), i > 0, i < WAIT_CHOICES.lastIndex,
+                            { onChange(step.copy(value = WAIT_CHOICES[i - 1])) }, { onChange(step.copy(value = WAIT_CHOICES[i + 1])) })
+                    }
+                    StepType.COLOR -> {
+                        VGap(Space.S)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                            COLOR_CHOICES.forEach { (v, label) -> Choice(displayName(label), step.value == v) { onChange(step.copy(value = v)) } }
+                        }
+                    }
+                    else -> Unit
                 }
             }
-            else -> Unit
         }
-    } }
+    }
 }
 
 private fun formatMs(ms: Int) = if (ms >= 1000) "${ms / 1000.0}".removeSuffix(".0") + " s" else "$ms ms"
@@ -299,43 +321,42 @@ private fun formatMs(ms: Int) = if (ms >= 1000) "${ms / 1000.0}".removeSuffix(".
 private fun summary(s: Step, slots: List<Slot>): String {
     val t = targetLabel(s.target, slots)
     return when (s.type) {
-        StepType.FLASH -> "$t ${s.value}×"
+        StepType.FLASH -> "$t, ${s.value}x"
         StepType.ON -> "$t on"
         StepType.OFF -> "$t off"
         StepType.WAIT -> formatMs(s.value)
-        StepType.COLOR -> "$t: ${COLOR_CHOICES.firstOrNull { it.first == s.value }?.second ?: s.value}"
+        StepType.COLOR -> "$t: ${displayName(COLOR_CHOICES.firstOrNull { it.first == s.value }?.second ?: s.value.toString())}"
     }
 }
 
+/** M3 filter chip: 8 dp corners, a check icon when selected. */
 @Composable
 private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, style = MaterialTheme.typography.labelLarge) },
-        shape = CircleShape,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+        } else null,
     )
 }
 
 @Composable
 private fun Stepper(label: String, value: String, canDec: Boolean, canInc: Boolean, onDec: () -> Unit, onInc: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = H4.Muted, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         OutlinedIconButton(onClick = onDec, enabled = canDec) { Icon(Icons.Rounded.Remove, "Less") }
-        Text(value, color = H4.Accent, style = MaterialTheme.typography.titleMedium,
+        Text(value, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(72.dp))
         OutlinedIconButton(onClick = onInc, enabled = canInc) { Icon(Icons.Filled.Add, "More") }
     }
 }
 
+/** Standard M3 icon button (48 dp target) in on-surface-variant. */
 @Composable
-private fun SmallIcon(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    tint: Color = H4.Muted,
-) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
-        Icon(icon, null, tint = if (enabled) tint else H4.Border, modifier = Modifier.size(20.dp))
+private fun BlockAction(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(icon, description, modifier = Modifier.size(20.dp))
     }
 }

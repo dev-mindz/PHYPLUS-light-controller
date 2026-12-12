@@ -231,8 +231,8 @@ fun EffectsSheet(
                         VGap(Space.M)
                         previewCard()
                         // Scrolls only if a short screen cannot fit it all.
+                        VGap(Space.M)
                         Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
-                            VGap(Space.S)
                             side(true)
                             VGap(Space.S)
                         }
@@ -275,8 +275,9 @@ private fun ColumnScope.TabBody(tab: Int, content: @Composable ColumnScope.() ->
         // Tiles ignore a touch that only stops a moving list (see rememberScrollBusy).
         val busy = rememberScrollBusy(scroll)
         CompositionLocalProvider(LocalScrollBusy provides busy) {
+            // Fixed gap under the preview: the list scrolls away below it, never flush against it.
+            VGap(Space.M)
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
-                VGap(Space.M)
                 content()
                 VGap(Space.L)
             }

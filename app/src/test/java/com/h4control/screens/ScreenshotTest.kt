@@ -231,6 +231,15 @@ class ScreenshotTest {
         shot("landscape-settings")
     }
 
+    // The custom effect editor (New effect tile at the bottom of the Effects tab).
+    @Test fun editor() {
+        launch()
+        openSheet()
+        compose.onNodeWithText("New effect").performScrollTo().performClick()
+        settle()
+        shot("editor")
+    }
+
     // Checks: first start shows the gestures dialog on top, the lamp grid keeps its size.
     @Test fun tips() {
         launch(tips = true)

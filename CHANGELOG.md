@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Custom effect editor in Material 3: filled block cards with a type icon, sentence-case labels,
+  filter chips with a check, Material icons for every block type and action, single lamps only
+  offered when the grid has more than two. Effects sheet: a fixed gap under the pinned preview.
 - No emoji or text symbols as icons anywhere: effect and music-mode tiles, toggles, play / stop,
   repeat, steppers and the Scan button use Material icons (rounded).
 - Effects sheet: much less empty space above the tabs (compact drag handle), and the preview card has

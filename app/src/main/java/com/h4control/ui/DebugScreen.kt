@@ -130,6 +130,7 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
 
 // ---------------------------------------------------------------------- log
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LogTab() {
     var paused by rememberSaveable { mutableStateOf(false) }
@@ -195,23 +196,20 @@ private fun LogTab() {
         if (maxWidth > maxHeight && maxWidth >= 600.dp) {
             // Landscape: the filters stacked in a narrow side column, so the log gets the full height.
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.L)) {
-                // Two chips per row: all six filters and the pause button fit on a phone held sideways.
+                // M3 filter chips: as wide as their label, wrapping onto the next line.
                 Column(
                     Modifier.width(232.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
                 ) {
-                    filters.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                            pair.forEach { (key, label) ->
-                                val on = filter == key
-                                FilterChip(
-                                    selected = on, onClick = { filter = key },
-                                    label = { Text(label) },
-                                    leadingIcon = if (on) {
-                                        { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                                    } else null,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                        filters.forEach { (key, label) ->
+                            val on = filter == key
+                            FilterChip(
+                                selected = on, onClick = { filter = key },
+                                label = { Text(label) },
+                                leadingIcon = if (on) {
+                                    { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                                } else null,
+                            )
                         }
                     }
                     VGap(Space.S)

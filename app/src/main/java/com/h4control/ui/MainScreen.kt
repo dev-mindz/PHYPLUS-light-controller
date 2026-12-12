@@ -292,7 +292,16 @@ fun MainScreen(
             }
 
         }
-        val controls: @Composable ColumnScope.() -> Unit = {
+        // Landscape: under the lamps on the left pane, so the right pane fits without scrolling.
+        val colorTemp: @Composable ColumnScope.() -> Unit = {
+            SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.L)
+            ColorTempControl(
+                value = focusState.color,
+                enabled = controlsEnabled,
+                onChange = { v, final -> vm.setColor(v, final) },
+            )
+        }
+        val controls: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
             // ------------------------------------------------------ user presets
             SectionHeader("Presets", hint = "Hold to save", top = Space.M)
             PresetRow(
@@ -302,6 +311,7 @@ fun MainScreen(
                 effectLabel = { p -> vm.c.presetLabel(p, cfg) },
                 // Reads running / live / config, so it updates when any of them changes.
                 isActive = { p -> running.let { vm.c.presetActive(p) } },
+                liveFrame = if (running != null && !padMode) preview.entries.minByOrNull { it.key }?.value else null,
                 onApply = { n ->
                     if (cfg.presets.getOrNull(n) == null) {
                         Toast.makeText(context, "Empty. Hold to save the current state as P${n + 1}", Toast.LENGTH_SHORT).show()
@@ -315,12 +325,7 @@ fun MainScreen(
             )
 
             // ------------------------------------------------------ colour temperature
-            SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.L)
-            ColorTempControl(
-                value = focusState.color,
-                enabled = controlsEnabled,
-                onChange = { v, final -> vm.setColor(v, final) },
-            )
+            if (!landscape) colorTemp()
 
             // ------------------------------------------------------ brightness
             SectionHeader("Brightness", hint = "Hold to slide", top = Space.L)
@@ -356,13 +361,17 @@ fun MainScreen(
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
             if (maxWidth > maxHeight && maxWidth >= 600.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
-                    Column(Modifier.weight(1f).fillMaxHeight(), content = lamps)
-                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), content = controls)
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        lamps()
+                        colorTemp()
+                        VGap(Space.M)
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { controls(true) }
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
                     lamps()
-                    controls()
+                    controls(false)
                 }
             }
         }

@@ -2,6 +2,7 @@ package com.h4control.screens
 
 import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -164,11 +165,27 @@ class ScreenshotTest {
             compose.onNodeWithText(it).performClick()
             settle()
         }
+        // On a phone the Effects tab opens at the top. Robolectric can open it scrolled a bit, so
+        // bring the first tile row into view (a scroll, never a drag that could close the sheet).
+        if (tab == null) {
+            runCatching { compose.onNodeWithText("Wig-wag", ignoreCase = true).performScrollTo() }
+            settle()
+        }
     }
 
     @Test fun main() {
         launch()
+        // P1 holds the look on screen: tapped, it takes the colour of its light.
+        compose.onNodeWithContentDescription("Preset 1", substring = true).performClick()
         shot("main")
+    }
+
+    // Checks: a tapped effect preset (P4 = wig-wag) follows the live effect.
+    @Test fun presetEffect() {
+        launch()
+        compose.onNodeWithContentDescription("Preset 4", substring = true).performClick()
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
+        shot("check-preset-effect")
     }
 
     @Test fun effects() {

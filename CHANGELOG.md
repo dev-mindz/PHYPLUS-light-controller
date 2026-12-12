@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- M3 audit fixes: New effect slides in over the Effects sheet, which stays open with its tab and
+  scroll position, and slides away again with an animation (back arrow, back button or the
+  predictive back gesture).
+- Presets show their number as dice pips, no text. The preset you tapped takes its light colour
+  and follows a running effect (a strobe preset blinks along); untapped presets stay neutral.
+- Landscape: colour temperature sits under the lamps on the left; pads are bigger with the strobe
+  speed slider in the left pane; the Debug log has its filters stacked on the left; the custom
+  effect editor uses two panes; the custom accent dialog scrolls.
+- Diagnose report: one back arrow (top bar or back button) returns to the device list; the
+  "Strong match" tag uses the primary colour.
+- Settings: no Done button (back leaves), both landscape panes look the same; Scan and Save are text
+  buttons in the top bar. Morse preview says what to do, "5s", "Then repeats from block 1",
+  48 dp icon buttons in Grid mapping.
 - Custom effect editor in Material 3: filled block cards with a type icon, sentence-case labels,
   filter chips with a check, Material icons for every block type and action, single lamps only
   offered when the grid has more than two. Effects sheet: a fixed gap under the pinned preview.

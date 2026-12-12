@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothSearching
@@ -71,7 +70,7 @@ internal fun DiagnoseTab(vm: MainViewModel) {
 
     val report = st.report
     when {
-        report != null -> ReportView(report, onBack = { d.closeReport() })
+        report != null -> ReportView(report)
         st.busy != null -> Busy(st.busy!!, st.step, onCancel = { d.cancel() })
         else -> DeviceList(
             st.scanning, st.devices, onScan = { if (st.scanning) d.stopScan() else d.startScan() },
@@ -208,34 +207,26 @@ private fun FamilyTag(text: String, strong: Boolean) {
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier.clip(MaterialTheme.shapes.extraSmall)
-            .background(if (strong) scheme.primaryContainer else scheme.surfaceContainerHighest)
+            // Strong: primary fill, so it stands out on the secondary-container family card too.
+            .background(if (strong) scheme.primary else scheme.surfaceContainerHighest)
             .padding(horizontal = Space.S, vertical = Space.XS),
     ) {
         Text(
             text, style = MaterialTheme.typography.labelMedium,
-            color = if (strong) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+            color = if (strong) scheme.onPrimary else scheme.onSurfaceVariant,
         )
     }
 }
 
 @Composable
-private fun ReportView(r: BulbReport, onBack: () -> Unit) {
+private fun ReportView(r: BulbReport) {
     val context = LocalContext.current
     val text = remember(r) { BulbReportFormat.text(r) }
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back to the device list", tint = scheme.onSurface) }
-            Gap(Space.XS)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    r.advert?.name ?: "No name", style = type.titleLarge, color = scheme.onSurface,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(r.mac, style = type.bodySmall, color = scheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
-            }
-        }
+        // The name is the top bar title (DebugScreen); its back arrow returns to the device list.
+        Text(r.mac, style = type.bodyMedium, color = scheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
         VGap(Space.M)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Button(onClick = { shareText(context, "beamctl-diagnosis", text) }, Modifier.weight(1f)) {

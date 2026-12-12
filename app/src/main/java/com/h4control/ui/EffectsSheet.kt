@@ -189,13 +189,13 @@ fun EffectsSheet(
           // The same preview card, same size and place, on every tab. It never scrolls.
           val previewCard: @Composable () -> Unit = {
             if (tab == TAB_MUSIC) MusicPreviewCard(vm, cfg.rows, cfg.cols, preview, running)
-            else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
+            else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights, morseTab = tab == TAB_MORSE)
           }
           // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
           val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
             when (tab) {
                 TAB_EFFECTS -> EffectSettings(vm, multicolor, card = !landscape)
-                TAB_PADS -> PadsToggles(vm)
+                TAB_PADS -> PadsToggles(vm, landscape)
                 TAB_MUSIC -> MusicSource(vm, running, onStartMusic, top = if (landscape) 0.dp else Space.S)
                 else -> SosButton(vm, running)
             }
@@ -203,7 +203,7 @@ fun EffectsSheet(
           val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
             when (tab) {
                 TAB_EFFECTS -> EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom, first = landscape)
-                TAB_PADS -> PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor)
+                TAB_PADS -> PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor, landscape)
                 TAB_MUSIC -> MusicTab(vm, running, multicolor, first = landscape)
                 else -> MorseTab(vm, running, first = landscape)
             }
@@ -311,6 +311,7 @@ private fun EffectPreviewCard(
     preview: Map<Int, PreviewFrame>,
     running: Effect?,
     hasLights: Boolean,
+    morseTab: Boolean = false,
 ) {
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
     val morseCursor by vm.c.engine.morseCursor.collectAsStateWithLifecycle()
@@ -350,7 +351,9 @@ private fun EffectPreviewCard(
             Text(
                 when {
                     pads -> if (padsStrobe) "Pads · strobe" else "Pads"
-                    else -> runningTitle?.let(::displayName) ?: "Tap an effect"
+                    running != null -> runningTitle?.let(::displayName) ?: displayName(running.title)
+                    morseTab -> "Type a text, then Flash text"
+                    else -> "Tap an effect"
                 },
                 color = if (running != null || pads) H4.Accent else H4.Muted,
                 style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -524,7 +527,7 @@ private fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top: 
 
 /** Strobe / Multicolor / Invert for the pads (left pane in landscape, above the pads in portrait). */
 @Composable
-private fun PadsToggles(vm: MainViewModel) {
+private fun PadsToggles(vm: MainViewModel, landscape: Boolean = false) {
     val padsInvert by vm.padsInvert.collectAsStateWithLifecycle()
     val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
     val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
@@ -542,6 +545,12 @@ private fun PadsToggles(vm: MainViewModel) {
         } + " Multi-touch works; colours from the main screen.",
         Modifier.padding(top = Space.S),
     )
+    if (landscape) {
+        // Landscape: the speed slider sits here, between the toggles and Stop, so the pads get
+        // the whole right pane.
+        val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
+        SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true)
+    }
     VGap(Space.L)
 }
 
@@ -553,6 +562,7 @@ private fun ColumnScope.PadsTab(
     slots: List<Slot>,
     preview: Map<Int, PreviewFrame>,
     multicolor: Boolean,
+    landscape: Boolean = false,
 ) {
     // While this tab is visible the pads own the lamps (all dark until a pad is held).
     DisposableEffect(Unit) {
@@ -561,6 +571,10 @@ private fun ColumnScope.PadsTab(
     }
     val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
     PadGrid(rows, cols, slots, preview, Modifier.weight(1f)) { i, on -> vm.pad(i, on) }
+    if (landscape) {
+        VGap(Space.M)
+        return
+    }
     SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true)
 }
 

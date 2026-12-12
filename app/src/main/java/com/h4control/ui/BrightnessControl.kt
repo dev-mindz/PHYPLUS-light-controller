@@ -1,5 +1,6 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.background
@@ -59,7 +60,7 @@ fun BrightnessControl(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(50))
+                    .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Box(
@@ -67,7 +68,7 @@ fun BrightnessControl(
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
                         .fillMaxWidth(v / 100f)
-                        .clip(RoundedCornerShape(50))
+                        .clip(CircleShape)
                         .background(Brush.horizontalGradient(listOf(tint, tint.copy(alpha = 0.25f)))),
                 )
                 Text(

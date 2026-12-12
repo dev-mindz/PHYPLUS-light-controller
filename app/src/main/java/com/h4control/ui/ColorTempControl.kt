@@ -1,5 +1,6 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.padding
 
@@ -68,7 +69,7 @@ fun ColorTempControl(
             BoxWithConstraints(
                 Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(50))
+                    .clip(CircleShape)
                     .background(Brush.horizontalGradient(listOf(lampColor(100f), lampColor(50f), lampColor(0f)))),
             ) {
                 val x = maxWidth * f

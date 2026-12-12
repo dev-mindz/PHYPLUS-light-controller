@@ -173,7 +173,6 @@ class MainActivity : ComponentActivity() {
         // Material 3 shared-axis (X) transition between the full screens: forward slides in from the
         // right, back slides out to the right. Main = level 0, the other screens = level 1.
         val screen = when {
-            customEdit != null -> "editor"
             debugOpen && cfg.debug -> "debug"
             setupOpen -> "setup"
             else -> "main"
@@ -194,10 +193,6 @@ class MainActivity : ComponentActivity() {
             label = "screen",
         ) { target ->
             when (target) {
-                "editor" -> com.h4control.ui.CustomEffectEditor(vm, customEdit?.ifEmpty { null }) {
-                    customEdit = null
-                    effectsOpen = true // back to the effects page
-                }
                 "debug" -> com.h4control.ui.DebugScreen(vm) { debugOpen = false }
                 "setup" -> SetupScreen(
                     vm, setupFocus,
@@ -222,9 +217,22 @@ class MainActivity : ComponentActivity() {
             EffectsSheet(
                 vm,
                 onDismiss = { effectsOpen = false },
-                onEditCustom = { id -> effectsOpen = false; customEdit = id ?: "" },
+                onEditCustom = { id -> customEdit = id ?: "" },
                 onStartMusic = { startMusic(it) },
             )
+        }
+
+        // The custom effect editor slides in over the effects sheet, which stays open underneath with
+        // its tab and scroll position, and is there again when the editor slides away.
+        customEdit?.let { editing ->
+            com.h4control.ui.SlideOverScreen(
+                onClosed = {
+                    customEdit = null
+                    if (vm.c.engine.running.value == com.h4control.effects.Effect.CUSTOM) vm.stopEffect()
+                },
+            ) { close ->
+                com.h4control.ui.CustomEffectEditor(vm, editing.ifEmpty { null }, onClose = close)
+            }
         }
 
         editIndex?.let { idx ->

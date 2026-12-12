@@ -1,27 +1,27 @@
 package com.h4control.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,14 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.h4control.data.Preset
 import com.h4control.data.SlotState
 import kotlin.math.roundToInt
@@ -49,6 +45,10 @@ import kotlin.math.roundToInt
 /**
  * Four user presets: tap = apply, hold = "save the current state here?" (OK / CANCEL).
  * A preset holds the whole state: lights, colour, brightness and the running effect / music mode.
+ *
+ * Each button shows its number as dice pips, no text. The preset the user tapped takes the colour
+ * of its light while the lights still show it, and follows the live effect (a strobe preset
+ * blinks along). Untapped presets stay neutral.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -56,82 +56,79 @@ fun PresetRow(
     presets: List<Preset?>,
     current: Map<Int, SlotState>,
     enabled: Boolean,
-    /** Name of the effect a preset runs, or null for solid light. */
+    /** Name of the effect a preset runs, or null for solid light (TalkBack only). */
     effectLabel: (Preset) -> String?,
     /** The app shows exactly this preset now. */
     isActive: (Preset) -> Boolean,
+    /** Live effect frame of the first lamp, or null when no effect runs. */
+    liveFrame: com.h4control.effects.PreviewFrame? = null,
     onApply: (Int) -> Unit,
     onSave: (Int) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     var confirm by remember { mutableStateOf<Int?>(null) }
+    var tapped by rememberSaveable { mutableStateOf<Int?>(null) }
 
     val scheme = MaterialTheme.colorScheme
-    val type = MaterialTheme.typography
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         presets.forEachIndexed { n, p ->
             val states = p?.states?.filterKeys { it in current.keys }.orEmpty()
             val first = states.values.firstOrNull()
-            val mixed = states.values.distinct().size > 1
-            val active = p != null && isActive(p)
-            val fx = p?.let(effectLabel)
-            // M3 connected button group (like colour temperature and brightness): the preset that
-            // matches the lights now is fully round with the accent fill.
+            val shown = p != null && tapped == n && isActive(p)
+            val neutral = scheme.surfaceContainerHighest
+            // Solid preset: its own light. Effect preset: the live frame, so it blinks with the lamps.
+            val lit: Color? = when {
+                !shown || p == null -> null
+                p.power == false -> null
+                liveFrame != null && p.effect != null ->
+                    lerp(neutral, lampColor(liveFrame.color), (liveFrame.brightness / 100f).coerceIn(0f, 1f))
+                first != null -> lerp(neutral, lampColor(first.color), (0.35f + 0.65f * first.brightness / 100f).coerceIn(0f, 1f))
+                else -> null
+            }
+            val calm by animateColorAsState(lit ?: neutral, label = "bg")
+            // No fade while an effect drives the colour: a strobe must stay crisp.
+            val bg = if (lit != null && liveFrame != null && p?.effect != null) lit else calm
+            val pip = when {
+                p == null -> scheme.onSurfaceVariant.copy(alpha = 0.38f)
+                lit != null -> contentColorOn(bg)
+                else -> scheme.onSurface
+            }
             val interaction = remember { MutableInteractionSource() }
-            val shape = connectedItemShape(n, presets.size, active, 72.dp)
-            val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHighest, label = "bg")
-            val fg by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurface, label = "fg")
-            Column(
+            val shape = connectedItemShape(n, presets.size, shown, 64.dp)
+            val fx = p?.let(effectLabel)
+            Box(
                 Modifier
                     .weight(1f)
-                    .height(72.dp)
+                    .height(64.dp)
                     .clip(shape)
                     .background(bg)
                     .combinedClickable(
                         interactionSource = interaction,
                         indication = LocalIndication.current,
                         enabled = enabled,
-                        onClick = { onApply(n) },
+                        onClick = {
+                            if (p != null) tapped = n
+                            onApply(n)
+                        },
                         onLongClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             confirm = n
                         },
                     )
                     .alpha(if (enabled) 1f else 0.4f)
-                    .padding(horizontal = Space.S, vertical = Space.S),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (first != null) {
-                        val c1 = lampColor(first.color)
-                        val c2 = lampColor(states.values.last().color)
-                        Box(
-                            Modifier.size(10.dp).clip(CircleShape).background(
-                                Brush.horizontalGradient(0.5f to c1, 0.5f to c2),
-                            ).alpha(0.4f + 0.6f * first.brightness / 100f),
-                        )
-                        Gap(Space.XS + 2.dp)
-                    }
-                    Text("P${n + 1}", style = type.titleSmall, color = fg)
-                }
-                // Line 1: the light. Line 2: the effect it runs (blank for solid light).
-                Text(
-                    when {
-                        first == null -> "Empty"
-                        p?.power == false -> "Lights off"
-                        mixed -> "Mixed"
-                        else -> "${kelvinOf(first.color)}K ${first.brightness.roundToInt()}%"
+                    .semantics {
+                        contentDescription = "Preset ${n + 1}: " + when {
+                            p == null -> "empty"
+                            p.power == false -> "lights off"
+                            fx != null -> displayName(fx)
+                            first != null -> "${kelvinOf(first.color)}K ${first.brightness.roundToInt()}%"
+                            else -> "saved"
+                        }
+                        selected = shown
                     },
-                    style = type.labelSmall, color = fg.copy(alpha = 0.75f),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                if (fx != null && p?.power != false) {
-                    Text(
-                        displayName(fx), style = type.labelSmall, color = if (active) fg else scheme.primary,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                contentAlignment = Alignment.Center,
+            ) {
+                DicePips(n + 1, pip, hollow = p == null, modifier = Modifier.size(28.dp))
             }
         }
     }
@@ -152,5 +149,28 @@ fun PresetRow(
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
+    }
+}
+
+/** Dice face for 1 to 6: filled pips, or rings for an empty preset. */
+@Composable
+private fun DicePips(count: Int, color: Color, hollow: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val r = size.minDimension * 0.11f
+        val lo = size.minDimension * 0.2f
+        val hi = size.minDimension * 0.8f
+        val mid = size.minDimension * 0.5f
+        val spots = when (count) {
+            1 -> listOf(mid to mid)
+            2 -> listOf(lo to hi, hi to lo)
+            3 -> listOf(lo to hi, mid to mid, hi to lo)
+            4 -> listOf(lo to lo, hi to lo, lo to hi, hi to hi)
+            5 -> listOf(lo to lo, hi to lo, mid to mid, lo to hi, hi to hi)
+            else -> listOf(lo to lo, hi to lo, lo to mid, hi to mid, lo to hi, hi to hi)
+        }
+        for ((x, y) in spots) {
+            if (hollow) drawCircle(color, r, Offset(x, y), style = Stroke(r * 0.45f))
+            else drawCircle(color, r, Offset(x, y))
+        }
     }
 }

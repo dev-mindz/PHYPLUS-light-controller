@@ -58,6 +58,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Brightness 100 / 75 / 50 / 25 %, or hold for a slider.
 - Four user presets (P1–P4): hold to save the whole current state (lights on/off, colour and brightness
   per light, the running effect, music mode or Morse text and the effect settings), tap to bring it all back.
+  The buttons show dice pips; the tapped preset lights up in its colour and blinks along with its effect.
 - Power on/off, per-lamp selection, lock (hold 3 s), double-tap = panic reset to normal light.
 
 **Effects** (tap = on/off, hold = only while pressed)

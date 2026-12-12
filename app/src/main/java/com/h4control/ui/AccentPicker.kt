@@ -1,5 +1,7 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -137,7 +139,8 @@ private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: 
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text("Custom accent colour") },
         text = {
-            Column {
+            // M3: dialog content scrolls when it does not fit (landscape phones).
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).clip(CircleShape).background(picked))
                     Spacer(Modifier.size(12.dp))

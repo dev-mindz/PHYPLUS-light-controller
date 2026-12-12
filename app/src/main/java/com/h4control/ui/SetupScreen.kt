@@ -125,7 +125,8 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
     val type = MaterialTheme.typography
     Column(Modifier.fillMaxSize().background(scheme.surface)) {
       BeamTopBar("Settings", onBack = onDone) {
-          FilledTonalButton(onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) }) {
+          // M3 top app bar actions are icon or text buttons, not filled ones.
+          TextButton(onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) }) {
               Icon(
                   if (scanning) Icons.Rounded.BluetoothSearching else Icons.Rounded.Bluetooth, null,
                   Modifier.size(ButtonDefaults.IconSize),
@@ -351,10 +352,8 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             )
         }
 
+        // No Done button: the top bar back arrow and system back leave Settings (M3).
         VGap(Space.XXL)
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("Done", style = type.titleMedium)
-        }
         Text(
             "${com.h4control.BuildConfig.APP_NAME} v${com.h4control.BuildConfig.VERSION_NAME} (build ${com.h4control.BuildConfig.VERSION_CODE})",
             style = type.labelMedium, color = scheme.onSurfaceVariant,
@@ -368,12 +367,8 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             // on the right; each pane scrolls on its own.
             Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                 Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), content = lampsPane)
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.L)
-                        .clip(MaterialTheme.shapes.large).background(scheme.surfaceContainerLow)
-                        .verticalScroll(rememberScrollState()).padding(horizontal = Space.XL),
-                ) {
-                    VGap(Space.S)
+                // Both panes look the same: plain surface, each scrolls on its own.
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     appPane()
                 }
             }
@@ -441,7 +436,7 @@ private fun BlinkButton(state: String?, onClick: () -> Unit) {
 @Composable
 private fun Badge(text: String, color: Color) {
     Box(
-        Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.15f))
+        Modifier.clip(CircleShape).background(color.copy(alpha = 0.15f))
             .padding(horizontal = Space.L, vertical = Space.S + 2.dp),
     ) { Text(text, color = color, style = MaterialTheme.typography.labelLarge) }
 }
@@ -514,13 +509,13 @@ private fun MappingTile(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onBlink, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onBlink) {
                 HeadlightIcon(
                     tint = if (blinkState != null) H4.Accent else H4.Muted,
                     modifier = Modifier.width(22.dp).height(14.dp),
                 )
             }
-            IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onEdit) {
                 Icon(Icons.Filled.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))
             }
         }

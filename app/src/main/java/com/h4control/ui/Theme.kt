@@ -238,9 +238,9 @@ fun Pill(
 ) {
     Row(
         modifier
-            .clip(RoundedCornerShape(50))
+            .clip(CircleShape)
             .background(fill)
-            .border(1.dp, border, RoundedCornerShape(50))
+            .border(1.dp, border, CircleShape)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }

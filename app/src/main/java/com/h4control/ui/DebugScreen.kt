@@ -1,5 +1,10 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -90,22 +95,30 @@ private val LogBlue = Color(0xFF7DB7FF)
 
 @Composable
 fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(0) }
+    val diag by vm.c.diagnoser.state.collectAsStateWithLifecycle()
+    // A diagnosis report is a detail page: one back arrow (top bar or system back) returns to the
+    // device list, and the tabs hide until then.
+    val report = diag.report.takeIf { tab == 3 }
+    BackHandler { if (report != null) vm.c.diagnoser.closeReport() else onBack() }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        BeamTopBar("Debug", onBack = onBack) {
-            IconButton(onClick = { BleLog.clear() }) { Icon(Icons.Rounded.DeleteSweep, "Clear log") }
-            IconButton(onClick = { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }) {
-                Icon(Icons.Rounded.Share, "Share log")
+        if (report != null) {
+            BeamTopBar(report.advert?.name ?: "No name", onBack = { vm.c.diagnoser.closeReport() })
+        } else {
+            BeamTopBar("Debug", onBack = onBack) {
+                IconButton(onClick = { BleLog.clear() }) { Icon(Icons.Rounded.DeleteSweep, "Clear log") }
+                IconButton(onClick = { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }) {
+                    Icon(Icons.Rounded.Share, "Share log")
+                }
             }
+            BeamSegmented(
+                listOf("Log", "Tools", "Test", "Diagnose"), tab,
+                Modifier.fillMaxWidth().padding(horizontal = Space.Screen), height = 40.dp,
+            ) { tab = it }
+            VGap(Space.S)
         }
-        BeamSegmented(
-            listOf("Log", "Tools", "Test", "Diagnose"), tab,
-            Modifier.fillMaxWidth().padding(horizontal = Space.Screen), height = 40.dp,
-        ) { tab = it }
-        VGap(Space.S)
         when (tab) {
             0 -> LogTab()
             1 -> ToolsTab(vm)
@@ -147,28 +160,22 @@ private fun LogTab() {
 
     // Filter keys are the log kinds; labels in sentence case (TX / RX stay capitals).
     val filters = listOf(null to "All", "TX" to "TX", "RX" to "RX", "CONN" to "Conn", "ERR" to "Error", "SCAN" to "Scan")
-    Column(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
-        BeamSegmented(
-            filters.map { it.second }, filters.indexOfFirst { it.first == filter },
-            Modifier.fillMaxWidth(), height = 40.dp,
-        ) { filter = filters[it].first }
-        Row(Modifier.padding(vertical = Space.XS), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${shown.size} lines · " + if (paused) "paused" else "live",
-                style = MaterialTheme.typography.labelLarge,
-                color = if (paused) scheme.primary else scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { paused = !paused }) {
-                Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, Modifier.size(ButtonDefaults.IconSize))
-                Gap(ButtonDefaults.IconSpacing)
-                Text(if (paused) "Resume" else "Pause")
-            }
+    val status: @Composable () -> Unit = {
+        Text(
+            "${shown.size} lines · " + if (paused) "paused" else "live",
+            style = MaterialTheme.typography.labelLarge,
+            color = if (paused) scheme.primary else scheme.onSurfaceVariant,
+        )
+    }
+    val pause: @Composable () -> Unit = {
+        TextButton(onClick = { paused = !paused }) {
+            Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, Modifier.size(ButtonDefaults.IconSize))
+            Gap(ButtonDefaults.IconSpacing)
+            Text(if (paused) "Resume" else "Pause")
         }
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxSize().padding(bottom = Space.L).console().padding(Space.S),
-        ) {
+    }
+    val console: @Composable (Modifier) -> Unit = { m ->
+        LazyColumn(state = list, modifier = m.console().padding(Space.S)) {
             items(shown, key = { it.seq }) { e ->
                 Text(
                     BleLog.format(e),
@@ -182,6 +189,43 @@ private fun LogTab() {
                     fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp,
                 )
             }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
+        if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+            // Landscape: the filters stacked in a narrow side column, so the log gets the full height.
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.L)) {
+                Column(
+                    Modifier.width(148.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Space.XS),
+                ) {
+                    filters.forEach { (key, label) ->
+                        val on = filter == key
+                        FilterChip(
+                            selected = on, onClick = { filter = key },
+                            label = { Text(label) },
+                            leadingIcon = if (on) {
+                                { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else null,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    VGap(Space.S)
+                    status()
+                    pause()
+                }
+                console(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.L))
+            }
+        } else Column(Modifier.fillMaxSize()) {
+            BeamSegmented(
+                filters.map { it.second }, filters.indexOfFirst { it.first == filter },
+                Modifier.fillMaxWidth(), height = 40.dp,
+            ) { filter = filters[it].first }
+            Row(Modifier.padding(vertical = Space.XS), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { status() }
+                pause()
+            }
+            console(Modifier.fillMaxSize().padding(bottom = Space.L))
         }
     }
 }
@@ -317,7 +361,7 @@ private fun ToolsTab(vm: MainViewModel) {
         SectionHeader("Write speed test")
         GroupCard {
             Text(
-                "Flashes all assigned lamps as fast as possible for 5 s and measures how many frames per second get through.",
+                "Flashes all assigned lamps as fast as possible for 5s and measures how many frames per second get through.",
                 style = type.bodyMedium, color = scheme.onSurfaceVariant,
             )
             VGap(Space.M)
@@ -325,7 +369,7 @@ private fun ToolsTab(vm: MainViewModel) {
                 FilledTonalButton(onClick = { vm.c.runRateTest(5) }) {
                     Icon(Icons.Rounded.Speed, null, Modifier.size(ButtonDefaults.IconSize))
                     Gap(ButtonDefaults.IconSpacing)
-                    Text("Run 5 s test")
+                    Text("Run 5s test")
                 }
                 Gap(Space.M)
                 Text(rate ?: "", style = type.bodySmall, color = scheme.onSurface, fontFamily = FontFamily.Monospace)

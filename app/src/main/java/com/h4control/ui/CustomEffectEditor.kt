@@ -1,5 +1,8 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Add
@@ -15,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedIconButton
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -112,15 +114,16 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
         if (running == Effect.CUSTOM) vm.stopEffect()
         onClose()
     }
-    BackHandler { close() }
+    // Back (and the predictive back gesture) is handled by the SlideOverScreen around the editor.
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         BeamTopBar(if (original == null) "New effect" else "Edit effect", onBack = { close() }) {
-            Button(onClick = { vm.c.saveCustom(current()); close() }) { Text("Save") }
+            // M3 full-screen dialog: the confirming action is a text button in the top bar.
+            TextButton(onClick = { vm.c.saveCustom(current()); close() }) { Text("Save") }
             Gap(Space.S)
         }
 
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+        val nameBox: @Composable ColumnScope.() -> Unit = {
             VGap(Space.S)
             OutlinedTextField(
                 value = name,
@@ -134,6 +137,8 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                     "Left / right are the two halves of your grid.",
                 Modifier.padding(top = Space.S, start = Space.L, end = Space.L),
             )
+        }
+        val blockList: @Composable ColumnScope.() -> Unit = {
             SectionHeader("Blocks")
 
             steps.forEachIndexed { i, st ->
@@ -156,16 +161,16 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 }
             }
             if (steps.isNotEmpty()) {
-                Row(
-                    Modifier.align(Alignment.CenterHorizontally).padding(top = Space.S),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                // Plain supporting text (not centred, no container) so it never reads as a button.
+                Row(Modifier.padding(top = Space.S, start = Space.XS), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Repeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                    Gap(Space.XS)
-                    Text("Back to block 1", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Gap(Space.S)
+                    Text("Then repeats from block 1", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
+        }
+        val addBlock: @Composable ColumnScope.() -> Unit = {
             SectionHeader("Add block")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
                 StepType.entries.forEach { t ->
@@ -177,6 +182,8 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 }
             }
 
+        }
+        val actions: @Composable ColumnScope.() -> Unit = {
             VGap(Space.XL)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val trying = running == Effect.CUSTOM
@@ -209,7 +216,23 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 SupportingText("Changed while playing: tap Stop, then Try it to see the new version.",
                     Modifier.padding(top = Space.S), always = true)
             }
-            VGap(Space.XXL)
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                // Landscape: name, add block and the buttons on the left, the block list on the right.
+                Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                    Column(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                        nameBox(); addBlock(); actions(); VGap(Space.XL)
+                    }
+                    Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                        blockList(); VGap(Space.XL)
+                    }
+                }
+            } else {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+                    nameBox(); blockList(); addBlock(); actions(); VGap(Space.XXL)
+                }
+            }
         }
     }
 

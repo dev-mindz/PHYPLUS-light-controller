@@ -53,6 +53,12 @@ Android 8 or newer; Bluetooth, notification and (for music mode) audio permissio
 
 Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
 
+## Demo
+
+<a href="docs/media/beamctl-showcase.mp4"><img src="docs/media/beamctl-showcase.gif" width="300" alt="BeamCtl demo: presets, effects, drum pads, music mode, Morse and landscape"></a>
+
+Full video (61 s, recorded in the app's demo mode): [`beamctl-showcase.mp4`](docs/media/beamctl-showcase.mp4)
+
 ## Features
 
 **Main screen**

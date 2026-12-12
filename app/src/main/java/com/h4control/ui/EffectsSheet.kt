@@ -2,6 +2,7 @@
 
 package com.h4control.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
@@ -215,6 +216,25 @@ fun EffectsSheet(
                 Text("Stop effects · normal lights", style = MaterialTheme.typography.titleMedium, maxLines = 1)
             }
           }
+          // Landscape: a tall, narrow Stop with the icon above the label, the height of the preview card.
+          val stopCompact: @Composable () -> Unit = {
+            Button(
+                onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
+                modifier = Modifier.width(88.dp).height(88.dp),
+                shape = MaterialTheme.shapes.large,
+                contentPadding = PaddingValues(Space.S),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Sym.Stop, null, Modifier.size(24.dp))
+                    VGap(Space.XS)
+                    Text("Stop", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                }
+            }
+          }
           // Scroll positions live out here, per tab, so turning the phone (portrait and landscape
           // are different layouts) keeps where you were.
           val tabScrolls = remember { mutableMapOf<Int, ScrollState>() }
@@ -227,14 +247,15 @@ fun EffectsSheet(
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                     Column(Modifier.weight(0.4f).fillMaxHeight()) {
                         VGap(Space.M)
-                        previewCard()
-                        // The tab's settings and Stop scroll together under the pinned preview, so on a
-                        // low screen (S9 on its side) Stop can never slide over the settings.
+                        // Stop sits next to the pinned preview: always on screen, never over the
+                        // settings, whatever the screen height (S9 on its side).
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                            Box(Modifier.weight(1f)) { previewCard() }
+                            stopCompact()
+                        }
                         VGap(Space.M)
                         Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
                             side(true)
-                            VGap(Space.S)
-                            stop()
                             VGap(Space.M)
                         }
                     }

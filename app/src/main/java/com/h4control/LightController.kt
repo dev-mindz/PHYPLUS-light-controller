@@ -84,9 +84,10 @@ class LightController(context: Context) {
 
     /** Send one frame to lamp [index] (no fade bookkeeping). */
     private fun sendRaw(index: Int, color: Float, brightness: Float) {
+        // Recorded for unassigned lamps too, so their tile and preview glide as well.
+        lastSent[index] = color to brightness
         val cfg = config.value
         val mac = cfg.slots.getOrNull(index)?.mac ?: return
-        lastSent[index] = color to brightness
         bus.sendColor(mac, ColorCmd(color, brightness, cfg.offByte))
     }
 
@@ -312,11 +313,13 @@ class LightController(context: Context) {
     }
 
     /** Like [sendStates], but each lamp glides there in 0.2 s (colour / brightness set on the main screen). */
-    private fun fadeStates(states: Map<Int, SlotState>) {
+    private fun fadeStates(states: Map<Int, SlotState>, before: Map<Int, SlotState> = emptyMap()) {
         val off = config.value.offLamps
+        fun shown(i: Int, s: SlotState) = s.color to if (i !in off && i !in dark.value) s.brightness else 0f
         states.forEach { (i, s) ->
-            val to = s.color to if (i !in off && i !in dark.value) s.brightness else 0f
-            val from = lastSent[i]
+            val to = shown(i, s)
+            // Nothing sent yet (e.g. right after start): glide from what the screen showed.
+            val from = lastSent[i] ?: before[i]?.let { shown(i, it) }
             cancelFade(i)
             if (from == null || from == to) {
                 sendRaw(i, to.first, to.second)
@@ -384,9 +387,10 @@ class LightController(context: Context) {
     }
 
     private fun commit(states: Map<Int, SlotState>) {
+        val before = states.keys.associateWith { stateOf(it) }
         _live.update { it + states }
         // Lamps that a running effect does not drive glide to the new light (0.2 s).
-        fadeStates(states.filterKeys { !ownsLamp(it) })
+        fadeStates(states.filterKeys { !ownsLamp(it) }, before)
         scope.launch {
             repo.saveStates(states)
             // Wait until the stored config reflects the save, then drop only untouched live values.

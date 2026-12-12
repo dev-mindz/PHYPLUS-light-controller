@@ -212,6 +212,12 @@ fun EffectsSheet(
                 Text("Stop effects · normal lights", style = MaterialTheme.typography.titleMedium, maxLines = 1)
             }
           }
+          // Scroll positions live out here, per tab, so turning the phone (portrait and landscape
+          // are different layouts) keeps where you were.
+          val tabScrolls = remember { mutableMapOf<Int, ScrollState>() }
+          val sideScrolls = remember { mutableMapOf<Int, ScrollState>() }
+          val listScroll = tabScrolls.getOrPut(tab) { ScrollState(0) }
+          val sideScroll = sideScrolls.getOrPut(tab) { ScrollState(0) }
           BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
             if (maxWidth > maxHeight && maxWidth >= 600.dp) {
                 // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
@@ -219,23 +225,24 @@ fun EffectsSheet(
                     Column(Modifier.weight(0.4f).fillMaxHeight()) {
                         VGap(Space.M)
                         previewCard()
-                        // Scrolls only if a short screen cannot fit it all.
+                        // The tab's settings and Stop scroll together under the pinned preview, so on a
+                        // low screen (S9 on its side) Stop can never slide over the settings.
                         VGap(Space.M)
-                        Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
+                        Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
                             side(true)
                             VGap(Space.S)
+                            stop()
+                            VGap(Space.M)
                         }
-                        stop()
-                        VGap(Space.M)
                     }
                     Column(Modifier.weight(0.6f).fillMaxHeight()) {
-                        TabBody(tab) { main(true) }
+                        TabBody(tab, listScroll) { main(true) }
                     }
                 }
             } else Column(Modifier.fillMaxSize()) {
                 VGap(Space.M)
                 previewCard()
-                TabBody(tab) {
+                TabBody(tab, listScroll) {
                     side(false)
                     main(false)
                 }
@@ -250,17 +257,16 @@ fun EffectsSheet(
 
 /**
  * The part under the pinned preview: scrolls on every tab except Pads (the pads take all the
- * room that is left). key(tab): every tab has its own scroll position and opens at the top.
+ * room that is left). Every tab has its own scroll position (kept across rotation).
  */
 @Composable
-private fun ColumnScope.TabBody(tab: Int, content: @Composable ColumnScope.() -> Unit) {
+private fun ColumnScope.TabBody(tab: Int, scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
     if (tab == TAB_PADS) {
         Column(Modifier.weight(1f)) {
             VGap(Space.M)
             content()
         }
     } else {
-        val scroll = key(tab) { rememberScrollState() }
         // Tiles ignore a touch that only stops a moving list (see rememberScrollBusy).
         val busy = rememberScrollBusy(scroll)
         CompositionLocalProvider(LocalScrollBusy provides busy) {
@@ -1035,7 +1041,6 @@ private fun EffectTile(
             .height(96.dp)
             .clip(RoundedCornerShape(corner))
             .background(bg)
-            .alpha(if (enabled || active) 1f else 0.35f)
             // TalkBack: a toggle button with its state; double-tap = start / stop.
             .semantics(mergeDescendants = true) {
                 role = Role.Button

@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- S9 test fixes: in landscape the Stop button scrolls with the tab settings (it no longer covers
+  them on low screens); the Effects sheet keeps its scroll position when you turn the phone;
+  duplicate-looking effects (Sweep / Checker on 1x2) no longer look disabled, since they work;
+  the lamp name field starts with the current name; long lamp names wrap in Settings.
 - Icons: every icon is now a Material Symbol (Rounded, from fonts.google.com/icons) instead of the old
   Material Icons set; the material-icons-extended library is gone (smaller build).
 - M3 audit fixes: New effect slides in over the Effects sheet, which stays open with its tab and

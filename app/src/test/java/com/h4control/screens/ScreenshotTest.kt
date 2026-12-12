@@ -12,6 +12,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import java.io.File
+import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -453,7 +454,10 @@ class ScreenshotTest {
         for (i in 1..max) {
             runCatching {
                 compose.onAllNodes(isRoot()).onLast().performTouchInput {
-                    swipeUp(startY = height * 0.75f, endY = height * 0.35f, durationMillis = 800)
+                    val x = width * xFrac
+                    down(Offset(x, height * 0.75f))
+                    repeat(20) { moveTo(Offset(x, height * (0.75f - 0.02f * (it + 1)))); advanceEventTime(40) }
+                    up()
                 }
             }
             settle()
@@ -483,9 +487,12 @@ class ScreenshotTest {
     private fun auditMain(prefix: String) {
         launch()
         scrollShots("$prefix-main")
+        if (prefix == "l") scrollShots("$prefix-main-left", xFrac = 0.2f)
+        if (prefix == "l") scrollShots("$prefix-main-right", xFrac = 0.8f)
         // Debug banner on the main screen.
         runBlocking { c.setDebug(true).join() }
         scrollShots("$prefix-main-debug")
+        if (prefix == "l") scrollShots("$prefix-main-debug-right", xFrac = 0.8f)
         runBlocking { c.setDebug(false).join() }
     }
 
@@ -493,16 +500,20 @@ class ScreenshotTest {
         launch()
         openSheet()
         scrollShots("$prefix-sheet-effects")
+        if (prefix == "l") scrollShots("$prefix-sheet-effects-left", xFrac = 0.2f)
         main { c.startEffect(Effect.WIG_WAG) }
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
         one("$prefix-sheet-effects-running")
         main { c.stopEffect() }
         compose.onNodeWithText("Pads").performClick()
         scrollShots("$prefix-sheet-pads")
+        if (prefix == "l") scrollShots("$prefix-sheet-pads-left", xFrac = 0.2f)
         compose.onNodeWithText("Music").performClick()
         scrollShots("$prefix-sheet-music")
+        if (prefix == "l") scrollShots("$prefix-sheet-music-left", xFrac = 0.2f)
         compose.onNodeWithText("Morse").performClick()
         scrollShots("$prefix-sheet-morse")
+        if (prefix == "l") scrollShots("$prefix-sheet-morse-left", xFrac = 0.2f)
     }
 
     private fun auditSettings(prefix: String) {
@@ -511,6 +522,7 @@ class ScreenshotTest {
         settle()
         demoScan()
         scrollShots("$prefix-settings")
+        if (prefix == "l") scrollShots("$prefix-settings-right", xFrac = 0.8f)
         runCatching {
             compose.onNodeWithContentDescription("Custom colour").performScrollTo().performClick()
             one("$prefix-dialog-accent")

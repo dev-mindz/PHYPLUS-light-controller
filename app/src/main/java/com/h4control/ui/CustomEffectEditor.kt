@@ -171,7 +171,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 StepType.entries.forEach { t ->
                     AssistChip(
                         onClick = { steps.add(Step(t)); dirty = true },
-                        label = { Text(displayName(t.label)) },
+                        label = { Text(t.title) },
                         leadingIcon = { Icon(t.icon, null, Modifier.size(AssistChipDefaults.IconSize)) },
                     )
                 }
@@ -229,6 +229,9 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     }
 }
 
+/** Sentence-case name of a block type ("On", not "ON"). */
+private val StepType.title: String get() = label.lowercase().replaceFirstChar { it.uppercase() }
+
 /** Material icon for each block type. */
 private val StepType.icon: ImageVector
     get() = when (this) {
@@ -270,7 +273,7 @@ private fun BlockCard(
                 ) { Icon(step.type.icon, null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(20.dp)) }
                 Gap(Space.M)
                 Column(Modifier.weight(1f)) {
-                    Text("${index + 1}. ${displayName(step.type.label)}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                    Text("${index + 1}. ${step.type.title}", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
                     Text(
                         summary(step, slots), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

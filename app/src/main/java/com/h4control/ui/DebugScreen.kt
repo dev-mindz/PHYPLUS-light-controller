@@ -394,27 +394,32 @@ private fun TestTab(vm: MainViewModel) {
     val type = MaterialTheme.typography
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
-        SectionHeader("Test sequence", top = Space.S)
-        Text(
-            "Always the same steps, so results can be compared between days, lamps and app versions:",
-            style = type.bodyMedium, color = scheme.onSurfaceVariant,
-        )
-        VGap(Space.S)
-        listOf(
-            "Model query", "Brightness ramp per colour", "Low end", "Off byte 0x00 / 0x01", "Colour check",
-            "Write speed", "Strobe 5 / 10 / 20 Hz", "Firmware flash", "Summary",
-        ).forEachIndexed { i, step ->
-            Row(Modifier.padding(vertical = 2.dp)) {
-                Text("${i + 1}", style = type.bodyMedium, color = scheme.primary, modifier = Modifier.size(width = 24.dp, height = 20.dp))
-                Text(step, style = type.bodyMedium, color = scheme.onSurface)
+        // While the test runs the step card moves to the top, so question and answers fit on screen.
+        if (!st.running) {
+            SectionHeader("Test sequence", top = Space.S)
+            Text(
+                "Always the same steps, so results can be compared between days, lamps and app versions:",
+                style = type.bodyMedium, color = scheme.onSurfaceVariant,
+            )
+            VGap(Space.S)
+            listOf(
+                "Model query", "Brightness ramp per colour", "Low end", "Off byte 0x00 / 0x01", "Colour check",
+                "Write speed", "Strobe 5 / 10 / 20 Hz", "Firmware flash", "Summary",
+            ).forEachIndexed { i, step ->
+                Row(Modifier.padding(vertical = 2.dp)) {
+                    Text("${i + 1}", style = type.bodyMedium, color = scheme.primary, modifier = Modifier.size(width = 24.dp, height = 20.dp))
+                    Text(step, style = type.bodyMedium, color = scheme.onSurface)
+                }
             }
+            VGap(Space.S)
+            Text(
+                "Stand where you can see the lamps. The test stops at a few points and asks what you see. Takes about 2 minutes.",
+                style = type.bodyMedium, color = scheme.onSurfaceVariant,
+            )
+            VGap(Space.L)
+        } else {
+            VGap(Space.S)
         }
-        VGap(Space.S)
-        Text(
-            "Stand where you can see the lamps. The test stops at a few points and asks what you see. Takes about 2 minutes.",
-            style = type.bodyMedium, color = scheme.onSurfaceVariant,
-        )
-        VGap(Space.L)
         if (!st.running) {
             Button(onClick = { runner.start() }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Icon(Icons.Rounded.PlayArrow, null)

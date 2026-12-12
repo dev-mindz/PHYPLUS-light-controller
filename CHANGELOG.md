@@ -9,7 +9,8 @@
   height there: the M3 small size (40 dp, touch target 48 dp).
   Effects: Multicolor / Alternate / Invert, flashes per burst, per light / synced, effect speed.
   Music: Multicolor / Alternate / Invert, phone audio / microphone (no "Sound from" header), start.
-- Morse: the speed slider sits under the SOS button in both orientations.
+- Morse: the speed slider sits under the SOS button in both orientations; the preview hint is
+  short ("Type a text") so it is not cut off in landscape.
 - Settings: long lamp names stay on one line and are shortened in the middle, so the end that
   tells lamps apart stays visible (the full name is in the rename dialog).
 - Settings: the lamp icon in Grid mapping is gone, so device names get more room (Blink stays in the

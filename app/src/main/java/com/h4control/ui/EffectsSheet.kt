@@ -389,7 +389,7 @@ private fun EffectPreviewCard(
                 when {
                     pads -> if (padsStrobe) "Pads · strobe" else "Pads"
                     running != null -> runningTitle?.let(::displayName) ?: displayName(running.title)
-                    morseTab -> "Type a text, then Flash text"
+                    morseTab -> "Type a text" // short: fits next to Stop in landscape
                     else -> "Tap an effect"
                 },
                 color = if (running != null || pads) H4.Accent else H4.Muted,

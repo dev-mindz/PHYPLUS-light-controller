@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -392,19 +393,26 @@ private fun PaneTitle(text: String, top: androidx.compose.ui.unit.Dp = Space.S) 
 @Composable
 private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
     // Label left, [-] value [+] right: the same stepper as "Flashes per burst" on the Effects tab.
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        OutlinedIconButton(onClick = { onChange(value - 1) }, enabled = value > 1) {
+    // Colours are explicit: this screen has no Surface around it, so the default content colour
+    // was black on black (the - / + were invisible).
+    val scheme = MaterialTheme.colorScheme
+    val colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = scheme.onSurface)
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
+        OutlinedIconButton(
+            onClick = { onChange(value - 1) }, enabled = value > 1, colors = colors,
+            border = BorderStroke(1.dp, if (value > 1) scheme.outline else scheme.outline.copy(alpha = 0.38f)),
+        ) {
             Icon(Sym.Remove, "Fewer ${label.lowercase()}")
         }
         Text(
             "$value", style = MaterialTheme.typography.titleLarge, color = H4.Accent,
             textAlign = TextAlign.Center, modifier = Modifier.width(40.dp),
         )
-        OutlinedIconButton(onClick = { onChange(value + 1) }, enabled = value < MAX_DIM) {
+        OutlinedIconButton(
+            onClick = { onChange(value + 1) }, enabled = value < MAX_DIM, colors = colors,
+            border = BorderStroke(1.dp, if (value < MAX_DIM) scheme.outline else scheme.outline.copy(alpha = 0.38f)),
+        ) {
             Icon(Sym.Add, "More ${label.lowercase()}")
         }
     }

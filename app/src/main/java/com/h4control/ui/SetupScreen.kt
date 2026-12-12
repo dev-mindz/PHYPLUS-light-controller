@@ -466,8 +466,9 @@ private fun MappingTile(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
+                // Two lines before cutting off: device names like "KLightPlus1A2B3C" are long.
                 Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    color = H4.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = H4.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(if (targeted) "Pick a device below" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
                     style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -489,8 +490,9 @@ private fun MappingTile(
             })
             Gap(Space.M)
             Column(Modifier.weight(1f)) {
+                // Two lines before cutting off: device names like "KLightPlus1A2B3C" are long.
                 Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    color = H4.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = H4.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     when (blinkState) {
                         "connecting" -> "connecting…"
@@ -499,7 +501,7 @@ private fun MappingTile(
                         else -> deviceName ?: ("…" + slot.mac!!.takeLast(5))
                     },
                     color = if (blinkState != null) H4.Accent else H4.Muted, style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
             IconButton(onClick = onBlink) {
@@ -527,7 +529,8 @@ fun TileEditDialog(
     onUnassign: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember(slot.index) { mutableStateOf(if (slot.customName) slot.name else "") }
+    // Starts with the current name, so it can be edited instead of retyped.
+    var name by remember(slot.index) { mutableStateOf(slot.name) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Light: ${slot.name}") },
@@ -536,7 +539,6 @@ fun TileEditDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(24) },
-                    placeholder = { Text(slot.name) },
                     label = { Text("Name") },
                     singleLine = true,
                 )
@@ -556,7 +558,10 @@ fun TileEditDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onRename(name.ifBlank { null }) }) { Text("Save") }
+            // Unchanged default name stays a default (it follows the grid position); blank = default.
+            TextButton(onClick = {
+                onRename(name.trim().takeUnless { it.isBlank() || (!slot.customName && it == slot.name) })
+            }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

@@ -24,6 +24,7 @@ import com.h4control.service.LightService
 import com.h4control.effects.LampEffects
 import com.h4control.effects.PreviewFrame
 import com.h4control.effects.SolidFade
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,10 @@ class LightController(context: Context) {
     /** Last (colour, brightness) sent to each lamp: where a main-screen fade starts from. */
     private val lastSent = java.util.concurrent.ConcurrentHashMap<Int, Pair<Float, Float>>()
     private val fades = java.util.concurrent.ConcurrentHashMap<Int, Job>()
+
+    /** Lamps gliding to a new main-screen colour / brightness right now: the previews draw these frames. */
+    private val _fading = MutableStateFlow<Map<Int, PreviewFrame>>(emptyMap())
+    val fading: StateFlow<Map<Int, PreviewFrame>> = _fading
 
     /** Send one frame to lamp [index] (no fade bookkeeping). */
     private fun sendRaw(index: Int, color: Float, brightness: Float) {
@@ -317,12 +322,24 @@ class LightController(context: Context) {
                 sendRaw(i, to.first, to.second)
                 return@forEach
             }
-            fades[i] = scope.launch {
-                for (f in SolidFade.frames(from, to)) {
-                    sendRaw(i, f.first, f.second)
-                    delay(SolidFade.STEP_MS)
+            // Lazy: the job is in [fades] before its first frame, so a replaced glide never wipes it.
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    for (f in SolidFade.frames(from, to)) {
+                        sendRaw(i, f.first, f.second)
+                        _fading.update { it + (i to PreviewFrame(f.first, f.second)) }
+                        delay(SolidFade.STEP_MS)
+                    }
+                } finally {
+                    val me = coroutineContext[Job]
+                    if (fades[i].let { it == null || it === me }) {
+                        me?.let { fades.remove(i, it) }
+                        _fading.update { it - i }
+                    }
                 }
             }
+            fades[i] = job
+            job.start()
         }
     }
 
@@ -744,10 +761,10 @@ class LightController(context: Context) {
      * light (off when power is off). The Effects sheet preview shows this.
      */
     val lampView: StateFlow<Map<Int, PreviewFrame>> =
-        combine(fx.preview, config, _live, dark) { pv, cfg, live, d ->
+        combine(fx.preview, config, _live, dark, _fading) { pv, cfg, live, d, fade ->
             cfg.slots.associate { slot ->
                 val st = live[slot.index] ?: slot.state
-                slot.index to (pv[slot.index] ?: PreviewFrame(st.color, if (cfg.isOn(slot.index) && slot.index !in d) st.brightness else 0f))
+                slot.index to (pv[slot.index] ?: fade[slot.index] ?: PreviewFrame(st.color, if (cfg.isOn(slot.index) && slot.index !in d) st.brightness else 0f))
             }
         }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 

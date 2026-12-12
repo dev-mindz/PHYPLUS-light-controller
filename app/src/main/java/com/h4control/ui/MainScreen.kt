@@ -102,6 +102,8 @@ fun MainScreen(
     val running by vm.running.collectAsStateWithLifecycle()
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
+    // Lamps gliding to a colour / brightness set here (0.2 s): the grid glides along.
+    val fading by vm.c.fading.collectAsStateWithLifecycle()
     val allRunning by vm.c.runningAll.collectAsStateWithLifecycle()
     // Effect on the selection, or else one that other lamps kept (they still run it).
     val shown by vm.c.shown.collectAsStateWithLifecycle()
@@ -234,7 +236,7 @@ fun MainScreen(
                     cfg.rows, cfg.cols, cfg.slots,
                     stateOf = ::stateOf,
                     // Every lamp that runs an effect animates, also lamps outside the selection.
-                    preview = if (allRunning.isNotEmpty() || padMode) preview else emptyMap(),
+                    preview = fading + if (allRunning.isNotEmpty() || padMode) preview else emptyMap(),
                     isOn = cfg::isOn,
                     linkOf = { mac -> mac?.let { links[it]?.state } },
                     selected = selected,

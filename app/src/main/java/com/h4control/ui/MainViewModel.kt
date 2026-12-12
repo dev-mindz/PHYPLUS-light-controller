@@ -40,6 +40,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleTile(index: Int) {
         val cfg = config.value
         val cur = selectedIndices(cfg).toMutableSet()
+        // Lamps that were selected before any tap (e.g. by Select all) count as selected first.
+        selectOrder.retainAll(cur)
+        selectOrder.addAll(0, cur.filter { it !in selectOrder }.sorted())
         if (!cur.remove(index)) cur += index
         selectOrder.remove(index)
         if (index in cur) selectOrder += index

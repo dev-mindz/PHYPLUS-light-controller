@@ -21,12 +21,9 @@ import com.h4control.effects.EffectsEngine
 import com.h4control.effects.Morse
 import com.h4control.effects.MusicMode
 import com.h4control.service.LightService
+import com.h4control.effects.LampEffects
 import com.h4control.effects.PreviewFrame
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
@@ -83,29 +80,20 @@ class LightController(context: Context) {
         override fun brightnessOf(index: Int): Float = stateOf(index).brightness
     }
 
+    /** Per-lamp effects: the selection's effect ([engine]) plus effects deselected lamps kept. */
+    val fx = LampEffects(scope, output) { BleLog.info(it) }
+
     /** The effect of the selected lamps: the Effects sheet and its settings control this one. */
-    val engine = EffectsEngine(scope, output)
+    val engine = fx.lead
 
-    /**
-     * Lamps that were deselected while an effect ran keep running it, each group in its own engine
-     * with the settings it had. Selecting such a lamp again moves it to [engine]'s effect.
-     */
-    private val detached = MutableStateFlow<List<EffectsEngine>>(emptyList())
-
-    /** Live preview of every lamp: the selection's effect plus the effects other lamps kept. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val preview: StateFlow<Map<Int, PreviewFrame>> = detached.flatMapLatest { list ->
-        combine((list + engine).map { it.preview }) { maps -> maps.fold(emptyMap<Int, PreviewFrame>()) { acc, m -> acc + m } }
-    }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+    /** Live preview of every lamp. */
+    val preview: StateFlow<Map<Int, PreviewFrame>> = fx.preview
 
     /** Every effect that runs on some lamp. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val runningAll: StateFlow<Set<Effect>> = detached.flatMapLatest { list ->
-        combine((list + engine).map { it.running }) { r -> r.filterNotNull().toSet() }
-    }.stateIn(scope, SharingStarted.Eagerly, emptySet())
+    val runningAll: StateFlow<Set<Effect>> = fx.runningAll
 
     /** True while some effect or the pads drive lamp [index]. */
-    fun ownsLamp(index: Int): Boolean = engine.owns(index) || detached.value.any { it.owns(index) }
+    fun ownsLamp(index: Int): Boolean = fx.owns(index)
 
     private val liveSignal = Channel<Unit>(Channel.CONFLATED)
 
@@ -497,24 +485,12 @@ class LightController(context: Context) {
         if (selection.value == sel) return
         selection.value = sel
         // Nothing selected (a step on the way to another choice): the effect keeps its lamps.
-        if (engine.padMode.value || sel?.isEmpty() == true) return
-        val p = engine.plan ?: return
-        val chosen = effectTargets().map { it.index }.toSet()
-        val leaving = p.targets.filter { it.index !in chosen }
-        if (leaving.isEmpty()) return
-        val stay = p.targets - leaving.toSet()
-        val handOver = detach(leaving)
-        if (stay.isEmpty()) {
-            scope.launch { if (handOver) engine.stopHandOver() else engine.stop() }
-        } else {
-            engine.retarget(stay, handOver)
-        }
+        if (sel?.isEmpty() == true) return
+        fx.deselect(effectTargets().map { it.index }.toSet())
     }
 
     /** Which effect drives lamp [index]: 0 = none (solid light), otherwise one id per running effect. */
-    fun effectGroupOf(index: Int): Int =
-        (listOf(engine) + detached.value).firstOrNull { e -> e.plan?.targets?.any { it.index == index } == true }
-            ?.let { System.identityHashCode(it) } ?: 0
+    fun effectGroupOf(index: Int): Int = fx.groupOf(index)
 
     /**
      * Sync chip: lamps [others] take over the light (colour, brightness) and the effect of lamp
@@ -523,79 +499,23 @@ class LightController(context: Context) {
     fun syncTo(ref: Int, others: Set<Int>) {
         if (others.isEmpty() || engine.padMode.value) return
         val st = stateOf(ref)
-        val all = allTargets()
-        val refEngine = (listOf(engine) + detached.value).firstOrNull { e -> e.plan?.targets?.any { it.index == ref } == true }
-        val p = refEngine?.plan
-        if (refEngine == null || p == null) {
-            // The first lamp shows solid light: the others stop their effects and show it too.
-            claim(others)
-            engine.plan?.let { lp ->
-                val rest = lp.targets.filter { it.index !in others }
-                if (rest.isEmpty()) scope.launch { engine.stop(fade = false) } else engine.retarget(rest, handOver = false)
-            }
-            setColor(others, st.color)
-            setBrightness(others, st.brightness, true)
+        setColor(others, st.color)
+        setBrightness(others, st.brightness, true)
+        val p = fx.syncTo(ref, allTargets().filter { it.index in others })
+        if (p == null) {
+            // The first lamp shows solid light: the others left their effects and show it too.
             scope.launch {
                 delay(200) // the stopped effects have let go of the lamps by now
                 sendStates(others.filterNot { ownsLamp(it) }.associateWith { stateOf(it) })
             }
-            return
-        }
-        setColor(others, st.color)
-        setBrightness(others, st.brightness, true)
-        val t = (p.targets + all.filter { it.index in others }).distinctBy { it.index }
-        val handOver = prepareLead(t)
-        if (refEngine !== engine) engine.copySettingsFrom(refEngine)
-        engine.start(p.effect, t, p.rows, p.cols, p.custom, handOver)
-        if (p.effect == Effect.CUSTOM) lastCustom = p.custom
-        BleLog.info("sync: lamps ${others.map { it + 1 }} follow lamp ${ref + 1} (${p.effect})")
-    }
-
-    /**
-     * Before the selection's effect (re)starts on [targets]: lamps that leave it keep the old
-     * effect in a detached engine, lamps that join it leave their detached engine.
-     * @return true when the leaving lamps were handed over (the lead must not touch them).
-     */
-    private fun prepareLead(targets: List<EffectTarget>): Boolean {
-        val idx = targets.map { it.index }.toSet()
-        claim(idx)
-        val leaving = engine.plan?.targets.orEmpty().filter { it.index !in idx }
-        return detach(leaving)
-    }
-
-    private fun detach(leaving: List<EffectTarget>): Boolean {
-        val p = engine.plan ?: return false
-        if (leaving.isEmpty() || engine.padMode.value) return false
-        val e = EffectsEngine(scope, output)
-        e.copySettingsFrom(engine)
-        e.start(p.effect, leaving, p.rows, p.cols, p.custom)
-        detached.update { it + e }
-        // A detached effect that ends by itself (Morse sent once) drops out of the list.
-        scope.launch {
-            e.running.first { it != null }
-            e.running.first { it == null }
-            detached.update { it - e }
-        }
-        BleLog.info("lamps ${leaving.map { it.index + 1 }} keep ${p.effect} on their own")
-        return true
-    }
-
-    /** Lamps [idx] leave whatever detached effect they run (another effect takes them over). */
-    private fun claim(idx: Set<Int>) {
-        detached.value.forEach { e ->
-            val p = e.plan ?: return@forEach
-            val rest = p.targets.filter { it.index !in idx }
-            if (rest.size == p.targets.size) return@forEach
-            if (rest.isEmpty()) scope.launch { e.stopHandOver() } else e.retarget(rest, handOver = true)
+        } else if (p.effect == Effect.CUSTOM) {
+            lastCustom = p.custom
         }
     }
 
-    /** Stop every detached effect (the lamps fade back to their own light when [fade]). */
-    private suspend fun stopDetached(fade: Boolean) {
-        val list = detached.value
-        detached.value = emptyList()
-        list.map { e -> scope.launch { e.stop(fade) } }.joinAll()
-    }
+    private fun prepareLead(targets: List<EffectTarget>): Boolean = fx.prepareLead(targets)
+
+    private suspend fun stopDetached(fade: Boolean) = fx.stopDetached(fade)
 
     fun enterPads() {
         music.stop()

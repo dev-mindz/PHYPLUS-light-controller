@@ -29,10 +29,6 @@ fun MiniGrid(rows: Int, cols: Int, frames: Map<Int, PreviewFrame>, dot: Dp = 22.
             val level = ((f?.brightness ?: 0f) / 100f).coerceIn(0f, 1f)
             if (f != null && level > 0f) {
                 val tint = lampColor(f.color)
-                drawCircle(
-                    Brush.radialGradient(listOf(tint.copy(alpha = 0.55f * level), Color.Transparent), center, d),
-                    radius = d, center = center,
-                )
                 drawCircle(tint.copy(alpha = 0.35f + 0.65f * level), radius = d / 2, center = center)
             } else {
                 drawCircle(H4.Surface2, radius = d / 2, center = center)

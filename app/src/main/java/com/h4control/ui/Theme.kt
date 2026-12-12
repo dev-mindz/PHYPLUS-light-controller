@@ -263,15 +263,7 @@ fun HeadlightIcon(
         val w = size.width
         val h = size.height
         scale(if (beamsRight) 1f else -1f, 1f) {
-            if (glow > 0f) {
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(tint.copy(alpha = 0.45f * glow), Color.Transparent),
-                        center = Offset(w * 0.32f, h / 2), radius = w * 0.7f,
-                    ),
-                    radius = w * 0.7f, center = Offset(w * 0.32f, h / 2),
-                )
-            }
+            // [glow] is kept for callers but no longer drawn: flat Material 3 look, no halos.
             val r = h * 0.42f
             // dome: left half of an ellipse, flat side facing the beams
             drawArc(

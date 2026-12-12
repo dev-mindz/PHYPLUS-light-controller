@@ -63,6 +63,10 @@ class LightController(context: Context) {
         },
     )
 
+    /** Selected idle lamps kept dark while the Morse tab is open (they wait for the text). */
+    // Declared early: the effect output and sendStates read it.
+    private val dark = MutableStateFlow<Set<Int>>(emptySet())
+
     private val output = object : EffectOutput {
         override fun frame(index: Int, color: Float, brightness: Float) {
             val cfg = config.value
@@ -79,7 +83,9 @@ class LightController(context: Context) {
         // re-colours a running effect on its next frame.
         override fun colorOf(index: Int): Float = stateOf(index).color
         override fun brightnessOf(index: Int): Float = stateOf(index).brightness
-        override fun restBrightnessOf(index: Int): Float = if (config.value.powerOn) stateOf(index).brightness else 0f
+        // Lamps kept dark by the open Morse tab rest at 0 (they wait for the next text).
+        override fun restBrightnessOf(index: Int): Float =
+            if (config.value.powerOn && index !in dark.value) stateOf(index).brightness else 0f
     }
 
     /** Per-lamp effects: the selection's effect ([engine]) plus effects deselected lamps kept. */
@@ -260,7 +266,8 @@ class LightController(context: Context) {
         val cfg = config.value
         states.forEach { (i, s) ->
             val mac = cfg.slots.getOrNull(i)?.mac ?: return@forEach
-            val b = if (powerOn) s.brightness else 0f
+            // Lamps kept dark by the open Morse tab stay dark until the tab closes.
+            val b = if (powerOn && i !in dark.value) s.brightness else 0f
             bus.sendColor(mac, ColorCmd(s.color, b, cfg.offByte))
         }
     }
@@ -601,8 +608,6 @@ class LightController(context: Context) {
 
     // ------------------------------------------------------------ what each lamp shows
 
-    /** Selected idle lamps kept dark while the Morse tab is open (they wait for the text). */
-    private val dark = MutableStateFlow<Set<Int>>(emptySet())
 
     /** Morse tab opened: the selected lamps that run nothing go dark, ready to flash the text. */
     fun enterMorseTab() {

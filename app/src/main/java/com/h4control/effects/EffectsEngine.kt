@@ -315,7 +315,9 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
             out.hwFlash(activeTargets.map { it.index } - untouched, false)
             delay(150)
         }
-        if (fade && (was != null || _padMode.value)) fadeOut()
+        // Morse is on / off signalling: a fade back up would look like one extra flash, so it
+        // goes straight back to the normal light (or stays dark when power is off).
+        if (fade && (was != null || _padMode.value)) fadeOut(steps = if (was == Effect.MORSE) 1 else 14)
         demoColor = null
         demoBright = null
         _running.value = null
@@ -327,11 +329,10 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         resetFrames()
     }
 
-    /** ~0.7 s ease from the last shown frame to each lamp's solid colour / brightness. */
-    private suspend fun fadeOut() {
+    /** ~0.7 s ease ([steps] x 50 ms; 1 = a hard switch) from the last shown frame to each lamp's solid colour / brightness. */
+    private suspend fun fadeOut(steps: Int = 14) {
         val from = _preview.value
         if (from.isEmpty() || activeTargets.isEmpty()) return
-        val steps = 14
         for (i in 1..steps) {
             val k = i / steps.toFloat()
             val e = k * k * (3 - 2 * k) // smoothstep

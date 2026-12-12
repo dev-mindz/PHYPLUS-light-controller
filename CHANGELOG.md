@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Morse: Stop no longer fades the lamps up from dark (that looked like one extra flash). They go
+  straight back to the light from before, stay off when the power is off, and stay dark while the
+  Morse tab is still open.
+- Effects sheet, Effects and Music tabs: the settings sit right under the preview in the same order
+  in portrait and landscape, without a card of their own, at the pads' 48 dp button height.
+  Effects: Multicolor / Alternate / Invert, flashes per burst, per light / synced, effect speed.
+  Music: Multicolor / Alternate / Invert, phone audio / microphone (no "Sound from" header), start.
+- Morse: the speed slider sits under the SOS button in both orientations.
 - Settings: long lamp names stay on one line and are shortened in the middle, so the end that
   tells lamps apart stays visible (the full name is in the rename dialog).
 - Settings: the lamp icon in Grid mapping is gone, so device names get more room (Blink stays in the

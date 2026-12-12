@@ -195,10 +195,13 @@ fun EffectsSheet(
           // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
           val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
             when (tab) {
-                TAB_EFFECTS -> EffectSettings(vm, multicolor, card = !landscape)
+                TAB_EFFECTS -> EffectSettings(vm, multicolor)
                 TAB_PADS -> PadsToggles(vm, landscape)
-                TAB_MUSIC -> MusicSource(vm, running, onStartMusic, top = if (landscape) 0.dp else Space.S)
-                else -> SosButton(vm, running)
+                TAB_MUSIC -> MusicSource(vm, running, multicolor, onStartMusic)
+                else -> {
+                    SosButton(vm, running)
+                    MorseSpeed(vm)
+                }
             }
           }
           val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
@@ -411,38 +414,36 @@ private fun PreviewShell(
     }
 }
 
-/** Effect settings: per light / synced, flashes per burst and the colour toggles. */
+/**
+ * Effect settings, right under the preview in both orientations (no card of their own, like the
+ * pads toggles): colour toggles, flashes per burst, per light / synced and the effect speed.
+ */
 @Composable
-private fun EffectSettings(vm: MainViewModel, multicolor: Boolean, card: Boolean) {
+private fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
     val mode by vm.mode.collectAsStateWithLifecycle()
     val count by vm.flashCount.collectAsStateWithLifecycle()
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
-    val body: @Composable ColumnScope.() -> Unit = {
-        // Landscape (no card): the M3 small (40 dp) button size, so it all fits under the preview.
-        val h = if (card) 48.dp else 40.dp
-        val gap = if (card) Space.M else Space.S
-        BeamSegmented(
-            listOf("Per light", "Synced"),
-            if (mode == EffectMode.INDEPENDENT) 0 else 1,
-            Modifier.fillMaxWidth(),
-            height = h,
-        ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
-        VGap(gap)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            CountStepper(count) { vm.setFlashCount(it) }
-        }
-        VGap(gap)
-        ColorToggles(vm, multicolor, h)
-        val hint = listOfNotNull(
-            "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
-            "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
-            "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
-        )
-        hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
+    // Same 48 dp button height as the pads toggles.
+    ColorToggles(vm, multicolor)
+    val hint = listOfNotNull(
+        "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
+        "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
+        "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
+    )
+    hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
+    VGap(Space.M)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        CountStepper(count) { vm.setFlashCount(it) }
     }
-    if (card) GroupCard(content = body) else Column(content = body)
+    VGap(Space.M)
+    BeamSegmented(
+        listOf("Per light", "Synced"),
+        if (mode == EffectMode.INDEPENDENT) 0 else 1,
+        Modifier.fillMaxWidth(),
+    ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
+    SpeedSlider(vm, top = Space.M)
 }
 
 /** Multicolor / Alternate / Invert, shared by the effects and music tabs. */
@@ -535,7 +536,6 @@ private fun EffectsTab(
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
-    SpeedSlider(vm)
 }
 
 /** Effect speed; shared by the effects and the pad strobe. */
@@ -634,12 +634,24 @@ private fun SosButton(vm: MainViewModel, running: Effect?) {
     }
 }
 
+/** Morse speed, right under the SOS button (both orientations). */
+@Composable
+private fun MorseSpeed(vm: MainViewModel) {
+    val wpm by vm.c.engine.morseWpm.collectAsStateWithLifecycle()
+    SectionHeader("Speed", supporting = "$wpm WPM · dot ${Morse.unitMs(wpm)} ms", top = Space.M)
+    Slider(
+        value = wpm.toFloat(),
+        onValueChange = { vm.c.setMorseWpm(it.roundToInt()) },
+        valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
+    )
+    SliderEnds("Slow", "Fast")
+}
+
 @Composable
 private fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = false) {
     val c = vm.c
     val context = LocalContext.current
     val text by c.morseText.collectAsStateWithLifecycle()
-    val wpm by c.engine.morseWpm.collectAsStateWithLifecycle()
     val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
     val sending = running == Effect.MORSE
     fun send(t: String) = sendMorse(vm, context, t)
@@ -673,13 +685,6 @@ private fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = false
         RepeatToggleButton(repeat, Modifier.width(132.dp)) { c.setMorseRepeat(it) }
     }
 
-    SectionHeader("Speed", supporting = "$wpm WPM · dot ${Morse.unitMs(wpm)} ms")
-    Slider(
-        value = wpm.toFloat(),
-        onValueChange = { c.setMorseWpm(it.roundToInt()) },
-        valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
-    )
-    SliderEnds("Slow", "Fast")
     SupportingText(
         if (repeat) "Repeats until you stop it." else "Sends the text once, then back to the normal light.",
         Modifier.padding(top = Space.S),
@@ -705,9 +710,12 @@ private fun MusicPreviewCard(
     }
 }
 
-/** Sound source and the start / stop button (left pane in landscape, top of the music tab in portrait). */
+/**
+ * Right under the preview in both orientations: colour toggles, sound source and the start / stop
+ * button, all at the pads' 48 dp button height.
+ */
 @Composable
-private fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInput.Source) -> Unit, top: Dp) {
+private fun MusicSource(vm: MainViewModel, running: Effect?, multicolor: Boolean, onStart: (MusicInput.Source) -> Unit) {
     val c = vm.c
     val source by c.musicSource.collectAsStateWithLifecycle()
     val status by c.music.status.collectAsStateWithLifecycle()
@@ -715,7 +723,13 @@ private fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInpu
     status?.takeIf { on }?.let {
         SupportingText(it, Modifier.padding(bottom = Space.S), color = MaterialTheme.colorScheme.error, always = true)
     }
-    SectionHeader("Sound from", top = top)
+    ColorToggles(vm, multicolor)
+    SupportingText(
+        "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
+            "Invert: lights stay on and the beat switches them off.",
+        Modifier.padding(top = Space.S),
+    )
+    VGap(Space.M)
     Segmented(
         listOf("Phone audio", "Microphone"),
         if (source == MusicInput.Source.PHONE) 0 else 1,
@@ -733,8 +747,8 @@ private fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInpu
         else "The microphone hears the room: use this when the music doesn't come from this phone.",
         Modifier.padding(top = Space.S),
     )
-    VGap(Space.L)
-    PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth()) {
+    VGap(Space.M)
+    PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth(), height = 48.dp) {
         if (on) vm.stopEffect() else onStart(source)
     }
 }
@@ -790,13 +804,6 @@ private fun MusicTab(
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
-    VGap(Space.S)
-    ColorToggles(vm, multicolor)
-    SupportingText(
-        "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
-            "Invert: lights stay on and the beat switches them off.",
-        Modifier.padding(top = Space.S),
-    )
 
     // Hit length: how long the lights stay on after a bass hit (flash modes).
     val hitMs by c.engine.musicHitMs.collectAsStateWithLifecycle()
@@ -958,16 +965,16 @@ private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
 
 /** Big start / stop action: filled when it starts something, tonal while it runs. */
 @Composable
-private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, height: Dp = 56.dp, onClick: () -> Unit) {
     val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
         Icon(if (running) Sym.Stop else Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
         Gap(ButtonDefaults.IconSpacing)
         Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }
     if (running) {
-        FilledTonalButton(onClick = onClick, modifier = modifier.height(56.dp), content = content)
+        FilledTonalButton(onClick = onClick, modifier = modifier.height(height), content = content)
     } else {
-        Button(onClick = onClick, modifier = modifier.height(56.dp), content = content)
+        Button(onClick = onClick, modifier = modifier.height(height), content = content)
     }
 }
 

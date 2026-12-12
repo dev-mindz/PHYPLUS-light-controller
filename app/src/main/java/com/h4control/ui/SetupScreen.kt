@@ -506,12 +506,8 @@ private fun MappingTile(
                     maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
                 )
             }
-            IconButton(onClick = onBlink) {
-                HeadlightIcon(
-                    tint = if (blinkState != null) H4.Accent else H4.Muted,
-                    modifier = Modifier.width(22.dp).height(14.dp),
-                )
-            }
+            // No lamp / blink icon here (Thomas): the list is obviously lamps and the name needs the room.
+            // Blink stays in the lamp's edit dialog.
             IconButton(onClick = onEdit) {
                 Icon(Sym.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))
             }

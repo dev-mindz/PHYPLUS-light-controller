@@ -1052,6 +1052,9 @@ private fun EffectTile(
             .height(96.dp)
             .clip(RoundedCornerShape(corner))
             .background(bg)
+            // Thomas' feature: an effect that looks exactly like another one on this grid (Sweep /
+            // Checker on 1x2) is greyed out as a hint, but stays tappable. Keep this.
+            .alpha(if (enabled || active) 1f else 0.35f)
             // TalkBack: a toggle button with its state; double-tap = start / stop.
             .semantics(mergeDescendants = true) {
                 role = Role.Button

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Colour temperature buttons: Material Symbols sunny (6000K), cloud (4300K) and weather mix (3000K).
 - Lamp tiles on the main screen show the Material Symbols light bulb (lit, in the lamp colour) or
   light_off when the lamp is dark.
 - Effects sheet: tapping the top edge / drag handle no longer closes it (dragging down still does).

@@ -1,5 +1,7 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.padding
@@ -101,10 +103,12 @@ fun ColorTempControl(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // On the accent fill the lamp colour can vanish (yellow on amber): use the content colour.
                     val onFill = LocalContentColor.current
-                    HeadlightIcon(
+                    // Material Symbols, Thomas' pick: sunny = 6000K white, cloud = 4300K, weather mix = 3000K.
+                    Icon(
+                        when (i) { 0 -> Sym.WbSunny; 1 -> Sym.Cloud; else -> Sym.WeatherMix },
+                        null,
                         tint = if (active) onFill else tint,
-                        beamColor = if (active) onFill else if (p.value == 50f) H4.Lamp else tint,
-                        modifier = Modifier.width(28.dp).height(18.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                     Gap(Space.S)
                     Column {

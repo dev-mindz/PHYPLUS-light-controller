@@ -32,6 +32,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -206,10 +207,22 @@ private fun LogTab() {
                 console(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.L))
             }
         } else Column(Modifier.fillMaxSize()) {
-            BeamSegmented(
-                filters.map { it.second }, filters.indexOfFirst { it.first == filter },
-                Modifier.fillMaxWidth(), height = 40.dp,
-            ) { filter = filters[it].first }
+            // The same M3 filter chips as in landscape, in one row that scrolls sideways if needed.
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Space.S),
+            ) {
+                filters.forEach { (key, label) ->
+                    val on = filter == key
+                    FilterChip(
+                        selected = on, onClick = { filter = key },
+                        label = { Text(label) },
+                        leadingIcon = if (on) {
+                            { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                        } else null,
+                    )
+                }
+            }
             Row(Modifier.padding(vertical = Space.XS), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { status() }
                 pause()

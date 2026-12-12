@@ -317,11 +317,13 @@ fun MainScreen(
                         Gap(Space.XS)
                         Text(if (showHints()) "Locked · hold 3 s" else "Locked", style = type.labelLarge, color = scheme.primary)
                     } else {
-                        Dot(if (powerOn) H4.Green else scheme.error, 8.dp)
+                        // Nothing selected: the state of all lamps, dimmed like the disabled power button.
+                        val dim = if (selected.isEmpty()) 0.5f else 1f
+                        Dot((if (powerOn) H4.Green else scheme.error).copy(alpha = dim), 8.dp)
                         Gap(Space.S)
                         Text(
                             (if (powerOn) "On" else "Off") + (if (showHints()) " · hold 3 s to lock" else ""),
-                            style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,
+                            style = type.labelMedium, color = scheme.onSurfaceVariant.copy(alpha = dim), maxLines = 1,
                         )
                     }
                 }

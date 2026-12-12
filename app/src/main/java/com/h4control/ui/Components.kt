@@ -52,12 +52,15 @@ fun BeamSegmented(
     selected: Int,
     modifier: Modifier = Modifier.fillMaxWidth(),
     height: Dp = 48.dp,
+    /** Selected item in secondaryContainer instead of the accent: next to a filled main action. */
+    tonal: Boolean = false,
     onSelect: (Int) -> Unit,
 ) = BeamToggleGroup(
     options.mapIndexed { i, label -> GroupToggle(label, i == selected) { onSelect(i) } },
     modifier,
     height,
     equalWidth = true,
+    tonal = tonal,
 )
 
 /** One toggle in a [BeamToggleGroup]. */
@@ -80,13 +83,14 @@ fun BeamToggleGroup(
     modifier: Modifier = Modifier.fillMaxWidth(),
     height: Dp = 48.dp,
     equalWidth: Boolean = false,
+    tonal: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val colors = ToggleButtonDefaults.colors(
         containerColor = scheme.surfaceContainerHighest,
         contentColor = scheme.onSurfaceVariant,
-        checkedContainerColor = scheme.primary,
-        checkedContentColor = scheme.onPrimary,
+        checkedContainerColor = if (tonal) scheme.secondaryContainer else scheme.primary,
+        checkedContentColor = if (tonal) scheme.onSecondaryContainer else scheme.onPrimary,
     )
     Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         items.forEachIndexed { i, item ->

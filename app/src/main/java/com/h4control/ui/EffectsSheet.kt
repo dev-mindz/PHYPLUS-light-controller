@@ -14,6 +14,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.animation.core.spring
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.animateColorAsState
@@ -140,6 +142,10 @@ fun EffectsSheet(
     // What the lamps really show: effect frames, otherwise their solid light (or off).
     val preview by vm.c.lampView.collectAsStateWithLifecycle()
     val multicolor by vm.multicolor.collectAsStateWithLifecycle()
+    // Something drives lamps (an effect on any lamp, or the pads): Stop is the bright red then.
+    val allRunning by vm.c.runningAll.collectAsStateWithLifecycle()
+    val padsOn by vm.padMode.collectAsStateWithLifecycle()
+    val busy = allRunning.isNotEmpty() || padsOn
     // Opens on the tab of what is running, otherwise on the tab that was open last time.
     var tab by rememberSaveable {
         mutableStateOf(
@@ -191,7 +197,7 @@ fun EffectsSheet(
           // The same preview card, same size and place, on every tab. It never scrolls.
           val previewCard: @Composable () -> Unit = {
             if (tab == TAB_MUSIC) MusicPreviewCard(vm, cfg.rows, cfg.cols, preview, running)
-            else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights, morseTab = tab == TAB_MORSE)
+            else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights, morseTab = tab == TAB_MORSE, padsTab = tab == TAB_PADS)
           }
           // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
           val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
@@ -218,10 +224,7 @@ fun EffectsSheet(
                 // Stays on the current tab. On Pads the pads stay ready after the reset.
                 onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
+                colors = stopColors(busy),
             ) {
                 Icon(Sym.Stop, null, Modifier.size(ButtonDefaults.IconSize))
                 Gap(ButtonDefaults.IconSpacing)
@@ -235,10 +238,7 @@ fun EffectsSheet(
                 modifier = Modifier.width(88.dp).height(88.dp),
                 shape = MaterialTheme.shapes.large,
                 contentPadding = PaddingValues(Space.S),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
+                colors = stopColors(busy),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Sym.Stop, null, Modifier.size(24.dp))
@@ -307,13 +307,30 @@ private fun ColumnScope.TabBody(tab: Int, scroll: ScrollState, content: @Composa
         val busy = rememberScrollBusy(scroll)
         CompositionLocalProvider(LocalScrollBusy provides busy) {
             // Fixed gap under the preview: the list scrolls away below it, never flush against it.
-            VGap(Space.M)
+            // Once the list is scrolled, a divider marks the edge (the M3 scroll edge: a flat line,
+            // no gradient fade).
+            val edge by animateFloatAsState(if (scroll.value > 0) 1f else 0f, label = "edge")
+            Box(Modifier.fillMaxWidth().height(Space.M), contentAlignment = Alignment.BottomCenter) {
+                HorizontalDivider(Modifier.alpha(edge), color = MaterialTheme.colorScheme.outlineVariant)
+            }
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 content()
                 VGap(Space.L)
             }
         }
     }
+}
+
+/**
+ * Stop: filled error red while something runs, otherwise the quieter errorContainer (M3: the
+ * strongest colour only for the action that matters right now).
+ */
+@Composable
+private fun stopColors(busy: Boolean) = MaterialTheme.colorScheme.let { sc ->
+    ButtonDefaults.buttonColors(
+        containerColor = if (busy) sc.error else sc.errorContainer,
+        contentColor = if (busy) sc.onError else sc.onErrorContainer,
+    )
 }
 
 /** M3 drag handle with a compact top margin (the default one wastes ~40 dp above the tabs). */
@@ -350,6 +367,7 @@ private fun EffectPreviewCard(
     running: Effect?,
     hasLights: Boolean,
     morseTab: Boolean = false,
+    padsTab: Boolean = false,
 ) {
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
     val morseCursor by vm.c.engine.morseCursor.collectAsStateWithLifecycle()
@@ -398,12 +416,14 @@ private fun EffectPreviewCard(
             val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
             Text(
                 when {
-                    pads -> if (padsStrobe) "Pads · strobe" else "Pads"
-                    running != null -> runningTitle?.let(::displayName) ?: displayName(running.title)
+                    // Only on the Pads tab: leaving it fades the pads out, the label switches at once.
+                    pads && padsTab -> if (padsStrobe) "Pads · strobe" else "Pads"
+                    running != null && !pads -> runningTitle?.let(::displayName) ?: displayName(running.title)
+                    padsTab -> "Press a pad"
                     morseTab -> "Type a text" // short: fits next to Stop in landscape
                     else -> "Tap an effect"
                 },
-                color = if (running != null || pads) H4.Accent else H4.Muted,
+                color = if ((running != null && !pads) || (pads && padsTab)) H4.Accent else H4.Muted,
                 style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (!hasLights) Text("No lights assigned: preview only", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
@@ -610,9 +630,9 @@ private fun ColumnScope.PadsTab(
     multicolor: Boolean,
     landscape: Boolean = false,
 ) {
-    // While this tab is visible the pads own the lamps (all dark until a pad is held).
+    // Opening the tab changes nothing: the first pad press takes the lamps over (see
+    // LightController.pad). Leaving the tab gives them back.
     DisposableEffect(Unit) {
-        vm.enterPads()
         onDispose { vm.exitPads() }
     }
     val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
@@ -960,7 +980,8 @@ private fun PadGrid(
 
 @Composable
 private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) =
-    BeamSegmented(labels, selected, modifier, height = ControlHeight, onSelect = onSelect)
+    // Tonal: "Start music mode" right under it stays the only filled button.
+    BeamSegmented(labels, selected, modifier, height = ControlHeight, tonal = true, onSelect = onSelect)
 
 /** A button-group toggle with a Material icon. */
 private fun iconToggle(label: String, on: Boolean, icon: ImageVector, onChange: (Boolean) -> Unit) =

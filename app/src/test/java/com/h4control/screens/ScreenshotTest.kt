@@ -223,8 +223,12 @@ class ScreenshotTest {
     @Test fun landscapePads() {
         launch()
         openSheet("Pads")
+        // Opening the tab changes nothing; the first pad press takes the lamps over.
+        main {
+            c.engine.padsStrobe.value = true
+            c.pad(0, true)
+        }
         runBlocking { withTimeout(5_000) { c.engine.padMode.first { it } } }
-        main { c.engine.padsStrobe.value = true }
         shot("landscape-pads")
     }
 
@@ -286,11 +290,11 @@ class ScreenshotTest {
     @Test fun pads() {
         launch()
         openSheet("Pads")
-        runBlocking { withTimeout(5_000) { c.engine.padMode.first { it } } }
         main {
             c.engine.padsStrobe.value = true
-            c.engine.pad(0, true) // left pad held: strobing
+            c.pad(0, true) // left pad held: takes the lamps over, strobing
         }
+        runBlocking { withTimeout(5_000) { c.engine.padMode.first { it } } }
         shot("pads")
     }
 

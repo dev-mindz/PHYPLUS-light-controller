@@ -553,24 +553,37 @@ class LightController(context: Context) {
 
     private suspend fun stopDetached(fade: Boolean) = fx.stopDetached(fade)
 
-    fun enterPads() {
-        music.stop()
+    /**
+     * Pad presses in order. The first press takes the lamps over (what ran before stops); opening
+     * the Pads tab or its toggles (Strobe, Multicolor, Invert) only set things up.
+     */
+    private val padPresses = kotlinx.coroutines.channels.Channel<Pair<Int, Boolean>>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+
+    init {
         scope.launch {
-            stopDetached(fade = false)
-            engine.startPads(allTargets())
+            for ((index, on) in padPresses) {
+                if (on && !engine.padMode.value) {
+                    BleLog.info("pads take over")
+                    music.stop()
+                    stopDetached(fade = false)
+                    engine.startPads(allTargets())
+                }
+                engine.pad(index, on)
+            }
         }
     }
 
-    fun pad(index: Int, on: Boolean) = engine.pad(index, on)
+    fun pad(index: Int, on: Boolean) {
+        padPresses.trySend(index to on)
+    }
 
-    /** Stop button on the Pads tab: back to the normal light, and the pads stay ready. */
+    /** Stop button on the Pads tab: back to the normal light; the next pad press takes over again. */
     fun resetPads() {
         music.stop()
         scope.launch {
             stopDetached(fade = false)
             engine.stop()
             restoreSolid() // back to the main screen's state (lamps stay off when power is off)
-            engine.startPads(allTargets())
         }
     }
 

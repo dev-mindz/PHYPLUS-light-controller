@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Pads: opening the Pads tab no longer stops what runs. The first pad press takes the lamps over
+  (like Start on Music and Send on Morse); Strobe, Multicolor and Invert only set the pads up. Stop
+  on the Pads tab goes back to the normal light, and the next press takes over again.
+- Effects sheet: the preview label switches right away when you leave Pads; on Pads before a press
+  it says "Press a pad". Once a tab's list is scrolled, a divider marks the edge under the preview.
+- Effects sheet: Stop is bright red only while something runs, otherwise the quieter errorContainer.
+- Music: the selected sound source uses the tonal colour, so Start music mode is the only filled button.
+- Main screen: with nothing selected the On / Off status is dimmed, like the power button.
+- Debug log: the filters are M3 filter chips in portrait too (as in landscape).
 - Power button: switches only the selected lamps; with nothing selected it is disabled. A lamp
   switched off leaves its effect; the other lamps keep theirs. The button shows On while any
   selected lamp is on. Stored per lamp (an older app-wide "off" turns every lamp off once).

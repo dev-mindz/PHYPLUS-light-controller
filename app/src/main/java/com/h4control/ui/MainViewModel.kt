@@ -153,7 +153,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startCustom(e: com.h4control.effects.CustomEffect) = c.startCustom(e)
 
-    fun enterPads() = c.enterPads()
     fun exitPads() = c.exitPads()
     fun pad(index: Int, on: Boolean) = c.pad(index, on)
 

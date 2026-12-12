@@ -4,6 +4,8 @@ import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
@@ -169,6 +171,9 @@ class ScreenshotTest {
         // bring the first tile row into view (a scroll, never a drag that could close the sheet).
         if (tab == null) {
             runCatching { compose.onNodeWithText("Wig-wag", ignoreCase = true).performScrollTo() }
+            settle()
+            // The settings (top of the list in portrait, left pane in landscape) start at the top too.
+            runCatching { compose.onAllNodesWithText("Multicolor").onFirst().performScrollTo() }
             settle()
         }
     }

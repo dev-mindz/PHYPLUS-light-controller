@@ -111,7 +111,8 @@ fun MainScreen(
 
     val selected = selection?.filter { it < cfg.slots.size }?.toSet() ?: cfg.slots.indices.toSet()
     fun stateOf(i: Int) = live[i] ?: cfg.slots[i].state
-    val focus = selected.minOrNull() ?: 0
+    // First-selected lamp, or the last selected one while nothing is selected.
+    val focus = vm.focusIndex(cfg)
     val focusState = if (cfg.slots.isNotEmpty()) stateOf(focus) else com.h4control.data.SlotState()
     // The power button works on the selection (nothing selected = every lamp).
     val powerOn = vm.powerOn(cfg)

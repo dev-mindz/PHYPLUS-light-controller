@@ -7,6 +7,8 @@
 - Colour and brightness: every selected lamp gets the new value and takes the other value from the
   lamp that was selected first (left 50 % yellow selected first, right 100 % white added, 4300K =
   both 4300K at 50 %). Sync copies colour and brightness in one write.
+- Main screen sliders and the Now card show the first-selected lamp; with nothing selected they
+  show the lamp that was selected last.
 - Main screen: while an effect runs, the Effects button splits into "<effect> running · Open" and a
   red Stop button.
 - Main screen: lamps that run an effect outside the selection keep animating, and the Effects button

@@ -46,6 +46,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (!cur.remove(index)) cur += index
         selectOrder.remove(index)
         if (index in cur) selectOrder += index
+        // Remembered for the sliders while nothing is selected.
+        lastSelected = if (index in cur) index else selectOrder.lastOrNull() ?: index
         // Empty is allowed (nothing selected); all selected is stored as null.
         c.selectionChanged(if (cur.size == cfg.slots.size) null else cur)
     }
@@ -68,6 +70,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Last tab of the Effects sheet, so reopening it comes back there. */
     val sheetTab = MutableStateFlow(0)
+
+    /** The lamp selected last (or the last one deselected): the sliders show it when nothing is selected. */
+    private var lastSelected = 0
+
+    /**
+     * Lamp whose values the main screen shows: the first-selected lamp (the others take its
+     * values), or the last selected lamp while nothing is selected.
+     */
+    fun focusIndex(cfg: AppConfig = config.value): Int {
+        val sel = selectedIndices(cfg)
+        return firstSelected(sel) ?: lastSelected.coerceIn(0, (cfg.slots.size - 1).coerceAtLeast(0))
+    }
 
     /** The lamp that was selected first: the other selected lamps take over its values. */
     private fun firstSelected(sel: List<Int>): Int? = selectOrder.firstOrNull { it in sel } ?: sel.minOrNull()

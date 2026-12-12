@@ -1,5 +1,6 @@
 package com.h4control.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.rememberUpdatedState
 
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -15,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -177,7 +179,7 @@ fun MainScreen(
                 border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
             )
             Gap(Space.S)
-            PowerButton(powerOn) { vm.togglePower() }
+            PowerButton(powerOn, enabled = selected.isNotEmpty()) { vm.togglePower() }
             Gap(Space.S)
         }
         banner()
@@ -373,22 +375,30 @@ fun MainScreen(
             // ------------------------------------------------------ effects
             VGap(if (landscape) Space.M else Space.L)
             val eff = shown?.first
-            FilledTonalButton(
-                onClick = onOpenEffects,
-                enabled = controlsEnabled || eff != null,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = if (eff != null) {
-                    ButtonDefaults.filledTonalButtonColors(
-                        containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer,
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                FilledTonalButton(
+                    onClick = onOpenEffects,
+                    enabled = controlsEnabled || eff != null,
+                    modifier = Modifier.weight(1f).height(56.dp),
+                ) {
+                    Text(
+                        if (eff != null) "${displayName(shown?.second ?: eff.title)} running · Open" else "Effects & strobe",
+                        style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                } else {
-                    ButtonDefaults.filledTonalButtonColors()
-                },
-            ) {
-                Text(
-                    if (eff != null) "${displayName(shown?.second ?: eff.title)} running · Open" else "Effects & strobe",
-                    style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                }
+                // While an effect runs: Stop right here (same as Stop in the Effects sheet), no
+                // need for the panic triple-tap.
+                AnimatedVisibility(eff != null) {
+                    Button(
+                        onClick = { vm.stopEffect() },
+                        modifier = Modifier.height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                    ) {
+                        Icon(Sym.Stop, null, Modifier.size(ButtonDefaults.IconSize))
+                        Gap(ButtonDefaults.IconSpacing)
+                        Text("Stop", style = type.titleMedium, maxLines = 1)
+                    }
+                }
             }
             VGap(Space.L)
         }
@@ -413,17 +423,22 @@ fun MainScreen(
 }
 
 @Composable
-private fun PowerButton(on: Boolean, onClick: () -> Unit) {
+private fun PowerButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    // Switches the selected lamps; disabled (M3 38 % content) while nothing is selected.
     FilledIconToggleButton(
         checked = on,
         onCheckedChange = { onClick() },
+        enabled = enabled,
         modifier = Modifier.semantics { contentDescription = if (on) "Lights on" else "Lights off" },
         colors = IconButtonDefaults.filledIconToggleButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             checkedContainerColor = H4.Green.copy(alpha = 0.2f),
         ),
     ) {
-        PowerIcon(if (on) H4.Green else MaterialTheme.colorScheme.onSurfaceVariant, Modifier.size(20.dp))
+        PowerIcon(
+            (if (on) H4.Green else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = if (enabled) 1f else 0.38f),
+            Modifier.size(20.dp),
+        )
     }
 }
 

@@ -69,20 +69,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Last tab of the Effects sheet, so reopening it comes back there. */
     val sheetTab = MutableStateFlow(0)
 
-    fun setColor(color: Float, final: Boolean = true) = c.setColor(selectedIndices(), color, final)
+    /** The lamp that was selected first: the other selected lamps take over its values. */
+    private fun firstSelected(sel: List<Int>): Int? = selectOrder.firstOrNull { it in sel } ?: sel.minOrNull()
 
-    fun setBrightness(b: Float, final: Boolean) = c.setBrightness(selectedIndices(), b, final)
+    /** Colour for every selected lamp; they all take the first-selected lamp's brightness too. */
+    fun setColor(color: Float, final: Boolean = true) =
+        selectedIndices().let { sel -> c.setColor(sel, color, final, base = firstSelected(sel)) }
 
-    /** Lamps the power button switches: the selection, or every lamp when nothing is selected. */
-    fun powerTargets(cfg: AppConfig = config.value): List<Int> = selectedIndices(cfg).ifEmpty { cfg.slots.indices.toList() }
+    /** Brightness for every selected lamp; they all take the first-selected lamp's colour too. */
+    fun setBrightness(b: Float, final: Boolean) =
+        selectedIndices().let { sel -> c.setBrightness(sel, b, final, base = firstSelected(sel)) }
 
-    /** On when at least one of the power button's lamps is on. */
-    fun powerOn(cfg: AppConfig = config.value): Boolean = powerTargets(cfg).any { cfg.isOn(it) }
+    /** Lamps the power button switches: the selected ones (nothing selected = the button is off-limits). */
+    fun powerTargets(cfg: AppConfig = config.value): List<Int> = selectedIndices(cfg)
 
-    /** Power button: switches only the selected lamps (nothing selected = every lamp). */
+    /** On when at least one selected lamp is on (nothing selected: any lamp). */
+    fun powerOn(cfg: AppConfig = config.value): Boolean =
+        powerTargets(cfg).ifEmpty { cfg.slots.indices.toList() }.any { cfg.isOn(it) }
+
+    /** Power button: switches only the selected lamps; does nothing when none is selected. */
     fun togglePower() {
         val cfg = config.value
-        c.setPower(!powerOn(cfg), powerTargets(cfg))
+        val t = powerTargets(cfg)
+        if (t.isNotEmpty()) c.setPower(!powerOn(cfg), t)
     }
 
     fun startEffect(e: Effect) = c.startEffect(e)

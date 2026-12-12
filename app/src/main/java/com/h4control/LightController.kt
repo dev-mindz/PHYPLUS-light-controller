@@ -291,9 +291,12 @@ class LightController(context: Context) {
 
     // ------------------------------------------------------------ user actions
 
-    /** @param final false while dragging (throttled, not persisted), true on release/tap. */
-    fun setColor(indices: Collection<Int>, color: Float, final: Boolean = true) {
-        val states = indices.associateWith { stateOf(it).copy(color = color.coerceIn(0f, 100f)) }
+    /**
+     * @param final false while dragging (throttled, not persisted), true on release/tap.
+     * @param base lamp whose other values (brightness) every lamp takes over; null = each keeps its own.
+     */
+    fun setColor(indices: Collection<Int>, color: Float, final: Boolean = true, base: Int? = null) {
+        val states = indices.associateWith { (base?.let(::stateOf) ?: stateOf(it)).copy(color = color.coerceIn(0f, 100f)) }
         if (final) {
             commit(states)
         } else {
@@ -302,9 +305,12 @@ class LightController(context: Context) {
         }
     }
 
-    /** @param final false while dragging (throttled, not persisted), true on release/tap. */
-    fun setBrightness(indices: Collection<Int>, brightness: Float, final: Boolean) {
-        val states = indices.associateWith { stateOf(it).copy(brightness = brightness.coerceIn(1f, 100f)) }
+    /**
+     * @param final false while dragging (throttled, not persisted), true on release/tap.
+     * @param base lamp whose other values (colour) every lamp takes over; null = each keeps its own.
+     */
+    fun setBrightness(indices: Collection<Int>, brightness: Float, final: Boolean, base: Int? = null) {
+        val states = indices.associateWith { (base?.let(::stateOf) ?: stateOf(it)).copy(brightness = brightness.coerceIn(1f, 100f)) }
         if (final) {
             commit(states)
         } else {
@@ -528,9 +534,9 @@ class LightController(context: Context) {
      */
     fun syncTo(ref: Int, others: Set<Int>) {
         if (others.isEmpty() || engine.padMode.value) return
+        // Colour and brightness in one go (two separate writes could undo each other).
         val st = stateOf(ref)
-        setColor(others, st.color)
-        setBrightness(others, st.brightness, true)
+        commit(others.associateWith { st })
         val p = fx.syncTo(ref, allTargets().filter { it.index in others })
         if (p == null) {
             // The first lamp shows solid light: the others left their effects and show it too.

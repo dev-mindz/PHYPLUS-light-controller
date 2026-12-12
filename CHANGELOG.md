@@ -1,9 +1,14 @@
 # Changelog
 
 ## Unreleased
-- Power button: switches only the selected lamps (nothing selected = every lamp). A lamp switched
-  off leaves its effect; the other lamps keep theirs. The button shows On while any of those lamps
-  is on. Stored per lamp (an older app-wide "off" turns every lamp off once).
+- Power button: switches only the selected lamps; with nothing selected it is disabled. A lamp
+  switched off leaves its effect; the other lamps keep theirs. The button shows On while any
+  selected lamp is on. Stored per lamp (an older app-wide "off" turns every lamp off once).
+- Colour and brightness: every selected lamp gets the new value and takes the other value from the
+  lamp that was selected first (left 50 % yellow selected first, right 100 % white added, 4300K =
+  both 4300K at 50 %). Sync copies colour and brightness in one write.
+- Main screen: while an effect runs, the Effects button splits into "<effect> running · Open" and a
+  red Stop button.
 - Main screen: lamps that run an effect outside the selection keep animating, and the Effects button
   (and the notification) names that effect while it runs, also after the selected lamps were switched off.
 - Morse: Stop no longer fades the lamps up from dark (that looked like one extra flash). They go

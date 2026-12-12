@@ -32,7 +32,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -207,11 +206,8 @@ private fun LogTab() {
                 console(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.L))
             }
         } else Column(Modifier.fillMaxSize()) {
-            // The same M3 filter chips as in landscape, in one row that scrolls sideways if needed.
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(Space.S),
-            ) {
+            // The same M3 filter chips as in landscape: as wide as their label, wrapping onto the next line.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                 filters.forEach { (key, label) ->
                     val on = filter == key
                     FilterChip(

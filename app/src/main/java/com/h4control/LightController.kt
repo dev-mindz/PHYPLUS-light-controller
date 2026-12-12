@@ -100,6 +100,10 @@ class LightController(context: Context) {
     /** The effect (and its title) the app names as running, on the selection or on other lamps. */
     val shown = fx.shown
 
+    /** What the notification names as running: the shown effect, else the pads. */
+    fun notificationTitle(): String? =
+        shown.value?.let { (e, t) -> t ?: e.title } ?: if (engine.padMode.value) "PADS" else null
+
     /** Every effect that runs on some lamp. */
     val runningAll: StateFlow<Set<Effect>> = fx.runningAll
 
@@ -241,9 +245,11 @@ class LightController(context: Context) {
                 if (loaded) bus.sync(macs, config.value.maxMacs)
             }
         }
-        // Keep the foreground service running exactly while an effect runs.
+        // Keep the foreground service running exactly while an effect or the pads run, and its
+        // notification naming what runs now (start() again re-posts it with the new name).
         scope.launch {
-            runningAll.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { running ->
+            combine(runningAll, engine.padMode, shown) { all, pads, _ -> (all.isNotEmpty() || pads) to notificationTitle() }
+                .distinctUntilChanged().collectLatest { (running, _) ->
                 if (running) {
                     LightService.start(app)
                 } else {

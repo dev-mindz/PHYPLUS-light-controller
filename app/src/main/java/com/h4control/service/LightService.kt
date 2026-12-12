@@ -34,7 +34,7 @@ class LightService : Service() {
             return START_NOT_STICKY
         }
         val controller = (application as H4App).controller
-        val effect = controller.shown.value?.let { (e, t) -> t ?: e.title }
+        val effect = controller.notificationTitle()
         if (!goForeground(effect ?: "Effect")) {
             // Missing Bluetooth permission or background-start restriction: effect keeps
             // running while the app is visible, just without screen-off protection.

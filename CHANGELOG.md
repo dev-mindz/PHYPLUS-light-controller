@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Settings: long lamp names stay on one line and are shortened in the middle, so the end that
+  tells lamps apart stays visible (the full name is in the rename dialog).
 - Effects sheet: tapping the top edge / drag handle no longer closes it (dragging down still does).
 - S9 test fixes: in landscape the Stop button scrolls with the tab settings (it no longer covers
   them on low screens); the Effects sheet keeps its scroll position when you turn the phone;
@@ -48,9 +50,9 @@
   as the Morse tab opens, and get their light back when you leave it without sending.
 - Stop (or tapping the running effect again) goes back to the main screen's state from before the
   effect: when power was off, the lamps go off again instead of switching on.
-- Sync chip: shows when the selected lamps differ in light or effect; it gives the lamps selected
+- Sync chip (next to "2 of 2"): shows when the selected lamps differ in light or effect, also with power off; it gives the lamps selected
   later the colour, brightness and effect of the lamp that was selected first.
-- Panic reset is now a triple tap on the main screen, and it always brings every lamp back to its normal light:
+- Panic reset is now a triple tap on the main screen (up to 500 ms between taps), and it always brings every lamp back to its normal light:
   all effects, pads, music and Morse stop, power goes on and every lamp gets its solid light resent.
 - Firmware flash (HW flash) only goes to the lamps it runs on.
 - Bigger grids: Sweep runs over every single lamp (on 2x2: down the left column, up the right one),

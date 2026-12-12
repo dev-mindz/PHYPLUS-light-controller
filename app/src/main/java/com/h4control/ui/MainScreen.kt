@@ -142,7 +142,7 @@ fun MainScreen(
                 var lastUp = 0L
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    if (down.uptimeMillis - lastUp > viewConfiguration.doubleTapTimeoutMillis) taps = 0
+                    if (down.uptimeMillis - lastUp > PANIC_TAP_GAP_MS) taps = 0 // 500 ms: easy to hit three times
                     val up = waitForUpOrCancellation()
                     if (up == null) { taps = 0; return@awaitEachGesture }
                     taps++
@@ -276,10 +276,10 @@ fun MainScreen(
                 Text("${selected.size} of ${cfg.slots.size}", style = type.labelLarge, color = scheme.onSurfaceVariant)
                 // Selected lamps show different light or run different effects: one tap brings the
                 // lamps selected later in line with the one that was selected first.
-                val inSel = selected.filter { cfg.slots.getOrNull(it)?.mac != null }
+                val inSel = selected.filter { it in cfg.slots.indices }
                 val states = inSel.map { stateOf(it) }
                 @Suppress("UNUSED_VARIABLE") val effectsNow = allRunning // recompose when effects change
-                val outOfSync = cfg.powerOn && inSel.size > 1 && !padMode && (
+                val outOfSync = inSel.size > 1 && !padMode && (
                     states.any { kotlin.math.abs(it.color - states[0].color) > 0.5f || kotlin.math.abs(it.brightness - states[0].brightness) > 0.5f } ||
                         inSel.map { vm.c.effectGroupOf(it) }.distinct().size > 1
                     )
@@ -592,3 +592,6 @@ private fun GestureTips(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
     )
 }
+
+/** Longest pause between the taps of the triple-tap panic reset. */
+private const val PANIC_TAP_GAP_MS = 500L

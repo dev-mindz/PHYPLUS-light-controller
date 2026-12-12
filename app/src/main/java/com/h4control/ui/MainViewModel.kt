@@ -60,7 +60,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * was selected first.
      */
     fun syncSelection() {
-        val sel = selectedIndices().filter { config.value.slots.getOrNull(it)?.mac != null }
+        val sel = selectedIndices()
         if (sel.size < 2) return
         val ref = selectOrder.firstOrNull { it in sel } ?: sel.min()
         c.syncTo(ref, (sel - ref).toSet())

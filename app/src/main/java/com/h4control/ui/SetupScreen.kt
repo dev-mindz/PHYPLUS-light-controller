@@ -466,9 +466,10 @@ private fun MappingTile(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                // Two lines before cutting off: device names like "KLightPlus1A2B3C" are long.
+                // One line, cut in the middle: device names like "KLightPlus117A2B" are one long word
+                // and lamps often differ only at the end. The full name is in the rename dialog.
                 Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    color = H4.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    color = H4.Text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 Text(if (targeted) "Pick a device below" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
                     style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -490,9 +491,10 @@ private fun MappingTile(
             })
             Gap(Space.M)
             Column(Modifier.weight(1f)) {
-                // Two lines before cutting off: device names like "KLightPlus1A2B3C" are long.
+                // One line, cut in the middle: device names like "KLightPlus117A2B" are one long word
+                // and lamps often differ only at the end. The full name is in the rename dialog.
                 Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    color = H4.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    color = H4.Text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 Text(
                     when (blinkState) {
                         "connecting" -> "connecting…"
@@ -501,7 +503,7 @@ private fun MappingTile(
                         else -> deviceName ?: ("…" + slot.mac!!.takeLast(5))
                     },
                     color = if (blinkState != null) H4.Accent else H4.Muted, style = MaterialTheme.typography.labelSmall,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
                 )
             }
             IconButton(onClick = onBlink) {

@@ -94,12 +94,12 @@ fun PresetRow(
                 else -> scheme.onSurface
             }
             val interaction = remember { MutableInteractionSource() }
-            val shape = connectedItemShape(n, presets.size, shown, 64.dp)
+            val shape = connectedItemShape(n, presets.size, shown, 56.dp)
             val fx = p?.let(effectLabel)
             Box(
                 Modifier
                     .weight(1f)
-                    .height(64.dp)
+                    .height(56.dp) // same height as colour temperature and brightness
                     .clip(shape)
                     .background(bg)
                     .combinedClickable(

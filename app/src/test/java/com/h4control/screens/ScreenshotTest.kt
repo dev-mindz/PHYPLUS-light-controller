@@ -13,6 +13,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.h4control.H4App
 import com.h4control.LightController
 import com.h4control.MainActivity
+import com.h4control.TestRunner
 import com.h4control.audio.MusicFrame
 import com.h4control.ble.AdvertData
 import com.h4control.ble.BulbFingerprint
@@ -325,6 +326,51 @@ class ScreenshotTest {
         compose.onNodeWithText("Test").performClick()
         shot("debug-test")
         // Settings survive between tests in this JVM: leave debug mode off for the others.
+        runBlocking { c.setDebug(false).join() }
+    }
+
+    /**
+     * Walks the whole test sequence on the demo lamps (real delays, about 2 minutes), answering every
+     * question with the first option, and shoots the running card, a few questions and the report.
+     */
+    @Test fun debugTestSequence() {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        compose.onNodeWithText("Open log").performClick()
+        settle()
+        compose.onNodeWithText("Test").performClick()
+        settle()
+        val runner = c.tests
+        runner.lastReportFile().delete()
+        compose.onNodeWithText("Start test sequence").performClick()
+        runBlocking { withTimeout(10_000) { runner.state.first { it.running } } }
+        shot("debug-test-running")
+        val wanted = linkedMapOf(
+            "rise smoothly" to "debug-test-question",
+            "completely off" to "debug-test-question-off",
+            "flashes per second" to "debug-test-question-strobe",
+        )
+        var last: TestRunner.Question? = null
+        runBlocking {
+            withTimeout(300_000) {
+                while (true) {
+                    val st = runner.state.first { (it.question != null && it.question !== last) || (!it.running && it.report != null) }
+                    val q = st.question ?: break
+                    wanted.entries.firstOrNull { q.text.contains(it.key) }?.let { e ->
+                        wanted.remove(e.key)
+                        shot(e.value)
+                    }
+                    last = q
+                    runner.answer(q.options.first())
+                }
+            }
+        }
+        settle()
+        compose.onNodeWithText("Last report").performScrollTo()
+        shot("debug-test-report")
+        // Leave no report and debug mode off for the other tests in this JVM.
+        runner.lastReportFile().delete()
         runBlocking { c.setDebug(false).join() }
     }
 

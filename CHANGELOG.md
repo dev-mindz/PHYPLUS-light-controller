@@ -78,7 +78,8 @@
   as the design guide for this restyle.
 - Debug screen in Material 3, like the rest of the app: top app bar with clear / share icons, a connected
   button group for the tabs and log filters, filled cards for lamps, raw frame, speed test, test sequence
-  and crash, sentence-case buttons with Material icons, and the app's spacing tokens.
+  and crash, sentence-case buttons with Material icons, and the app's spacing tokens. Test sequence:
+  "Step 3 of 9" label, sentence-case answers and questions, a separate Repeat step button.
 - Debug screen: new Diagnose tab ("Diagnose a bulb"). Scans every Bluetooth device, not only known lamps.
   Tap one to connect read-only: it records name, RSSI, raw advertisement (service UUIDs, manufacturer and
   service data) and every service, characteristic (with properties), readable value and descriptor. It never

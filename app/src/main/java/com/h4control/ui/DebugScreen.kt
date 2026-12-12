@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Share
@@ -40,6 +41,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -70,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.H4App
+import com.h4control.TestRunner
 import com.h4control.ble.BleLog
 import com.h4control.ble.KingtoProtocol
 import com.h4control.ble.LinkState
@@ -420,27 +423,37 @@ private fun TestTab(vm: MainViewModel) {
             }
         } else {
             GroupCard {
-                Text(st.step, style = type.titleMedium, color = scheme.primary)
+                // Runner step text is "3/9  Low end": show the counter as a label above the name.
+                val m = Regex("""^(\d+)/(\d+)\s+(.*)$""").find(st.step)
+                if (m != null) {
+                    Text("Step ${m.groupValues[1]} of ${m.groupValues[2]}", style = type.labelLarge, color = scheme.onSurfaceVariant)
+                    VGap(Space.XS)
+                }
+                Text(m?.groupValues?.get(3) ?: st.step, style = type.titleMedium, color = scheme.primary)
                 VGap(Space.M)
                 LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth())
                 st.question?.let { q ->
                     VGap(Space.XL)
                     Text(q.text, style = type.titleLarge, color = scheme.onSurface)
-                    VGap(Space.M)
+                    VGap(Space.L)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
-                        q.options.forEach { o ->
+                        q.options.filter { it != TestRunner.REPEAT }.forEach { o ->
                             FilledTonalButton(onClick = { runner.answer(o) }, modifier = Modifier.height(48.dp)) {
-                                Text(o, style = type.labelLarge)
+                                Text(answerLabel(o), style = type.labelLarge)
                             }
+                        }
+                    }
+                    if (TestRunner.REPEAT in q.options) {
+                        VGap(Space.S)
+                        OutlinedButton(onClick = { runner.answer(TestRunner.REPEAT) }) {
+                            IconLabel(Icons.Rounded.Replay, "Repeat step")
                         }
                     }
                 }
                 VGap(Space.L)
-                TextButton(onClick = { runner.cancel() }) {
-                    Icon(Icons.Rounded.Close, null, Modifier.size(ButtonDefaults.IconSize))
-                    Gap(ButtonDefaults.IconSpacing)
-                    Text("Cancel test")
-                }
+                HorizontalDivider(color = scheme.outlineVariant)
+                VGap(Space.S)
+                TextButton(onClick = { runner.cancel() }) { IconLabel(Icons.Rounded.Close, "Cancel test") }
             }
         }
         if (saved != null && !st.running) {
@@ -470,6 +483,9 @@ private fun TestTab(vm: MainViewModel) {
 }
 
 // ---------------------------------------------------------------------- bits
+
+/** Answers are stored in capitals in the report ("NOT SURE"); buttons show them in sentence case. */
+private fun answerLabel(a: String) = a.lowercase().replaceFirstChar { it.uppercase() }
 
 /** Monospace data text (body-small size) in on-surface-variant. */
 @Composable

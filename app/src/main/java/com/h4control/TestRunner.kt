@@ -171,7 +171,7 @@ class TestRunner(private val c: LightController) {
         ready.forEach { m -> note("$m isMax=${c.bus.links.value[m]?.isMax} highlight=${c.bus.links.value[m]?.supportsHighLight}") }
 
         // 2 -----------------------------------------------------------------
-        step("Smooth brightness ramp 0 → 100 % per colour")
+        step("Smooth brightness ramp 0 to 100 % per colour")
         val seq2 = BleLog.version.value
         check("ramp", "Did the brightness rise smoothly from dark to full on all 3 colours?",
             listOf("SMOOTH", "STEPPY", "JUMPY", "NOT SURE")) {
@@ -198,22 +198,22 @@ class TestRunner(private val c: LightController) {
         }
 
         // 4 -----------------------------------------------------------------
-        step("OFF byte 0x00 vs 0x01")
-        check("off_00", "Sent brightness byte 0x00. Is the lamp completely OFF?", listOf("OFF", "DIM", "STILL ON", "NOT SURE")) {
+        step("Off byte 0x00 vs 0x01")
+        check("off_00", "Sent brightness byte 0x00. Is the lamp completely off?", listOf("OFF", "DIM", "STILL ON", "NOT SURE")) {
             send(ready, 100f, 100f); delay(600)
             send(ready, 100f, 0f, 0x00); delay(400)
         }
-        check("off_01", "Sent brightness byte 0x01. Is the lamp completely OFF?", listOf("OFF", "DIM", "STILL ON", "NOT SURE")) {
+        check("off_01", "Sent brightness byte 0x01. Is the lamp completely off?", listOf("OFF", "DIM", "STILL ON", "NOT SURE")) {
             send(ready, 100f, 100f); delay(600)
             send(ready, 100f, 0f, 0x01); delay(400)
         }
 
         // 5 -----------------------------------------------------------------
         step("Colour check")
-        check("mix", "4300K MIX at 100 %. Does it look between white and yellow?") {
+        check("mix", "4300K mix at 100 %. Does it look between white and yellow?") {
             send(ready, 50f, 100f); delay(400)
         }
-        check("yellow", "3000K YELLOW at 100 %. Is it clearly yellow?") {
+        check("yellow", "3000K yellow at 100 %. Is it clearly yellow?") {
             send(ready, 0f, 100f); delay(400)
         }
 
@@ -258,12 +258,12 @@ class TestRunner(private val c: LightController) {
 
         // 8 -----------------------------------------------------------------
         step("Built-in firmware flash")
-        check("hwflash_on", "HW FLASH ON sent. Is the lamp flashing by itself?") {
+        check("hwflash_on", "HW flash on sent. Is the lamp flashing by itself?") {
             send(ready, 100f, 100f); delay(600)
             ready.forEach { m -> c.bus.sendControl(m) { max -> Protocol.firmwareFlash(max, true) } }
             delay(2_000)
         }
-        check("hwflash_off", "HW FLASH OFF sent. Did it stop flashing?") {
+        check("hwflash_off", "HW flash off sent. Did it stop flashing?") {
             ready.forEach { m -> c.bus.sendControl(m) { max -> Protocol.firmwareFlash(max, false) } }
             delay(1_000)
         }

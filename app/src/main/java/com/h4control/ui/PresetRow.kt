@@ -128,7 +128,7 @@ fun PresetRow(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                DicePips(n + 1, pip, hollow = p == null, modifier = Modifier.size(28.dp))
+                DicePips(n + 1, pip, hollow = p == null, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -156,9 +156,9 @@ fun PresetRow(
 @Composable
 private fun DicePips(count: Int, color: Color, hollow: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val r = size.minDimension * 0.11f
-        val lo = size.minDimension * 0.2f
-        val hi = size.minDimension * 0.8f
+        val r = size.minDimension * 0.13f
+        val lo = size.minDimension * 0.22f
+        val hi = size.minDimension * 0.78f
         val mid = size.minDimension * 0.5f
         val spots = when (count) {
             1 -> listOf(mid to mid)

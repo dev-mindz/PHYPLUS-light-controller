@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Icons: every icon is now a Material Symbol (Rounded, from fonts.google.com/icons) instead of the old
+  Material Icons set; the material-icons-extended library is gone (smaller build).
 - M3 audit fixes: New effect slides in over the Effects sheet, which stays open with its tab and
   scroll position, and slides away again with an animation (back arrow, back button or the
   predictive back gesture).

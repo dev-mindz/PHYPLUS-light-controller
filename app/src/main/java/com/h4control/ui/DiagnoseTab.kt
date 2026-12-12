@@ -1,6 +1,5 @@
 package com.h4control.ui
 
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,16 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.BluetoothSearching
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DataObject
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -103,7 +92,7 @@ private fun Busy(mac: String, step: String, onCancel: () -> Unit) {
             VGap(Space.XS)
             SupportingText("Read-only: nothing is sent to the device.", always = true)
             VGap(Space.M)
-            OutlinedButton(onClick = onCancel) { IconLabel(Icons.Rounded.Close, "Cancel") }
+            OutlinedButton(onClick = onCancel) { IconLabel(Sym.Close, "Cancel") }
         }
     }
 }
@@ -130,13 +119,13 @@ private fun DeviceList(
                 Row(Modifier.padding(top = Space.M), verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalButton(onClick = onScan) {
                         IconLabel(
-                            if (scanning) Icons.Rounded.BluetoothSearching else Icons.Rounded.Bluetooth,
+                            if (scanning) Sym.BluetoothSearching else Sym.Bluetooth,
                             if (scanning) "Stop scan" else "Scan all devices",
                         )
                     }
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = onSort, enabled = devices.size > 1) {
-                        IconLabel(Icons.AutoMirrored.Rounded.Sort, "Sort by signal")
+                        IconLabel(Sym.Sort, "Sort by signal")
                     }
                 }
                 SectionHeader(
@@ -169,7 +158,7 @@ private fun DeviceCard(dev: DiagDevice, onClick: () -> Unit) {
     ) {
         Row(Modifier.padding(start = Space.L, top = Space.M, bottom = Space.M, end = Space.S), verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                if (hint.known) Icons.Rounded.Lightbulb else Icons.Rounded.Bluetooth, null,
+                if (hint.known) Sym.Lightbulb else Sym.Bluetooth, null,
                 tint = if (hint.known) scheme.primary else scheme.onSurfaceVariant,
             )
             Gap(Space.L)
@@ -197,7 +186,7 @@ private fun DeviceCard(dev: DiagDevice, onClick: () -> Unit) {
                     FamilyTag(hint.family, hint.known)
                 }
             }
-            Icon(Icons.Rounded.ChevronRight, "Diagnose", tint = scheme.onSurfaceVariant, modifier = Modifier.padding(start = Space.S))
+            Icon(Sym.ChevronRight, "Diagnose", tint = scheme.onSurfaceVariant, modifier = Modifier.padding(start = Space.S))
         }
     }
 }
@@ -210,7 +199,7 @@ private fun DeviceCard(dev: DiagDevice, onClick: () -> Unit) {
 private fun FamilyTag(text: String, strong: Boolean, color: Color = MaterialTheme.colorScheme.primary) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (strong) {
-            Icon(Icons.Rounded.CheckCircle, null, tint = color, modifier = Modifier.size(16.dp))
+            Icon(Sym.CheckCircle, null, tint = color, modifier = Modifier.size(16.dp))
             Gap(Space.XS)
         }
         Text(
@@ -232,12 +221,12 @@ private fun ReportView(r: BulbReport) {
         VGap(Space.M)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
             Button(onClick = { shareText(context, "beamctl-diagnosis", text) }, Modifier.weight(1f)) {
-                IconLabel(Icons.Rounded.Share, "Share text")
+                IconLabel(Sym.Share, "Share text")
             }
             OutlinedButton(
                 onClick = { shareText(context, "beamctl-diagnosis", BulbReportFormat.json(r), ext = "json") },
                 Modifier.weight(1f),
-            ) { IconLabel(Icons.Rounded.DataObject, "Share JSON") }
+            ) { IconLabel(Sym.DataObject, "Share JSON") }
         }
 
         SectionHeader("Lamp family", top = Space.XL)
@@ -250,7 +239,7 @@ private fun ReportView(r: BulbReport) {
                     colors = CardDefaults.cardColors(containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer),
                 ) {
                     Row(Modifier.padding(Space.L)) {
-                        Icon(Icons.Rounded.ErrorOutline, null)
+                        Icon(Sym.ErrorOutline, null)
                         Gap(Space.M)
                         Column {
                             Text("Could not read GATT", style = type.titleSmall)

@@ -2,11 +2,9 @@ package com.h4control.ui
 
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Card
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -46,9 +44,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -232,7 +227,7 @@ fun MainScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Filled.Lock, "Lock controls",
+                            Sym.Lock, "Lock controls",
                             tint = if (locked) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
@@ -249,7 +244,7 @@ fun MainScreen(
                     enabled = controlsEnabled,
                     label = { Text("Select all", style = type.labelLarge) },
                     leadingIcon = if (all) {
-                        { Icon(Icons.Filled.Check, null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                        { Icon(Sym.Check, null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                     } else null,
                     shape = CircleShape,
                 )
@@ -266,7 +261,7 @@ fun MainScreen(
                         onClick = { vm.syncAll(focusState) },
                         enabled = controlsEnabled,
                         label = { Text("Sync", style = type.labelLarge) },
-                        leadingIcon = { Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                        leadingIcon = { Icon(Sym.Refresh, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
                         shape = CircleShape,
                     )
                 }
@@ -282,7 +277,7 @@ fun MainScreen(
                             style = type.labelLarge, color = scheme.primary,
                         )
                     } else if (locked) {
-                        Icon(Icons.Filled.Lock, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+                        Icon(Sym.Lock, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                         Gap(Space.XS)
                         Text(if (showHints()) "Locked · hold 3 s" else "Locked", style = type.labelLarge, color = scheme.primary)
                     } else {
@@ -501,7 +496,7 @@ private fun LightTile(
             enabled = enabled,
             modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.S, y = (-Space.S)).size(40.dp),
         ) {
-            Icon(Icons.Filled.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Icon(Sym.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
         // Centred in the tile; the equal top / bottom room keeps it clear of the status row above.
         Column(

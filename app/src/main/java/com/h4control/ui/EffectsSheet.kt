@@ -7,17 +7,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.InvertColors
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.SyncAlt
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -218,7 +207,7 @@ fun EffectsSheet(
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
             ) {
-                Icon(Icons.Rounded.Stop, null, Modifier.size(ButtonDefaults.IconSize))
+                Icon(Sym.Stop, null, Modifier.size(ButtonDefaults.IconSize))
                 Gap(ButtonDefaults.IconSpacing)
                 Text("Stop effects · normal lights", style = MaterialTheme.typography.titleMedium, maxLines = 1)
             }
@@ -425,8 +414,8 @@ private fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = 48
     val alternate by vm.alternate.collectAsStateWithLifecycle()
     BeamToggleGroup(listOf(
         multicolorToggle(multicolor) { vm.setMulticolor(it) },
-        iconToggle("Alternate", alternate, Icons.Rounded.SyncAlt) { vm.setAlternate(it) },
-        iconToggle("Invert", invert, Icons.Rounded.InvertColors) { vm.invert.value = it },
+        iconToggle("Alternate", alternate, Sym.SyncAlt) { vm.setAlternate(it) },
+        iconToggle("Invert", invert, Sym.InvertColors) { vm.invert.value = it },
     ), height = height)
 }
 
@@ -485,7 +474,7 @@ private fun EffectsTab(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                            Icon(Sym.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             VGap(Space.XS)
                             Text("New effect", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -501,7 +490,7 @@ private fun EffectsTab(
                         IconButton(
                             onClick = { onEditCustom(ce.id) },
                             modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
-                        ) { Icon(Icons.Filled.MoreVert, "Edit effect", tint = H4.Muted, modifier = Modifier.size(18.dp)) }
+                        ) { Icon(Sym.MoreVert, "Edit effect", tint = H4.Muted, modifier = Modifier.size(18.dp)) }
                     }
                 }
             }
@@ -532,9 +521,9 @@ private fun PadsToggles(vm: MainViewModel, landscape: Boolean = false) {
     val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
     val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
     BeamToggleGroup(listOf(
-        iconToggle("Strobe", padsStrobe, Icons.Rounded.Bolt) { vm.setPadsStrobe(it) },
+        iconToggle("Strobe", padsStrobe, Sym.Bolt) { vm.setPadsStrobe(it) },
         multicolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() },
-        iconToggle("Invert", padsInvert, Icons.Rounded.InvertColors) { vm.setPadsInvert(it) },
+        iconToggle("Invert", padsInvert, Sym.InvertColors) { vm.setPadsInvert(it) },
     ))
     SupportingText(
         when {
@@ -917,14 +906,14 @@ private fun iconToggle(label: String, on: Boolean, icon: ImageVector, onChange: 
 private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedIconButton(onClick = { onChange(value - 1) }, enabled = value > 1) {
-            Icon(Icons.Rounded.Remove, "Fewer")
+            Icon(Sym.Remove, "Fewer")
         }
         Text(
             "$value", color = H4.Accent, style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center, modifier = Modifier.width(40.dp),
         )
         OutlinedIconButton(onClick = { onChange(value + 1) }, enabled = value < 10) {
-            Icon(Icons.Rounded.Add, "More")
+            Icon(Sym.Add, "More")
         }
     }
 }
@@ -933,7 +922,7 @@ private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, onClick: () -> Unit) {
     val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        Icon(if (running) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+        Icon(if (running) Sym.Stop else Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
         Gap(ButtonDefaults.IconSpacing)
         Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }
@@ -951,7 +940,7 @@ private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, 
 @Composable
 private fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
     val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Repeat, null, Modifier.size(ButtonDefaults.IconSize))
+        Icon(if (on) Sym.Check else Sym.Repeat, null, Modifier.size(ButtonDefaults.IconSize))
         Gap(ButtonDefaults.IconSpacing)
         Text("Repeat", style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }

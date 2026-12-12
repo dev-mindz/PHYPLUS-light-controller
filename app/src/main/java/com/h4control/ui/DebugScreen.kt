@@ -1,7 +1,6 @@
 package com.h4control.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,18 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -108,9 +95,9 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
             BeamTopBar(report.advert?.name ?: "No name", onBack = { vm.c.diagnoser.closeReport() })
         } else {
             BeamTopBar("Debug", onBack = onBack) {
-                IconButton(onClick = { BleLog.clear() }) { Icon(Icons.Rounded.DeleteSweep, "Clear log") }
+                IconButton(onClick = { BleLog.clear() }) { Icon(Sym.DeleteSweep, "Clear log") }
                 IconButton(onClick = { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }) {
-                    Icon(Icons.Rounded.Share, "Share log")
+                    Icon(Sym.Share, "Share log")
                 }
             }
             BeamSegmented(
@@ -170,7 +157,7 @@ private fun LogTab() {
     }
     val pause: @Composable () -> Unit = {
         TextButton(onClick = { paused = !paused }) {
-            Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, Modifier.size(ButtonDefaults.IconSize))
+            Icon(if (paused) Sym.PlayArrow else Sym.Pause, null, Modifier.size(ButtonDefaults.IconSize))
             Gap(ButtonDefaults.IconSpacing)
             Text(if (paused) "Resume" else "Pause")
         }
@@ -207,7 +194,7 @@ private fun LogTab() {
                                 selected = on, onClick = { filter = key },
                                 label = { Text(label) },
                                 leadingIcon = if (on) {
-                                    { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                                    { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
                                 } else null,
                             )
                         }
@@ -352,7 +339,7 @@ private fun ToolsTab(vm: MainViewModel) {
                     onClick = { parsed?.let { b -> targets().forEach { vm.c.sendRaw(it, b) } } },
                     enabled = parsed != null,
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.Send, null, Modifier.size(ButtonDefaults.IconSize))
+                    Icon(Sym.Send, null, Modifier.size(ButtonDefaults.IconSize))
                     Gap(ButtonDefaults.IconSpacing)
                     Text("Send")
                 }
@@ -369,7 +356,7 @@ private fun ToolsTab(vm: MainViewModel) {
             VGap(Space.M)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalButton(onClick = { vm.c.runRateTest(5) }) {
-                    Icon(Icons.Rounded.Speed, null, Modifier.size(ButtonDefaults.IconSize))
+                    Icon(Sym.Speed, null, Modifier.size(ButtonDefaults.IconSize))
                     Gap(ButtonDefaults.IconSpacing)
                     Text("Run 5s test")
                 }
@@ -401,7 +388,7 @@ private fun ToolsTab(vm: MainViewModel) {
                             onClick = { shareText(context, "h4-crash", f.readText()) },
                             colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
                         ) {
-                            Icon(Icons.Rounded.Share, null, Modifier.size(ButtonDefaults.IconSize))
+                            Icon(Sym.Share, null, Modifier.size(ButtonDefaults.IconSize))
                             Gap(ButtonDefaults.IconSpacing)
                             Text("Share crash")
                         }
@@ -409,7 +396,7 @@ private fun ToolsTab(vm: MainViewModel) {
                             onClick = { f.delete(); crash = null },
                             colors = ButtonDefaults.textButtonColors(contentColor = scheme.onErrorContainer),
                         ) {
-                            Icon(Icons.Rounded.Delete, null, Modifier.size(ButtonDefaults.IconSize))
+                            Icon(Sym.Delete, null, Modifier.size(ButtonDefaults.IconSize))
                             Gap(ButtonDefaults.IconSpacing)
                             Text("Delete")
                         }
@@ -419,7 +406,7 @@ private fun ToolsTab(vm: MainViewModel) {
         }
         VGap(Space.L)
         OutlinedButton(onClick = { vm.c.setDebug(false) }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Rounded.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
+            Icon(Sym.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
             Gap(ButtonDefaults.IconSpacing)
             Text("Turn debug mode off")
         }
@@ -468,7 +455,7 @@ private fun TestTab(vm: MainViewModel) {
         }
         if (!st.running) {
             Button(onClick = { runner.start() }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Icon(Icons.Rounded.PlayArrow, null)
+                Icon(Sym.PlayArrow, null)
                 Gap(ButtonDefaults.IconSpacing)
                 Text("Start test sequence", style = type.titleMedium)
             }
@@ -497,14 +484,14 @@ private fun TestTab(vm: MainViewModel) {
                     if (TestRunner.REPEAT in q.options) {
                         VGap(Space.S)
                         OutlinedButton(onClick = { runner.answer(TestRunner.REPEAT) }) {
-                            IconLabel(Icons.Rounded.Replay, "Repeat step")
+                            IconLabel(Sym.Replay, "Repeat step")
                         }
                     }
                 }
                 VGap(Space.L)
                 HorizontalDivider(color = scheme.outlineVariant)
                 VGap(Space.S)
-                TextButton(onClick = { runner.cancel() }) { IconLabel(Icons.Rounded.Close, "Cancel test") }
+                TextButton(onClick = { runner.cancel() }) { IconLabel(Sym.Close, "Cancel test") }
             }
         }
         if (saved != null && !st.running) {
@@ -518,7 +505,7 @@ private fun TestTab(vm: MainViewModel) {
                     Button(
                         onClick = { shareText(context, "h4-test-report", saved.readText() + "\n\n" + BleLog.export("---- full log ----")) },
                     ) {
-                        Icon(Icons.Rounded.Share, null, Modifier.size(ButtonDefaults.IconSize))
+                        Icon(Sym.Share, null, Modifier.size(ButtonDefaults.IconSize))
                         Gap(ButtonDefaults.IconSpacing)
                         Text("Share report")
                     }
@@ -557,7 +544,7 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         label = { Text(label) },
         leadingIcon = if (selected) {
-            { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+            { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
         } else null,
     )
 }

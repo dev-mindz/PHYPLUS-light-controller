@@ -31,13 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.BluetoothSearching
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.KeyboardOptions
@@ -128,7 +121,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
           // M3 top app bar actions are icon or text buttons, not filled ones.
           TextButton(onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) }) {
               Icon(
-                  if (scanning) Icons.Rounded.BluetoothSearching else Icons.Rounded.Bluetooth, null,
+                  if (scanning) Sym.BluetoothSearching else Sym.Bluetooth, null,
                   Modifier.size(ButtonDefaults.IconSize),
               )
               Gap(ButtonDefaults.IconSpacing)
@@ -259,7 +252,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             val isKingto = d.kingto || links[d.mac]?.kind == LampKind.KINGTO
             GroupCard(Modifier.padding(bottom = Space.Gutter)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Bluetooth, null, tint = scheme.onSurfaceVariant)
+                    Icon(Sym.Bluetooth, null, tint = scheme.onSurfaceVariant)
                     Gap(Space.M)
                     if (slot != null) {
                         Dot(if (state == LinkState.READY) H4.Green else H4.Warn)
@@ -406,7 +399,7 @@ private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
                 modifier = Modifier.padding(horizontal = Space.M))
             val next = value + delta
             OutlinedIconButton(onClick = { onChange(next) }, enabled = next in 1..MAX_DIM) {
-                Icon(if (delta < 0) Icons.Rounded.Remove else Icons.Rounded.Add, if (delta < 0) "Fewer" else "More")
+                Icon(if (delta < 0) Sym.Remove else Sym.Add, if (delta < 0) "Fewer" else "More")
             }
         }
     }
@@ -478,7 +471,7 @@ private fun MappingTile(
                 Text(if (targeted) "Pick a device below" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
                     style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Rename", tint = H4.Muted) }
+            IconButton(onClick = onEdit) { Icon(Sym.Edit, "Rename", tint = H4.Muted) }
         }
     } else {
         Row(
@@ -516,7 +509,7 @@ private fun MappingTile(
                 )
             }
             IconButton(onClick = onEdit) {
-                Icon(Icons.Filled.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))
+                Icon(Sym.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))
             }
         }
     }

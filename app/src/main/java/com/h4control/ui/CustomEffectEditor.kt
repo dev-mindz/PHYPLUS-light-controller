@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -37,23 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.HourglassEmpty
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -155,7 +138,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 )
                 if (i < steps.lastIndex) {
                     Icon(
-                        Icons.Rounded.ArrowDownward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Sym.ArrowDownward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.XS).size(18.dp),
                     )
                 }
@@ -163,7 +146,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             if (steps.isNotEmpty()) {
                 // Plain supporting text (not centred, no container) so it never reads as a button.
                 Row(Modifier.padding(top = Space.S, start = Space.XS), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Repeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Icon(Sym.Repeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                     Gap(Space.S)
                     Text("Then repeats from block 1", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -188,7 +171,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val trying = running == Effect.CUSTOM
                 val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-                    Icon(if (trying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+                    Icon(if (trying) Sym.Stop else Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
                     Gap(ButtonDefaults.IconSpacing)
                     Text(if (trying) "Stop" else "Try it", style = MaterialTheme.typography.titleMedium)
                 }
@@ -206,7 +189,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     ) {
-                        Icon(Icons.Rounded.Delete, null, Modifier.size(ButtonDefaults.IconSize))
+                        Icon(Sym.Delete, null, Modifier.size(ButtonDefaults.IconSize))
                         Gap(ButtonDefaults.IconSpacing)
                         Text("Delete", style = MaterialTheme.typography.titleMedium)
                     }
@@ -239,7 +222,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            icon = { Icon(Icons.Rounded.Delete, null) },
+            icon = { Icon(Sym.Delete, null) },
             title = { Text("Delete \"${original?.name}\"?") },
             text = { Text("This effect and the presets that use it will no longer play it.") },
             confirmButton = {
@@ -258,11 +241,11 @@ private val StepType.title: String get() = label.lowercase().replaceFirstChar { 
 /** Material icon for each block type. */
 private val StepType.icon: ImageVector
     get() = when (this) {
-        StepType.FLASH -> Icons.Rounded.Bolt
-        StepType.ON -> Icons.Rounded.Lightbulb
-        StepType.OFF -> Icons.Rounded.PowerSettingsNew
-        StepType.WAIT -> Icons.Rounded.HourglassEmpty
-        StepType.COLOR -> Icons.Rounded.Palette
+        StepType.FLASH -> Sym.Bolt
+        StepType.ON -> Sym.Lightbulb
+        StepType.OFF -> Sym.PowerSettingsNew
+        StepType.WAIT -> Sym.HourglassEmpty
+        StepType.COLOR -> Sym.Palette
     }
 
 private fun targetLabel(t: Target, slots: List<Slot>): String = when (t) {
@@ -303,9 +286,9 @@ private fun BlockCard(
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
-                BlockAction(Icons.Rounded.KeyboardArrowUp, "Move up", canUp, onUp)
-                BlockAction(Icons.Rounded.KeyboardArrowDown, "Move down", canDown, onDown)
-                BlockAction(Icons.Rounded.Delete, "Delete block", true, onDelete)
+                BlockAction(Sym.KeyboardArrowUp, "Move up", canUp, onUp)
+                BlockAction(Sym.KeyboardArrowDown, "Move down", canDown, onDown)
+                BlockAction(Sym.Delete, "Delete block", true, onDelete)
             }
             Column(Modifier.padding(end = Space.M)) {
                 if (step.type != StepType.WAIT) {
@@ -364,7 +347,7 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         label = { Text(label) },
         leadingIcon = if (selected) {
-            { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+            { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
         } else null,
     )
 }
@@ -373,10 +356,10 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun Stepper(label: String, value: String, canDec: Boolean, canInc: Boolean, onDec: () -> Unit, onInc: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        OutlinedIconButton(onClick = onDec, enabled = canDec) { Icon(Icons.Rounded.Remove, "Less") }
+        OutlinedIconButton(onClick = onDec, enabled = canDec) { Icon(Sym.Remove, "Less") }
         Text(value, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(72.dp))
-        OutlinedIconButton(onClick = onInc, enabled = canInc) { Icon(Icons.Filled.Add, "More") }
+        OutlinedIconButton(onClick = onInc, enabled = canInc) { Icon(Sym.Add, "More") }
     }
 }
 

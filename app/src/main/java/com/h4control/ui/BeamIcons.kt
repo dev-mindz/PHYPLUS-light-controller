@@ -1,21 +1,5 @@
 package com.h4control.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Equalizer
-import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.GridOn
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.LinearScale
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VerticalSplit
-import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.h4control.effects.Effect
 import com.h4control.effects.MusicMode
@@ -26,27 +10,27 @@ import com.h4control.effects.MusicMode
  */
 val Effect.icon: ImageVector
     get() = when (this) {
-        Effect.WIG_WAG -> Icons.Rounded.SwapHoriz
-        Effect.TRIPLE_STROBE -> Icons.Rounded.FlashOn
-        Effect.STACK -> Icons.Rounded.Layers
-        Effect.GRID_SWEEP -> Icons.Rounded.LinearScale
-        Effect.CHECKERBOARD -> Icons.Rounded.GridOn
-        Effect.PULSE -> Icons.Rounded.Waves
-        Effect.COLOR_SHIFT -> Icons.Rounded.Contrast
-        Effect.RAPID_STROBE -> Icons.Rounded.Bolt
-        Effect.HW_FLASH -> Icons.Rounded.Memory
-        Effect.DEMO -> Icons.Rounded.AutoAwesome
-        Effect.CUSTOM -> Icons.Rounded.Tune
-        Effect.MUSIC -> Icons.Rounded.MusicNote
-        Effect.MORSE -> Icons.Rounded.MoreHoriz
+        Effect.WIG_WAG -> Sym.SwapHoriz
+        Effect.TRIPLE_STROBE -> Sym.FlashOn
+        Effect.STACK -> Sym.Layers
+        Effect.GRID_SWEEP -> Sym.LinearScale
+        Effect.CHECKERBOARD -> Sym.GridOn
+        Effect.PULSE -> Sym.Waves
+        Effect.COLOR_SHIFT -> Sym.Contrast
+        Effect.RAPID_STROBE -> Sym.Bolt
+        Effect.HW_FLASH -> Sym.Memory
+        Effect.DEMO -> Sym.AutoAwesome
+        Effect.CUSTOM -> Sym.Tune
+        Effect.MUSIC -> Sym.MusicNote
+        Effect.MORSE -> Sym.MoreHoriz
     }
 
 val MusicMode.icon: ImageVector
     get() = when (this) {
-        MusicMode.BASS_FLASH -> Icons.Rounded.Bolt
-        MusicMode.BASS_PULSE -> Icons.Rounded.Waves
-        MusicMode.BOUNCE -> Icons.Rounded.SwapHoriz
-        MusicMode.BASS_HATS -> Icons.Rounded.Contrast
-        MusicMode.SPLIT -> Icons.Rounded.VerticalSplit
-        MusicMode.METER -> Icons.Rounded.Equalizer
+        MusicMode.BASS_FLASH -> Sym.Bolt
+        MusicMode.BASS_PULSE -> Sym.Waves
+        MusicMode.BOUNCE -> Sym.SwapHoriz
+        MusicMode.BASS_HATS -> Sym.Contrast
+        MusicMode.SPLIT -> Sym.VerticalSplit
+        MusicMode.METER -> Sym.Equalizer
     }

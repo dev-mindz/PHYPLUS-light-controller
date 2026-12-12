@@ -202,7 +202,10 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
     fun strobeFlashMs(s: Float = speed.value): Long = (periodMs(s) / 4).coerceIn(30, 400)
 
     /** Targets of the effect / pads that is running, for the fade-out. */
-    private var activeTargets: List<EffectTarget> = emptyList()
+    @Volatile private var activeTargets: List<EffectTarget> = emptyList()
+
+    /** True while a running effect or the pads drive lamp [index] (others take solid light commands). */
+    fun owns(index: Int): Boolean = activeTargets.any { it.index == index }
 
     // Fade-in: for the first [blendMs] each frame is mixed with what the lamp showed before.
     @Volatile private var blendStart = 0L
@@ -227,7 +230,10 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 baseline = targets.associate { t ->
                     t.index to (shown[t.index] ?: PreviewFrame(out.colorOf(t.index), out.brightnessOf(t.index)))
                 }
+                // Lamps the previous effect drove but this one does not: back to their own light.
+                val dropped = activeTargets.filter { old -> targets.none { it.index == old.index } }
                 stopLocked(fade = false) // switching effects: the fade-in below covers the change
+                dropped.forEach { out.frame(it.index, out.colorOf(it.index), out.brightnessOf(it.index)) }
                 if (targets.isEmpty()) return@withLock
                 activeTargets = targets
                 blendMs = blendFor(effect)
@@ -474,12 +480,13 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
             }
 
             Effect.GRID_SWEEP -> {
-                val byCol = cols > 1
-                val n = if (byCol) cols else rows
+                // Knight Rider over every single lamp (snake order through the grid), not per column.
+                val path = sweepPath(t, rows, cols).map { listOf(it) }
+                val n = path.size
                 val seq = if (n <= 1) listOf(0) else (0 until n).toList() + (n - 2 downTo 1).toList()
                 while (true) {
                     for (p in seq) {
-                        t.forEach { emit(it, it.color, if ((if (byCol) it.col else it.row) == p) 100f else 0f) }
+                        path.forEachIndexed { k, g -> show(g, k == p) }
                         delay(half())
                         if (n <= 1) { show(t, false); delay(half()) }
                     }
@@ -495,10 +502,11 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 fun colorAt(x: EffectTarget, ph: Double): Float =
                     if (!multicolor.value && !alternate.value) x.color
                     else if (floor(ph / (2 * PI)).toLong() % 2 == 0L) WHITE else YELLOW // swaps while darkest
+                // A wave that flows over every lamp in sweep order (2 lamps: counter-phase, as before).
+                val offs = waveOffsets(t, rows, cols, sync)
                 while (true) {
                     val periodT = (periodMs() * 4).coerceAtLeast(600)
-                    a.forEach { emit(it, colorAt(it, phase), level(phase), allowMulti = false) }
-                    b.forEach { emit(it, colorAt(it, phase + PI), level(phase + PI), allowMulti = false) }
+                    t.forEach { val ph = phase + offs.getValue(it.index); emit(it, colorAt(it, ph), level(ph), allowMulti = false) }
                     phase += 2 * PI * tick / periodT
                     delay(tick)
                 }
@@ -510,10 +518,10 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 fun mix(ph: Double) = (50.0 + 50.0 * cos(ph)).toFloat()
                 // Start the gradient at the lamp's current colour so there is no jump.
                 var phase = kotlin.math.acos(((t.firstOrNull()?.color ?: 100f) - 50.0) / 50.0)
+                val offs = waveOffsets(t, rows, cols, sync)
                 while (true) {
                     val periodT = (periodMs() * 3).coerceAtLeast(500)
-                    a.forEach { emit(it, mix(phase), 100f, allowMulti = false, invertible = false) }
-                    b.forEach { emit(it, mix(phase + PI), 100f, allowMulti = false, invertible = false) }
+                    t.forEach { emit(it, mix(phase + offs.getValue(it.index)), 100f, allowMulti = false, invertible = false) }
                     phase += 2 * PI * tick / periodT
                     delay(tick)
                 }
@@ -542,6 +550,24 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 t.forEach { _preview.value = _preview.value + (it.index to PreviewFrame(it.color, out.brightnessOf(it.index))) }
                 awaitCancellation()
             }
+        }
+    }
+
+    // ------------------------------------------------------------------- lamp order
+
+    /**
+     * Every lamp once, in a path through the grid that moves left to right: column by column,
+     * down the first column, up the next (snake). 1xN and Nx1 grids are simply left to right.
+     */
+    fun sweepPath(t: List<EffectTarget>, rows: Int, cols: Int): List<EffectTarget> =
+        if (cols <= 1) t.sortedBy { it.row }
+        else t.sortedWith(compareBy<EffectTarget> { it.col }.thenBy { if (it.col % 2 == 0) it.row else -it.row })
+
+    /** Phase offset per lamp for wave effects: spread evenly over one cycle along [sweepPath]. */
+    fun waveOffsets(t: List<EffectTarget>, rows: Int, cols: Int, sync: Boolean): Map<Int, Double> {
+        val path = sweepPath(t, rows, cols)
+        return path.withIndex().associate { (k, x) ->
+            x.index to if (sync || path.size <= 1) 0.0 else 2 * PI * k / path.size
         }
     }
 
@@ -576,12 +602,10 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 if (sync) listOf(all, emptySet())
                 else listOf(all.filter { (row(it) + col(it)) % 2 == 0 }.toSet(), all.filter { (row(it) + col(it)) % 2 != 0 }.toSet())
             Effect.GRID_SWEEP -> {
-                val byCol = cols > 1
-                val n = if (byCol) cols else rows
-                if (n <= 1) listOf(all, emptySet())
-                else ((0 until n).toList() + (n - 2 downTo 1).toList()).map { p ->
-                    all.filter { (if (byCol) col(it) else row(it)) == p }.toSet()
-                }
+                val path = sweepPath(all.map { EffectTarget(it, row(it), col(it)) }, rows, cols).map { setOf(it.index) }
+                val n = path.size
+                if (n <= 1) listOf(path.firstOrNull() ?: all, emptySet())
+                else ((0 until n).toList() + (n - 2 downTo 1).toList()).map { path[it] }
             }
             else -> null
         }

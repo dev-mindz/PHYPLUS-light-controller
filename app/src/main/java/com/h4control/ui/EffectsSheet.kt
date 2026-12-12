@@ -79,6 +79,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import android.os.SystemClock
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -205,10 +210,8 @@ fun EffectsSheet(
           }
           val stop: @Composable () -> Unit = {
             Button(
-                onClick = {
-                    vm.stopEffect()
-                    tab = TAB_EFFECTS
-                },
+                // Stays on the current tab. On Pads the pads stay ready after the reset.
+                onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
@@ -267,10 +270,17 @@ private fun ColumnScope.TabBody(tab: Int, content: @Composable ColumnScope.() ->
             VGap(Space.M)
             content()
         }
-    } else Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
-        VGap(Space.M)
-        content()
-        VGap(Space.L)
+    } else {
+        val scroll = key(tab) { rememberScrollState() }
+        // Tiles ignore a touch that only stops a moving list (see rememberScrollBusy).
+        val busy = rememberScrollBusy(scroll)
+        CompositionLocalProvider(LocalScrollBusy provides busy) {
+            Column(Modifier.weight(1f).verticalScroll(scroll)) {
+                VGap(Space.M)
+                content()
+                VGap(Space.L)
+            }
+        }
     }
 }
 
@@ -966,6 +976,28 @@ private val EFFECT_ORDER = listOf(
 )
 
 /**
+ * True while the list scrolls or flings, and for a moment after: a touch then only stops the
+ * list and must not start an effect.
+ */
+private val LocalScrollBusy = compositionLocalOf<() -> Boolean> { { false } }
+
+@Composable
+private fun rememberScrollBusy(scroll: ScrollState): () -> Boolean {
+    val lastScroll = remember(scroll) { longArrayOf(0L) }
+    LaunchedEffect(scroll) {
+        snapshotFlow { scroll.isScrollInProgress }.collect { lastScroll[0] = SystemClock.uptimeMillis() }
+    }
+    return remember(scroll) {
+        { scroll.isScrollInProgress || SystemClock.uptimeMillis() - lastScroll[0] < SCROLL_SETTLE_MS }
+    }
+}
+
+private const val SCROLL_SETTLE_MS = 150L
+
+/** Finger down and still this long: the effect starts and runs while held (momentary). */
+private const val HOLD_START_MS = 180L
+
+/**
  * Tap = toggle. Hold (≥ 300 ms) = momentary: the effect starts on touch and stops on release.
  */
 @Composable
@@ -983,6 +1015,7 @@ private fun EffectTile(
     val isActive by rememberUpdatedState(active)
     val start by rememberUpdatedState(onStart)
     val stop by rememberUpdatedState(onStop)
+    val scrollBusy by rememberUpdatedState(LocalScrollBusy.current)
     var pressed by remember { mutableStateOf(false) }
     // M3 standard button group of toggle buttons: round at rest, squeezes while pressed, and the
     // running effect turns square-ish with the accent fill.
@@ -1006,15 +1039,21 @@ private fun EffectTile(
                 onClick { if (isActive) stop() else start(); true }
             }
             // Greyed out (looks like another effect on this grid) is only a visual hint: still tappable.
-            .pointerInput(active) {
+            // Keyed on Unit, not on `active`: a key change restarts the handler, and starting the
+            // effect while held used to kill the gesture mid-press (tile stuck square, the
+            // release never stopped the effect).
+            .pointerInput(Unit) {
                 awaitEachGesture {
+                  try {
                     // The down is not consumed and nothing starts right away: if the finger moves
                     // past the touch slop first, the list scrolls and the tile stays untouched.
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    // A touch that stops a scrolling / flinging list is not a tap.
+                    if (scrollBusy()) return@awaitEachGesture
                     pressed = true
                     val wasActive = isActive
                     var scrolled = false
-                    val quickUp = withTimeoutOrNull(120) {
+                    val quickUp = withTimeoutOrNull(HOLD_START_MS) {
                         var upChange: androidx.compose.ui.input.pointer.PointerInputChange? = null
                         while (true) {
                             val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -1049,10 +1088,14 @@ private fun EffectTile(
                     pressed = false
                     val heldMs = (up?.uptimeMillis ?: (down.uptimeMillis + 1_000)) - down.uptimeMillis
                     when {
+                        up == null -> if (!wasActive) stop() // the list took over: undo the hold
                         wasActive -> stop()          // tap or hold on a running effect → off
                         heldMs >= 300 -> stop()      // momentary: released after a hold → off
                         else -> Unit                 // short tap → stays on
                     }
+                  } finally {
+                    pressed = false
+                  }
                 }
             }
             .padding(horizontal = Space.S, vertical = Space.S),

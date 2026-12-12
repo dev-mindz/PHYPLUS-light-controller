@@ -24,15 +24,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val scanResults = c.bus.scanResults
     val scanning = c.bus.scanning
 
-    /** null = everything selected (the default). */
-    private val _selection = MutableStateFlow<Set<Int>?>(null)
-    val selection: StateFlow<Set<Int>?> = _selection
+    /** null = everything selected (the default). Lives in the controller: effects only drive these lamps. */
+    val selection: StateFlow<Set<Int>?> = c.selection
 
     val locked = MutableStateFlow(false)
 
     fun selectedIndices(cfg: AppConfig = config.value): List<Int> {
         val all = cfg.slots.indices
-        return _selection.value?.filter { it in all } ?: all.toList()
+        return selection.value?.filter { it in all } ?: all.toList()
     }
 
     fun toggleTile(index: Int) {
@@ -40,12 +39,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val cur = selectedIndices(cfg).toMutableSet()
         if (!cur.remove(index)) cur += index
         // Empty is allowed (nothing selected); all selected is stored as null.
-        _selection.value = if (cur.size == cfg.slots.size) null else cur
+        c.selectionChanged(if (cur.size == cfg.slots.size) null else cur)
     }
 
     /** All selected -> none; otherwise -> all. */
     fun selectAll() {
-        _selection.value = if (selectedIndices().size == config.value.slots.size) emptySet() else null
+        c.selectionChanged(if (selectedIndices().size == config.value.slots.size) emptySet() else null)
     }
 
     /** Copies one lamp's light to every lamp. */

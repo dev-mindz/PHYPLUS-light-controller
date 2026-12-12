@@ -156,10 +156,13 @@ fun EffectsSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = Color.Black.copy(alpha = 0.25f), // keep the grid visible as live preview
         sheetMaxWidth = 1040.dp, // landscape: room for the two-pane layout
-        dragHandle = { SheetHandle() },
+        // The handle is drawn inside the content, not as the sheet's dragHandle: M3 makes that slot
+        // tappable (a tap collapses the sheet). Dragging down anywhere on the sheet still closes it.
+        dragHandle = null,
     ) {
         // Full height on every tab, so switching tabs never makes the sheet jump.
         Column(Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding()) {
+            SheetHandle()
             PrimaryTabRow(
                 selectedTabIndex = tab,
                 containerColor = Color.Transparent,

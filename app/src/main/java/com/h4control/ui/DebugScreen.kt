@@ -195,20 +195,24 @@ private fun LogTab() {
         if (maxWidth > maxHeight && maxWidth >= 600.dp) {
             // Landscape: the filters stacked in a narrow side column, so the log gets the full height.
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.L)) {
+                // Two chips per row: all six filters and the pause button fit on a phone held sideways.
                 Column(
-                    Modifier.width(148.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(Space.XS),
+                    Modifier.width(232.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
                 ) {
-                    filters.forEach { (key, label) ->
-                        val on = filter == key
-                        FilterChip(
-                            selected = on, onClick = { filter = key },
-                            label = { Text(label) },
-                            leadingIcon = if (on) {
-                                { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                            } else null,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    filters.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                            pair.forEach { (key, label) ->
+                                val on = filter == key
+                                FilterChip(
+                                    selected = on, onClick = { filter = key },
+                                    label = { Text(label) },
+                                    leadingIcon = if (on) {
+                                        { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                                    } else null,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
                     }
                     VGap(Space.S)
                     status()

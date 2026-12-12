@@ -5,7 +5,8 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -164,7 +165,8 @@ class ScreenshotTest {
     /** The editor lives in its own window over the sheet: capture that window's root. */
     private fun topWindowShot(name: String) {
         settle()
-        compose.onAllNodes(isRoot()).onLast().captureRoboImage("$dir/$name.png")
+        // The root of the window that holds the editor (not the sheet underneath).
+        compose.onNode(isRoot() and hasAnyDescendant(hasText("Add block"))).captureRoboImage("$dir/$name.png")
     }
 
     private fun openSheet(tab: String? = null) {

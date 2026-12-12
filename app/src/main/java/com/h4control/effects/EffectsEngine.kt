@@ -62,6 +62,9 @@ interface EffectOutput {
 
     /** The lamp's own brightness setting: effects never go brighter than this. */
     fun brightnessOf(index: Int): Float
+
+    /** What the lamp shows without an effect (0 when the lights are switched off on the main screen). */
+    fun restBrightnessOf(index: Int): Float = brightnessOf(index)
 }
 
 data class PreviewFrame(val color: Float, val brightness: Float)
@@ -275,7 +278,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 val dropped = activeTargets.filter { old -> targets.none { it.index == old.index } }
                 // Switching effects: the fade-in below covers the change.
                 stopLocked(fade = false, keepPlan = true, untouched = if (handOver) dropped.map { it.index }.toSet() else emptySet())
-                if (!handOver) dropped.forEach { out.frame(it.index, out.colorOf(it.index), out.brightnessOf(it.index)) }
+                if (!handOver) dropped.forEach { out.frame(it.index, out.colorOf(it.index), out.restBrightnessOf(it.index)) }
                 if (targets.isEmpty()) return@withLock
                 activeTargets = targets
                 blendMs = blendFor(effect)
@@ -335,9 +338,10 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
             activeTargets.forEach { t ->
                 val f = from[t.index] ?: PreviewFrame(out.colorOf(t.index), 0f)
                 val c = f.color + (out.colorOf(t.index) - f.color) * e
-                val b = f.brightness + (out.brightnessOf(t.index) - f.brightness) * e
+                val rest = out.restBrightnessOf(t.index)
+                val b = f.brightness + (rest - f.brightness) * e
                 _preview.value = _preview.value + (t.index to PreviewFrame(c, b))
-                out.frame(t.index, c, b.coerceAtLeast(if (i == steps) 1f else 0f))
+                out.frame(t.index, c, if (i == steps) rest else b)
             }
             delay(50)
         }

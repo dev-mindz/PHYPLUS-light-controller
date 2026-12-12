@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -78,6 +79,7 @@ class LightController(context: Context) {
         // re-colours a running effect on its next frame.
         override fun colorOf(index: Int): Float = stateOf(index).color
         override fun brightnessOf(index: Int): Float = stateOf(index).brightness
+        override fun restBrightnessOf(index: Int): Float = if (config.value.powerOn) stateOf(index).brightness else 0f
     }
 
     /** Per-lamp effects: the selection's effect ([engine]) plus effects deselected lamps kept. */
@@ -93,7 +95,7 @@ class LightController(context: Context) {
     val runningAll: StateFlow<Set<Effect>> = fx.runningAll
 
     /** True while some effect or the pads drive lamp [index]. */
-    fun ownsLamp(index: Int): Boolean = fx.owns(index)
+    fun ownsLamp(index: Int): Boolean = fx.owns(index) || index in dark.value
 
     private val liveSignal = Channel<Unit>(Channel.CONFLATED)
 
@@ -131,7 +133,6 @@ class LightController(context: Context) {
     fun startMorse(text: String = morseText.value): Boolean {
         val clean = Morse.sanitize(text)
         if (clean.isEmpty()) return false
-        if (!config.value.powerOn) scope.launch { repo.setPower(true) }
         val cfg = config.value
         lastMorse = clean
         val t = effectTargets()
@@ -533,8 +534,7 @@ class LightController(context: Context) {
         scope.launch {
             stopDetached(fade = false)
             engine.stop()
-            if (!config.value.powerOn) repo.setPower(true)
-            restoreSolid(true)
+            restoreSolid() // back to the main screen's state (lamps stay off when power is off)
             engine.startPads(allTargets())
         }
     }
@@ -584,21 +584,52 @@ class LightController(context: Context) {
         repo.saveCustomEffects(config.value.customEffects.filterNot { it.id == id })
     }
 
-    /** Stop button and notification "Stop": every effect on every lamp ends. */
+    /**
+     * Stop button, tapping the running effect again and notification "Stop": every effect on every
+     * lamp ends and the lamps go back to the main screen's state from before the effect, power
+     * included (power off before the effect = lamps off again).
+     */
     fun stopEffect() {
         scope.launch {
             // Only the lamps an effect drove get commands; the others already show their light.
-            val driven = config.value.slots.map { it.index }.filter { ownsLamp(it) }
+            val driven = config.value.slots.map { it.index }.filter { fx.owns(it) }
             launch { stopDetached(fade = true) }
             engine.stop()
-            if (!config.value.powerOn) {
-                repo.setPower(true)
-                restoreSolid(true)
-            } else {
-                sendStates(driven.associateWith { stateOf(it) }, true)
-            }
+            sendStates(driven.associateWith { stateOf(it) })
         }
     }
+
+    // ------------------------------------------------------------ what each lamp shows
+
+    /** Selected idle lamps kept dark while the Morse tab is open (they wait for the text). */
+    private val dark = MutableStateFlow<Set<Int>>(emptySet())
+
+    /** Morse tab opened: the selected lamps that run nothing go dark, ready to flash the text. */
+    fun enterMorseTab() {
+        if (engine.padMode.value) return
+        val idle = effectTargets().map { it.index }.filterNot { fx.owns(it) }.toSet()
+        dark.value = idle
+        sendStates(idle.associateWith { stateOf(it) }, powerOn = false)
+    }
+
+    /** Morse tab closed: lamps that are still dark (nothing was sent) show their light again. */
+    fun exitMorseTab() {
+        val d = dark.value
+        dark.value = emptySet()
+        sendStates(d.filterNot { fx.owns(it) }.associateWith { stateOf(it) })
+    }
+
+    /**
+     * What every lamp shows right now: the effect frame, else dark (Morse tab), else its solid
+     * light (off when power is off). The Effects sheet preview shows this.
+     */
+    val lampView: StateFlow<Map<Int, PreviewFrame>> =
+        combine(fx.preview, config, _live, dark) { pv, cfg, live, d ->
+            cfg.slots.associate { slot ->
+                val st = live[slot.index] ?: slot.state
+                slot.index to (pv[slot.index] ?: PreviewFrame(st.color, if (cfg.powerOn && slot.index !in d) st.brightness else 0f))
+            }
+        }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     /**
      * Panic reset (triple-tap on the main screen): always back to normal. Every effect, the pads,

@@ -135,7 +135,8 @@ fun EffectsSheet(
 ) {
     val running by vm.running.collectAsStateWithLifecycle()
     val cfg by vm.config.collectAsStateWithLifecycle()
-    val preview by vm.preview.collectAsStateWithLifecycle()
+    // What the lamps really show: effect frames, otherwise their solid light (or off).
+    val preview by vm.c.lampView.collectAsStateWithLifecycle()
     val multicolor by vm.multicolor.collectAsStateWithLifecycle()
     // Opens on the tab of what is running, otherwise on the tab that was open last time.
     var tab by rememberSaveable {
@@ -149,6 +150,13 @@ fun EffectsSheet(
         )
     }
     LaunchedEffect(tab) { vm.sheetTab.value = tab }
+    // Morse: the selected lamps go dark as soon as the tab opens, ready for the text.
+    if (tab == TAB_MORSE) {
+        DisposableEffect(Unit) {
+            vm.c.enterMorseTab()
+            onDispose { vm.c.exitMorseTab() }
+        }
+    }
     val hasLights = cfg.slots.any { it.mac != null }
 
     ModalBottomSheet(

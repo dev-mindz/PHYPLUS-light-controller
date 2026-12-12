@@ -41,6 +41,12 @@
   else (e.g. left keeps a white strobe, right sends yellow Morse). Selecting a lamp again sends
   nothing: the next action (an effect, a colour, …) goes to every selected lamp. Stop ends every
   effect on every lamp.
+- The Effects sheet preview always shows what the lamps really do: their normal light while no
+  effect or music mode runs (off when power is off), the effect frames once one runs.
+- Music: the lamps keep their light until Start music mode. Morse: the selected lamps go dark as soon
+  as the Morse tab opens, and get their light back when you leave it without sending.
+- Stop (or tapping the running effect again) goes back to the main screen's state from before the
+  effect: when power was off, the lamps go off again instead of switching on.
 - Sync chip: shows when the selected lamps differ in light or effect; it gives the lamps selected
   later the colour, brightness and effect of the lamp that was selected first.
 - Panic reset is now a triple tap on the main screen, and it always brings every lamp back to its normal light:

@@ -85,7 +85,7 @@ class LightController(context: Context) {
         override fun brightnessOf(index: Int): Float = stateOf(index).brightness
         // Lamps kept dark by the open Morse tab rest at 0 (they wait for the next text).
         override fun restBrightnessOf(index: Int): Float =
-            if (config.value.powerOn && index !in dark.value) stateOf(index).brightness else 0f
+            if (config.value.isOn(index) && index !in dark.value) stateOf(index).brightness else 0f
     }
 
     /** Per-lamp effects: the selection's effect ([engine]) plus effects deselected lamps kept. */
@@ -262,12 +262,16 @@ class LightController(context: Context) {
     fun stateOf(index: Int): SlotState =
         _live.value[index] ?: config.value.slots.getOrNull(index)?.state ?: SlotState()
 
-    private fun sendStates(states: Map<Int, SlotState>, powerOn: Boolean = config.value.powerOn) {
+    /**
+     * @param off lamps that are switched off (pass the new set right after changing it: [config]
+     *   follows DataStore a moment later).
+     */
+    private fun sendStates(states: Map<Int, SlotState>, off: Set<Int> = config.value.offLamps) {
         val cfg = config.value
         states.forEach { (i, s) ->
             val mac = cfg.slots.getOrNull(i)?.mac ?: return@forEach
             // Lamps kept dark by the open Morse tab stay dark until the tab closes.
-            val b = if (powerOn && i !in dark.value) s.brightness else 0f
+            val b = if (i !in off && i !in dark.value) s.brightness else 0f
             bus.sendColor(mac, ColorCmd(s.color, b, cfg.offByte))
         }
     }
@@ -279,8 +283,8 @@ class LightController(context: Context) {
     }
 
     /** Re-send the solid (non-effect) state to every lamp. */
-    fun restoreSolid(powerOn: Boolean = config.value.powerOn) =
-        sendStates(config.value.slots.associate { it.index to stateOf(it.index) }, powerOn)
+    fun restoreSolid(off: Set<Int> = config.value.offLamps) =
+        sendStates(config.value.slots.associate { it.index to stateOf(it.index) }, off)
 
     // ------------------------------------------------------------ user actions
 
@@ -388,7 +392,7 @@ class LightController(context: Context) {
             backToSolid()
             return PresetResult(message = "The custom effect of P${n + 1} was deleted: solid light only")
         }
-        if (fx != null && !cfg.powerOn) scope.launch { repo.setPower(true) } // the effect takes over the lamps
+        if (fx != null && cfg.offLamps.isNotEmpty()) scope.launch { repo.setOffLamps(emptySet()) } // the effect takes over the lamps
         return when (fx) {
             null -> { backToSolid(); PresetResult() }
             Effect.CUSTOM -> { startCustom(custom!!); PresetResult() }
@@ -418,7 +422,7 @@ class LightController(context: Context) {
     private fun backToSolid() {
         if (engine.running.value != null) {
             stopEffect()
-        } else if (!config.value.powerOn) {
+        } else if (config.value.offLamps.isNotEmpty()) {
             setPower(true)
         }
     }
@@ -456,14 +460,29 @@ class LightController(context: Context) {
         }
     }
 
-    fun setPower(on: Boolean) {
+    /**
+     * Power button: switch lamps [indices] (null = every lamp) on or off. Lamps switched off leave
+     * their effect; the other lamps keep doing what they do.
+     */
+    fun setPower(on: Boolean, indices: Collection<Int>? = null) {
         scope.launch {
+            val cfg = config.value
+            val all = cfg.slots.map { it.index }.toSet()
+            val idx = indices?.toSet()?.intersect(all) ?: all
+            if (idx.isEmpty()) return@launch
             if (!on) {
-                stopDetached(fade = false)
-                engine.stop(fade = false)
+                if (idx == all) {
+                    stopDetached(fade = false)
+                    engine.stop(fade = false)
+                } else {
+                    fx.release(idx)
+                }
             }
-            repo.setPower(on)
-            restoreSolid(on)
+            val off = if (on) cfg.offLamps - idx else cfg.offLamps + idx
+            BleLog.info("power ${if (on) "on" else "off"}: lamps ${idx.sorted().map { it + 1 }}")
+            repo.setOffLamps(off)
+            // Lamps an effect still drives keep it; the rest show their light (or go dark).
+            sendStates(idx.filterNot { fx.owns(it) }.associateWith { stateOf(it) }, off)
         }
     }
 
@@ -614,7 +633,7 @@ class LightController(context: Context) {
         if (engine.padMode.value) return
         val idle = effectTargets().map { it.index }.filterNot { fx.owns(it) }.toSet()
         dark.value = idle
-        sendStates(idle.associateWith { stateOf(it) }, powerOn = false)
+        sendStates(idle.associateWith { stateOf(it) }, off = idle)
     }
 
     /** Morse tab closed: lamps that are still dark (nothing was sent) show their light again. */
@@ -632,7 +651,7 @@ class LightController(context: Context) {
         combine(fx.preview, config, _live, dark) { pv, cfg, live, d ->
             cfg.slots.associate { slot ->
                 val st = live[slot.index] ?: slot.state
-                slot.index to (pv[slot.index] ?: PreviewFrame(st.color, if (cfg.powerOn && slot.index !in d) st.brightness else 0f))
+                slot.index to (pv[slot.index] ?: PreviewFrame(st.color, if (cfg.isOn(slot.index) && slot.index !in d) st.brightness else 0f))
             }
         }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
@@ -647,8 +666,8 @@ class LightController(context: Context) {
         scope.launch {
             stopDetached(fade = false)
             engine.stop(fade = false)
-            if (!config.value.powerOn) repo.setPower(true)
-            restoreSolid(true)
+            if (config.value.offLamps.isNotEmpty()) repo.setOffLamps(emptySet())
+            restoreSolid(emptySet())
         }
     }
 
@@ -670,7 +689,7 @@ class LightController(context: Context) {
         scope.launch {
             val cfg = config.value
             val idx = cfg.slots.firstOrNull { it.mac == mac }?.index
-            val restore = idx?.let { stateOf(it) }?.let { ColorCmd(it.color, if (cfg.powerOn) it.brightness else 0f, cfg.offByte) }
+            val restore = idx?.let { stateOf(it) }?.let { ColorCmd(it.color, if (cfg.isOn(idx)) it.brightness else 0f, cfg.offByte) }
             identifying.update { it + (mac to "connecting") }
             val ok = bus.identify(mac, mac in cfg.maxMacs, cfg.offByte, restore) {
                 identifying.update { m -> m + (mac to "blinking") }

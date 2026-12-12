@@ -85,4 +85,31 @@ class LampEffectsTest {
         assertTrue(fx.runningAll.value.isEmpty() || run { delay(100); fx.runningAll.value.isEmpty() })
         scope.cancel()
     }
+
+    /** Power off for one lamp: it leaves the effect, the other lamp keeps running it. */
+    @Test fun releasedLampLeavesTheEffect() = runBlocking {
+        val frames = Collections.synchronizedList(mutableListOf<Frame>())
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val fx = LampEffects(scope, object : EffectOutput {
+            override fun frame(index: Int, color: Float, brightness: Float) {
+                frames += Frame(index, brightness, System.currentTimeMillis())
+            }
+            override suspend fun hwFlash(indices: List<Int>, on: Boolean) {}
+            override fun colorOf(index: Int) = 100f
+            override fun brightnessOf(index: Int) = 100f
+        })
+        val both = listOf(left, right)
+        fx.lead.start(Effect.RAPID_STROBE, both, 1, 2, handOver = fx.prepareLead(both))
+        delay(300)
+        fx.release(setOf(0))
+        delay(200)
+        assertEquals(null, fx.effectOf(0))
+        assertFalse(fx.owns(0))
+        assertEquals(Effect.RAPID_STROBE, fx.effectOf(1))
+        frames.clear()
+        delay(500)
+        assertTrue("left still gets frames", frames.none { it.index == 0 })
+        assertTrue("right stopped", frames.any { it.index == 1 })
+        scope.cancel()
+    }
 }

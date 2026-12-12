@@ -73,7 +73,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setBrightness(b: Float, final: Boolean) = c.setBrightness(selectedIndices(), b, final)
 
-    fun togglePower() = c.setPower(!config.value.powerOn)
+    /** Lamps the power button switches: the selection, or every lamp when nothing is selected. */
+    fun powerTargets(cfg: AppConfig = config.value): List<Int> = selectedIndices(cfg).ifEmpty { cfg.slots.indices.toList() }
+
+    /** On when at least one of the power button's lamps is on. */
+    fun powerOn(cfg: AppConfig = config.value): Boolean = powerTargets(cfg).any { cfg.isOn(it) }
+
+    /** Power button: switches only the selected lamps (nothing selected = every lamp). */
+    fun togglePower() {
+        val cfg = config.value
+        c.setPower(!powerOn(cfg), powerTargets(cfg))
+    }
 
     fun startEffect(e: Effect) = c.startEffect(e)
 

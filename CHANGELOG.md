@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Power button: switches only the selected lamps (nothing selected = every lamp). A lamp switched
+  off leaves its effect; the other lamps keep theirs. The button shows On while any of those lamps
+  is on. Stored per lamp (an older app-wide "off" turns every lamp off once).
 - Morse: Stop no longer fades the lamps up from dark (that looked like one extra flash). They go
   straight back to the light from before, stay off when the power is off, and stay dark while the
   Morse tab is still open.

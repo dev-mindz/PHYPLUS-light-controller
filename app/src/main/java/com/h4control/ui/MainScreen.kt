@@ -109,6 +109,8 @@ fun MainScreen(
     fun stateOf(i: Int) = live[i] ?: cfg.slots[i].state
     val focus = selected.minOrNull() ?: 0
     val focusState = if (cfg.slots.isNotEmpty()) stateOf(focus) else com.h4control.data.SlotState()
+    // The power button works on the selection (nothing selected = every lamp).
+    val powerOn = vm.powerOn(cfg)
     val controlsEnabled = !locked
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -173,7 +175,7 @@ fun MainScreen(
                 border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
             )
             Gap(Space.S)
-            PowerButton(cfg.powerOn) { vm.togglePower() }
+            PowerButton(powerOn) { vm.togglePower() }
             Gap(Space.S)
         }
         banner()
@@ -201,7 +203,7 @@ fun MainScreen(
             CurrentCard(
                 title = when {
                     running != null -> "${displayName(runningTitle ?: running!!.title)} · ${kelvinOf(focusState.color)}K"
-                    !cfg.powerOn -> "Lights off"
+                    !powerOn -> "Lights off"
                     else -> "${colorLabel(focusState.color)} · ${focusState.brightness.roundToInt()}%"
                 },
                 label = when {
@@ -210,7 +212,7 @@ fun MainScreen(
                     else -> "Now · triple-tap background = panic reset"
                 },
                 tint = lampColor(focusState.color),
-                level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
+                level = if (powerOn) focusState.brightness / 100f else 0f,
             )
         }
         val lamps: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
@@ -227,7 +229,7 @@ fun MainScreen(
                     cfg.rows, cfg.cols, cfg.slots,
                     stateOf = ::stateOf,
                     preview = if (running != null || padMode) preview else emptyMap(),
-                    powerOn = cfg.powerOn,
+                    isOn = cfg::isOn,
                     linkOf = { mac -> mac?.let { links[it]?.state } },
                     selected = selected,
                     enabled = controlsEnabled,
@@ -309,10 +311,10 @@ fun MainScreen(
                         Gap(Space.XS)
                         Text(if (showHints()) "Locked · hold 3 s" else "Locked", style = type.labelLarge, color = scheme.primary)
                     } else {
-                        Dot(if (cfg.powerOn) H4.Green else scheme.error, 8.dp)
+                        Dot(if (powerOn) H4.Green else scheme.error, 8.dp)
                         Gap(Space.S)
                         Text(
-                            (if (cfg.powerOn) "On" else "Off") + (if (showHints()) " · hold 3 s to lock" else ""),
+                            (if (powerOn) "On" else "Off") + (if (showHints()) " · hold 3 s to lock" else ""),
                             style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,
                         )
                     }
@@ -429,7 +431,7 @@ fun LightGrid(
     slots: List<Slot>,
     stateOf: (Int) -> com.h4control.data.SlotState,
     preview: Map<Int, PreviewFrame>,
-    powerOn: Boolean,
+    isOn: (Int) -> Boolean,
     linkOf: (String?) -> LinkState?,
     selected: Set<Int>,
     enabled: Boolean,
@@ -454,7 +456,7 @@ fun LightGrid(
                         LightTile(
                             slot = slot,
                             color = pv?.color ?: st.color,
-                            brightness = pv?.brightness ?: if (powerOn) st.brightness else 0f,
+                            brightness = pv?.brightness ?: if (isOn(slot.index)) st.brightness else 0f,
                             link = linkOf(slot.mac),
                             previewing = pv != null,
                             selected = slot.index in selected,

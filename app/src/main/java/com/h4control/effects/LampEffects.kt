@@ -137,6 +137,20 @@ class LampEffects(
         }
     }
 
+    /**
+     * Lamps [idx] leave every effect they run (power off for part of the lamps). The effects go on
+     * on their other lamps; the caller sends [idx] their new light.
+     */
+    suspend fun release(idx: Set<Int>) {
+        if (lead.padMode.value) return
+        (detached.value + lead).forEach { e ->
+            val p = e.plan ?: return@forEach
+            val rest = p.targets.filter { it.index !in idx }
+            if (rest.size == p.targets.size) return@forEach
+            if (rest.isEmpty()) e.stopHandOver() else e.retarget(rest, handOver = true)
+        }
+    }
+
     /** Stop every detached effect (the lamps fade back to their own light when [fade]). */
     suspend fun stopDetached(fade: Boolean) {
         val list = detached.value

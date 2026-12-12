@@ -141,7 +141,8 @@ data class AppConfig(
     val slots: List<Slot> = buildSlots(1, 2, emptyMap(), emptyMap(), emptyMap()),
     val maxMacs: Set<String> = emptySet(),
     val offByte: Int = 0x00,
-    val powerOn: Boolean = true,
+    /** Lamps (slot indices) switched off with the power button; the others are on. */
+    val offLamps: Set<Int> = emptySet(),
     val debug: Boolean = false,
     /** App accent (Material 3 primary) colour as ARGB; null = the default amber. */
     val accent: Int? = null,
@@ -157,6 +158,12 @@ data class AppConfig(
     val presets: List<Preset?> = List(PRESET_COUNT) { null },
     val loaded: Boolean = false,
 ) {
+    /** Lamp [index] is switched on (the power button works per lamp, on the selection). */
+    fun isOn(index: Int): Boolean = index !in offLamps
+
+    /** At least one lamp is switched on. */
+    val powerOn: Boolean get() = slots.any { isOn(it.index) }
+
     val assignedMacs: Set<String> get() = slots.mapNotNull { it.mac }.toSet()
 }
 
@@ -186,7 +193,9 @@ class SettingsRepository(private val context: Context) {
         val cols = intPreferencesKey("cols")
         val maxMacs = stringSetPreferencesKey("max_macs")
         val offByte = intPreferencesKey("off_byte")
+        /** Old app-wide power flag: only read to migrate to [offLamps]. */
         val power = booleanPreferencesKey("power")
+        val offLamps = stringSetPreferencesKey("off_lamps")
         val debug = booleanPreferencesKey("debug")
         val accent = intPreferencesKey("accent_color")
         val tipsSeen = booleanPreferencesKey("tips_seen")
@@ -220,7 +229,9 @@ class SettingsRepository(private val context: Context) {
             slots = buildSlots(rows, cols, names, macs, states),
             maxMacs = this[K.maxMacs] ?: emptySet(),
             offByte = this[K.offByte] ?: 0x00,
-            powerOn = this[K.power] ?: true,
+            // Before per-lamp power: power off = every lamp off.
+            offLamps = this[K.offLamps]?.mapNotNull { it.toIntOrNull() }?.toSet()
+                ?: if (this[K.power] == false) allIdx.toSet() else emptySet(),
             debug = this[K.debug] ?: false,
             accent = this[K.accent],
             tipsSeen = this[K.tipsSeen] ?: false,
@@ -271,7 +282,7 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setOffByte(v: Int) = context.store.edit { it[K.offByte] = v }
 
-    suspend fun setPower(on: Boolean) = context.store.edit { it[K.power] = on }
+    suspend fun setOffLamps(off: Set<Int>) = context.store.edit { it[K.offLamps] = off.map { i -> i.toString() }.toSet() }
 
     suspend fun setDeviceName(mac: String, name: String) = context.store.edit { it[K.devName(mac)] = name }
 

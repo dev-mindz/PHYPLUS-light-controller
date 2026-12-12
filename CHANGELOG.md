@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.21
 - Main screen: changing colour or brightness glides the lamps there in 0.2 s instead of a hard
   cut (e.g. 25 % to 100 %). The lamp grid, the Now dot and the Effects preview glide along; sliders and
   buttons still react at once.

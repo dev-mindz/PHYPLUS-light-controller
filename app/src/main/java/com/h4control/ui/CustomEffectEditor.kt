@@ -244,8 +244,9 @@ private val StepType.icon: ImageVector
 
 private fun targetLabel(t: Target, slots: List<Slot>): String = when (t) {
     Target.All -> "All"
-    Target.Left -> "Left half"
-    Target.Right -> "Right half"
+    // With two lamps each half is one lamp: show its name (the custom one if set in Settings).
+    Target.Left -> slots.takeIf { it.size == 2 }?.get(0)?.name ?: "Left"
+    Target.Right -> slots.takeIf { it.size == 2 }?.get(1)?.name ?: "Right"
     is Target.Slot -> slots.getOrNull(t.index)?.name ?: "Lamp ${t.index + 1}"
 }
 

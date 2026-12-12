@@ -96,7 +96,7 @@ class ScreenshotTest {
     private fun main(block: () -> Unit) = scenario!!.onActivity { block() }
 
     /** Opens the app with two connected demo lamps, 3000K yellow at 75 %. */
-    private fun launch() {
+    private fun launch(tips: Boolean = false) {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario!!.onActivity { a ->
             c = ViewModelProvider(a)[MainViewModel::class.java].c
@@ -104,7 +104,7 @@ class ScreenshotTest {
         }
         runBlocking {
             withTimeout(10_000) { c.config.first { it.loaded } }
-            c.setTipsSeen().join() // the one-time gestures card is not part of the README shots
+            if (!tips) c.setTipsSeen().join() // the one-time gestures dialog is not part of the README shots
             c.assign(0, left).join()
             c.assign(1, right).join()
             withTimeout(10_000) { c.config.first { it.assignedMacs.size == 2 } }
@@ -187,6 +187,19 @@ class ScreenshotTest {
         main { c.startEffect(Effect.WIG_WAG) }
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
         shot("landscape-effects")
+    }
+
+    // Checks: first start shows the gestures dialog on top, the lamp grid keeps its size.
+    @Test fun tips() {
+        launch(tips = true)
+        shot("check-tips")
+    }
+
+    // Checks: lamps with different light show the Sync chip.
+    @Test fun outOfSync() {
+        launch()
+        main { c.setBrightness(listOf(1), 30f, true) }
+        shot("check-sync")
     }
 
     @Test fun pads() {

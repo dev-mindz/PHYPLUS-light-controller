@@ -89,6 +89,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -905,10 +906,38 @@ private fun EffectTile(
             // Greyed out (looks like another effect on this grid) is only a visual hint: still tappable.
             .pointerInput(active) {
                 awaitEachGesture {
-                    val down = awaitFirstDown()
-                    down.consume()
+                    // The down is not consumed and nothing starts right away: if the finger moves
+                    // past the touch slop first, the list scrolls and the tile stays untouched.
+                    val down = awaitFirstDown(requireUnconsumed = false)
                     pressed = true
                     val wasActive = isActive
+                    var scrolled = false
+                    val quickUp = withTimeoutOrNull(120) {
+                        var upChange: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                        while (true) {
+                            val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (ch.changedToUp()) { upChange = ch; break }
+                            if (ch.isConsumed || (ch.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                scrolled = true
+                                break
+                            }
+                        }
+                        upChange
+                    }
+                    if (scrolled) {
+                        pressed = false
+                        return@awaitEachGesture
+                    }
+                    if (quickUp != null) { // a plain tap: toggle
+                        quickUp.consume()
+                        pressed = false
+                        if (wasActive) stop() else {
+                            start()
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        return@awaitEachGesture
+                    }
+                    // Held still: momentary mode, on while the finger stays down.
                     if (!wasActive) {
                         start()
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

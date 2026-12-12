@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
                     onOpenDebug = { debugOpen = true },
                     onEditTile = { if (!vm.locked.value) editIndex = it.index },
                     onPanic = {
-                        vm.stopEffect()
+                        vm.c.panic()
                         Toast.makeText(this@MainActivity, "Panic reset: solid lights restored", Toast.LENGTH_SHORT).show()
                     },
                     onStartMusic = { startMusic(it) },

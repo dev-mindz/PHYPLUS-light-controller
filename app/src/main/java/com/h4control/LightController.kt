@@ -21,7 +21,12 @@ import com.h4control.effects.EffectsEngine
 import com.h4control.effects.Morse
 import com.h4control.effects.MusicMode
 import com.h4control.service.LightService
+import com.h4control.effects.PreviewFrame
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
@@ -60,20 +65,47 @@ class LightController(context: Context) {
         },
     )
 
-    val engine = EffectsEngine(scope, object : EffectOutput {
+    private val output = object : EffectOutput {
         override fun frame(index: Int, color: Float, brightness: Float) {
             val cfg = config.value
             val mac = cfg.slots.getOrNull(index)?.mac ?: return
             bus.sendColor(mac, ColorCmd(color, brightness, cfg.offByte))
         }
 
-        override suspend fun hwFlash(on: Boolean) = bus.hwFlashSynced(on)
+        override suspend fun hwFlash(indices: List<Int>, on: Boolean) {
+            val slots = config.value.slots
+            bus.hwFlashSynced(indices.mapNotNull { slots.getOrNull(it)?.mac }.toSet(), on)
+        }
 
         // Effects read the lamp's colour live, so changing colour on the main screen
         // re-colours a running effect on its next frame.
         override fun colorOf(index: Int): Float = stateOf(index).color
         override fun brightnessOf(index: Int): Float = stateOf(index).brightness
-    })
+    }
+
+    /** The effect of the selected lamps: the Effects sheet and its settings control this one. */
+    val engine = EffectsEngine(scope, output)
+
+    /**
+     * Lamps that were deselected while an effect ran keep running it, each group in its own engine
+     * with the settings it had. Selecting such a lamp again moves it to [engine]'s effect.
+     */
+    private val detached = MutableStateFlow<List<EffectsEngine>>(emptyList())
+
+    /** Live preview of every lamp: the selection's effect plus the effects other lamps kept. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val preview: StateFlow<Map<Int, PreviewFrame>> = detached.flatMapLatest { list ->
+        combine((list + engine).map { it.preview }) { maps -> maps.fold(emptyMap<Int, PreviewFrame>()) { acc, m -> acc + m } }
+    }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    /** Every effect that runs on some lamp. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val runningAll: StateFlow<Set<Effect>> = detached.flatMapLatest { list ->
+        combine((list + engine).map { it.running }) { r -> r.filterNotNull().toSet() }
+    }.stateIn(scope, SharingStarted.Eagerly, emptySet())
+
+    /** True while some effect or the pads drive lamp [index]. */
+    fun ownsLamp(index: Int): Boolean = engine.owns(index) || detached.value.any { it.owns(index) }
 
     private val liveSignal = Channel<Unit>(Channel.CONFLATED)
 
@@ -114,7 +146,8 @@ class LightController(context: Context) {
         if (!config.value.powerOn) scope.launch { repo.setPower(true) }
         val cfg = config.value
         lastMorse = clean
-        engine.startMorse(clean, effectTargets(), cfg.rows, cfg.cols)
+        val t = effectTargets()
+        engine.startMorse(clean, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
         return true
     }
 
@@ -156,7 +189,8 @@ class LightController(context: Context) {
     /** Capture is running: hand the beat to the engine. */
     private fun startMusicEffect() {
         val cfg = config.value
-        engine.startMusic({ music.frameAt(musicDelayMs.value) }, effectTargets(), cfg.rows, cfg.cols)
+        val t = effectTargets()
+        engine.startMusic({ music.frameAt(musicDelayMs.value) }, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
     }
 
     /** Mic: needs RECORD_AUDIO (asked by the activity). */
@@ -183,10 +217,10 @@ class LightController(context: Context) {
         music.onStopped = { stopEffect() }
         // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.
         scope.launch {
-            engine.running.collect { r ->
-                if (r != Effect.MUSIC && music.source.value != null) {
+            runningAll.collect { r ->
+                if (Effect.MUSIC !in r && music.source.value != null) {
                     delay(300) // a restart of music itself briefly passes through null
-                    if (engine.running.value != Effect.MUSIC) music.stop()
+                    if (Effect.MUSIC !in runningAll.value) music.stop()
                 }
             }
         }
@@ -211,7 +245,7 @@ class LightController(context: Context) {
         }
         // Keep the foreground service running exactly while an effect runs.
         scope.launch {
-            engine.running.map { it != null }.distinctUntilChanged().collectLatest { running ->
+            runningAll.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { running ->
                 if (running) {
                     LightService.start(app)
                 } else {
@@ -224,7 +258,7 @@ class LightController(context: Context) {
         // Slider stream: at most one write per 50 ms.
         scope.launch {
             for (u in liveSignal) {
-                sendStates(_live.value.filterKeys { !engine.owns(it) })
+                sendStates(_live.value.filterKeys { !ownsLamp(it) })
                 delay(50)
             }
         }
@@ -244,7 +278,7 @@ class LightController(context: Context) {
 
     private fun onLampReady(mac: String) {
         val cfg = config.value
-        val idx = cfg.slots.filter { it.mac == mac }.map { it.index }.filterNot { engine.owns(it) }
+        val idx = cfg.slots.filter { it.mac == mac }.map { it.index }.filterNot { ownsLamp(it) }
         sendStates(idx.associateWith { stateOf(it) })
     }
 
@@ -279,7 +313,7 @@ class LightController(context: Context) {
     private fun commit(states: Map<Int, SlotState>) {
         _live.update { it + states }
         // Lamps that a running effect does not drive show the new light right away.
-        sendStates(states.filterKeys { !engine.owns(it) })
+        sendStates(states.filterKeys { !ownsLamp(it) })
         scope.launch {
             repo.saveStates(states)
             // Wait until the stored config reflects the save, then drop only untouched live values.
@@ -428,7 +462,10 @@ class LightController(context: Context) {
 
     fun setPower(on: Boolean) {
         scope.launch {
-            if (!on) engine.stop(fade = false)
+            if (!on) {
+                stopDetached(fade = false)
+                engine.stop(fade = false)
+            }
             repo.setPower(on)
             restoreSolid(on)
         }
@@ -439,8 +476,8 @@ class LightController(context: Context) {
         config.value.slots.map { EffectTarget(it.index, it.row, it.col) }
 
     /**
-     * Lamps selected on the main screen (null = all). Effects, music and Morse only drive these:
-     * the other lamps get no commands and keep their own solid light.
+     * Lamps selected on the main screen (null = all). Effects, music and Morse start on these only;
+     * the other lamps keep doing what they did (their own effect, or their solid light).
      */
     val selection = MutableStateFlow<Set<Int>?>(null)
 
@@ -451,17 +488,74 @@ class LightController(context: Context) {
         return if (sel == null) all else all.filter { it.index in sel }.ifEmpty { all }
     }
 
-    /** Selection changed on the main screen: a running effect moves to the new set of lamps. */
+    /**
+     * Selection changed on the main screen while the selection's effect runs: a lamp that is
+     * deselected keeps that effect as it is (own engine), a lamp that is selected joins it.
+     * Nothing runs on the selection: every lamp keeps what it does.
+     */
     fun selectionChanged(sel: Set<Int>?) {
         if (selection.value == sel) return
         selection.value = sel
         // Nothing selected (a step on the way to another choice): the effect keeps its lamps.
-        if (!engine.padMode.value && sel?.isEmpty() != true) restartCurrent()
+        if (engine.padMode.value || sel?.isEmpty() == true) return
+        val p = engine.plan ?: return
+        val t = effectTargets()
+        if (t.map { it.index }.toSet() == p.targets.map { it.index }.toSet()) return
+        engine.retarget(t, handOver = prepareLead(t))
+    }
+
+    /**
+     * Before the selection's effect (re)starts on [targets]: lamps that leave it keep the old
+     * effect in a detached engine, lamps that join it leave their detached engine.
+     * @return true when the leaving lamps were handed over (the lead must not touch them).
+     */
+    private fun prepareLead(targets: List<EffectTarget>): Boolean {
+        val idx = targets.map { it.index }.toSet()
+        claim(idx)
+        val leaving = engine.plan?.targets.orEmpty().filter { it.index !in idx }
+        return detach(leaving)
+    }
+
+    private fun detach(leaving: List<EffectTarget>): Boolean {
+        val p = engine.plan ?: return false
+        if (leaving.isEmpty() || engine.padMode.value) return false
+        val e = EffectsEngine(scope, output)
+        e.copySettingsFrom(engine)
+        e.start(p.effect, leaving, p.rows, p.cols, p.custom)
+        detached.update { it + e }
+        // A detached effect that ends by itself (Morse sent once) drops out of the list.
+        scope.launch {
+            e.running.first { it != null }
+            e.running.first { it == null }
+            detached.update { it - e }
+        }
+        BleLog.info("lamps ${leaving.map { it.index + 1 }} keep ${p.effect} on their own")
+        return true
+    }
+
+    /** Lamps [idx] leave whatever detached effect they run (another effect takes them over). */
+    private fun claim(idx: Set<Int>) {
+        detached.value.forEach { e ->
+            val p = e.plan ?: return@forEach
+            val rest = p.targets.filter { it.index !in idx }
+            if (rest.size == p.targets.size) return@forEach
+            if (rest.isEmpty()) scope.launch { e.stopHandOver() } else e.retarget(rest, handOver = true)
+        }
+    }
+
+    /** Stop every detached effect (the lamps fade back to their own light when [fade]). */
+    private suspend fun stopDetached(fade: Boolean) {
+        val list = detached.value
+        detached.value = emptyList()
+        list.map { e -> scope.launch { e.stop(fade) } }.joinAll()
     }
 
     fun enterPads() {
         music.stop()
-        scope.launch { engine.startPads(allTargets()) }
+        scope.launch {
+            stopDetached(fade = false)
+            engine.startPads(allTargets())
+        }
     }
 
     fun pad(index: Int, on: Boolean) = engine.pad(index, on)
@@ -470,6 +564,7 @@ class LightController(context: Context) {
     fun resetPads() {
         music.stop()
         scope.launch {
+            stopDetached(fade = false)
             engine.stop()
             if (!config.value.powerOn) repo.setPower(true)
             restoreSolid(true)
@@ -488,7 +583,8 @@ class LightController(context: Context) {
 
     fun startEffect(effect: Effect) {
         val cfg = config.value
-        engine.start(effect, effectTargets(), cfg.rows, cfg.cols)
+        val t = effectTargets()
+        engine.start(effect, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
     }
 
     private var lastCustom: CustomEffect? = null
@@ -496,7 +592,8 @@ class LightController(context: Context) {
     fun startCustom(e: CustomEffect) {
         val cfg = config.value
         lastCustom = e
-        engine.startCustom(e, effectTargets(), cfg.rows, cfg.cols)
+        val t = effectTargets()
+        engine.startCustom(e, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
     }
 
     /** Restart whatever runs (after a setting that is read only at start changed). */
@@ -520,11 +617,12 @@ class LightController(context: Context) {
         repo.saveCustomEffects(config.value.customEffects.filterNot { it.id == id })
     }
 
-    /** Stop button, notification "Stop" and the double-tap panic reset all land here. */
+    /** Stop button and notification "Stop": every effect on every lamp ends. */
     fun stopEffect() {
         scope.launch {
-            // Only the lamps the effect drove get commands; the others already show their light.
-            val driven = config.value.slots.map { it.index }.filter { engine.owns(it) }
+            // Only the lamps an effect drove get commands; the others already show their light.
+            val driven = config.value.slots.map { it.index }.filter { ownsLamp(it) }
+            launch { stopDetached(fade = true) }
             engine.stop()
             if (!config.value.powerOn) {
                 repo.setPower(true)
@@ -532,6 +630,22 @@ class LightController(context: Context) {
             } else {
                 sendStates(driven.associateWith { stateOf(it) }, true)
             }
+        }
+    }
+
+    /**
+     * Panic reset (double-tap on the main screen): always back to normal. Every effect, the pads,
+     * music and Morse stop at once, power goes on and every lamp gets its solid light again,
+     * whether or not the app thinks something was running.
+     */
+    fun panic() {
+        BleLog.info("panic reset")
+        music.stop()
+        scope.launch {
+            stopDetached(fade = false)
+            engine.stop(fade = false)
+            if (!config.value.powerOn) repo.setPower(true)
+            restoreSolid(true)
         }
     }
 

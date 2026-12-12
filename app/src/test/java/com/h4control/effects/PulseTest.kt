@@ -19,7 +19,7 @@ class PulseTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val engine = EffectsEngine(scope, object : EffectOutput {
             override fun frame(index: Int, color: Float, brightness: Float) { frames += Frame(index, color, brightness) }
-            override suspend fun hwFlash(on: Boolean) {}
+            override suspend fun hwFlash(indices: List<Int>, on: Boolean) {}
             override fun colorOf(index: Int) = 0f
             override fun brightnessOf(index: Int) = brightness
         })

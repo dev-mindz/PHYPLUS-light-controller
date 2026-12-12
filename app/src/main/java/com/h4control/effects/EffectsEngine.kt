@@ -54,7 +54,8 @@ data class EffectTarget(val index: Int, val row: Int, val col: Int)
 /** What the engine drives. Brightness 0 means "off". */
 interface EffectOutput {
     fun frame(index: Int, color: Float, brightness: Float)
-    suspend fun hwFlash(on: Boolean)
+    /** Firmware flash on / off for the lamps at these slot indices. */
+    suspend fun hwFlash(indices: List<Int>, on: Boolean)
 
     /** The lamp's current solid colour (read every frame, so it can change mid-effect). */
     fun colorOf(index: Int): Float
@@ -122,9 +123,9 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
     val musicHitMs = MutableStateFlow(DEFAULT_HIT_MS)
     @Volatile private var musicFeed: (() -> MusicFrame)? = null
 
-    fun startMusic(feed: () -> MusicFrame, targets: List<EffectTarget>, rows: Int, cols: Int) {
+    fun startMusic(feed: () -> MusicFrame, targets: List<EffectTarget>, rows: Int, cols: Int, handOver: Boolean = false) {
         musicFeed = feed
-        start(Effect.MUSIC, targets, rows, cols)
+        start(Effect.MUSIC, targets, rows, cols, handOver = handOver)
     }
 
     private fun musicTitle() = "MUSIC · ${musicMode.value.title}"
@@ -142,9 +143,9 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
     /** Position in the text that is being flashed now, -1 = none. */
     val morseCursor: StateFlow<Int> = _morseCursor
 
-    fun startMorse(text: String, targets: List<EffectTarget>, rows: Int, cols: Int) {
+    fun startMorse(text: String, targets: List<EffectTarget>, rows: Int, cols: Int, handOver: Boolean = false) {
         _morseText.value = Morse.sanitize(text)
-        start(Effect.MORSE, targets, rows, cols)
+        start(Effect.MORSE, targets, rows, cols, handOver = handOver)
     }
 
     private fun morseTitle() = "MORSE · ${_morseText.value.take(16)}"
@@ -219,10 +220,50 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         else -> 0L
     }
 
-    fun startCustom(custom: CustomEffect, targets: List<EffectTarget>, rows: Int, cols: Int) =
-        start(Effect.CUSTOM, targets, rows, cols, custom)
+    fun startCustom(custom: CustomEffect, targets: List<EffectTarget>, rows: Int, cols: Int, handOver: Boolean = false) =
+        start(Effect.CUSTOM, targets, rows, cols, custom, handOver)
 
-    fun start(effect: Effect, targets: List<EffectTarget>, rows: Int, cols: Int, custom: CustomEffect? = null) {
+    /** What this engine was last told to run (set at once, before the start coroutine runs). */
+    data class Plan(val effect: Effect, val targets: List<EffectTarget>, val rows: Int, val cols: Int, val custom: CustomEffect?)
+
+    @Volatile var plan: Plan? = null
+        private set
+
+    /** Copy every effect setting from [o] (a lamp that leaves the selection keeps its effect as it was). */
+    fun copySettingsFrom(o: EffectsEngine) {
+        speed.value = o.speed.value
+        mode.value = o.mode.value
+        multicolor.value = o.multicolor.value
+        alternate.value = o.alternate.value
+        flashCount.value = o.flashCount.value
+        invert.value = o.invert.value
+        musicMode.value = o.musicMode.value
+        musicHitMs.value = o.musicHitMs.value
+        musicFeed = o.musicFeed
+        morseWpm.value = o.morseWpm.value
+        morseRepeat.value = o.morseRepeat.value
+        _morseText.value = o._morseText.value
+    }
+
+    /** Run the same effect again on other lamps (see [start] for [handOver]). */
+    fun retarget(targets: List<EffectTarget>, handOver: Boolean) {
+        val p = plan ?: return
+        start(p.effect, targets, p.rows, p.cols, p.custom, handOver)
+    }
+
+    /**
+     * @param handOver lamps that this engine drove but [targets] leaves out are left exactly as
+     *   they are (another engine takes them over); otherwise they go back to their own light.
+     */
+    fun start(
+        effect: Effect,
+        targets: List<EffectTarget>,
+        rows: Int,
+        cols: Int,
+        custom: CustomEffect? = null,
+        handOver: Boolean = false,
+    ) {
+        plan = if (targets.isEmpty()) null else Plan(effect, targets, rows, cols, custom)
         scope.launch {
             lock.withLock {
                 // Start from whatever the lamps show now (solid light or the previous effect).
@@ -232,8 +273,9 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 }
                 // Lamps the previous effect drove but this one does not: back to their own light.
                 val dropped = activeTargets.filter { old -> targets.none { it.index == old.index } }
-                stopLocked(fade = false) // switching effects: the fade-in below covers the change
-                dropped.forEach { out.frame(it.index, out.colorOf(it.index), out.brightnessOf(it.index)) }
+                // Switching effects: the fade-in below covers the change.
+                stopLocked(fade = false, keepPlan = true, untouched = if (handOver) dropped.map { it.index }.toSet() else emptySet())
+                if (!handOver) dropped.forEach { out.frame(it.index, out.colorOf(it.index), out.brightnessOf(it.index)) }
                 if (targets.isEmpty()) return@withLock
                 activeTargets = targets
                 blendMs = blendFor(effect)
@@ -252,16 +294,22 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         }
     }
 
+    /** Stop without touching the lamps: another engine takes them over. */
+    suspend fun stopHandOver() = lock.withLock {
+        stopLocked(fade = false, untouched = activeTargets.map { it.index }.toSet())
+    }
+
     /** @param fade smoothly blend from the last effect frame back to the normal light. */
     suspend fun stop(fade: Boolean = true) = lock.withLock { stopLocked(fade) }
 
-    private suspend fun stopLocked(fade: Boolean) {
+    private suspend fun stopLocked(fade: Boolean, keepPlan: Boolean = false, untouched: Set<Int> = emptySet()) {
         val was = _running.value
+        if (!keepPlan) plan = null
         job?.cancelAndJoin()
         job = null
         stopPadStrobes()
         if (was == Effect.HW_FLASH) {
-            out.hwFlash(false)
+            out.hwFlash(activeTargets.map { it.index } - untouched, false)
             delay(150)
         }
         if (fade && (was != null || _padMode.value)) fadeOut()
@@ -546,7 +594,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
             Effect.HW_FLASH -> {
                 // The firmware flashes the lamp's current light: make sure that is the solid light.
                 t.forEach { emit(it, it.color, 100f, allowMulti = false, invertible = false) }
-                out.hwFlash(true)
+                out.hwFlash(t.map { it.index }, true)
                 t.forEach { _preview.value = _preview.value + (it.index to PreviewFrame(it.color, out.brightnessOf(it.index))) }
                 awaitCancellation()
             }

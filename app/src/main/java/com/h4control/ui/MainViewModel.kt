@@ -16,7 +16,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val live = c.live
     val links = c.bus.links
     val running = c.engine.running
-    val preview = c.engine.preview
+    val preview = c.preview
     val speed = c.engine.speed
     val mode = c.engine.mode
     val multicolor = c.engine.multicolor

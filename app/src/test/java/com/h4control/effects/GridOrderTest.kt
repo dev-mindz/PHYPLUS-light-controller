@@ -21,7 +21,7 @@ class GridOrderTest {
     private fun engine(frames: MutableList<Frame>, scope: CoroutineScope) =
         EffectsEngine(scope, object : EffectOutput {
             override fun frame(index: Int, color: Float, brightness: Float) { frames += Frame(index, color, brightness) }
-            override suspend fun hwFlash(on: Boolean) {}
+            override suspend fun hwFlash(indices: List<Int>, on: Boolean) {}
             override fun colorOf(index: Int) = 0f
             override fun brightnessOf(index: Int) = 100f
         })
@@ -40,7 +40,7 @@ class GridOrderTest {
     @Test fun sweepPathSnakesThrough2x2() {
         val e = EffectsEngine(CoroutineScope(Dispatchers.Default), object : EffectOutput {
             override fun frame(index: Int, color: Float, brightness: Float) {}
-            override suspend fun hwFlash(on: Boolean) {}
+            override suspend fun hwFlash(indices: List<Int>, on: Boolean) {}
             override fun colorOf(index: Int) = 0f
             override fun brightnessOf(index: Int) = 100f
         })
@@ -94,5 +94,29 @@ class GridOrderTest {
         assertEquals(3, others.size)
         assertTrue(others.all { it.brightness == 100f })
         assertTrue(!e.owns(1) && e.owns(0))
+    }
+
+    @Test fun handOverLeavesDroppedLampsAlone() = runBlocking {
+        val frames = Collections.synchronizedList(mutableListOf<Frame>())
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val lead = engine(frames, scope)
+        lead.start(Effect.RAPID_STROBE, grid2x2, 2, 2)
+        delay(300)
+        // Lamp 1 leaves the selection: a second engine keeps the strobe going there.
+        val kept = engine(frames, scope)
+        kept.copySettingsFrom(lead)
+        kept.start(Effect.RAPID_STROBE, listOf(grid2x2[1]), 2, 2)
+        lead.retarget(grid2x2 - grid2x2[1], handOver = true)
+        delay(100)
+        frames.clear()
+        delay(400)
+        // Both engines run; lamp 1 is driven only by the kept engine and never gets a solid frame.
+        assertTrue(lead.owns(0) && !lead.owns(1) && kept.owns(1))
+        assertTrue(frames.any { it.index == 1 && it.brightness == 0f })
+        // Lamp 1 joins the selection again: the kept engine stops without touching it.
+        kept.stopHandOver()
+        assertNull(kept.running.value)
+        assertNull(kept.plan)
+        scope.cancel()
     }
 }

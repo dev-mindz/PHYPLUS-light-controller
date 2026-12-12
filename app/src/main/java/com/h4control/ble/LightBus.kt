@@ -150,8 +150,8 @@ class LightBus(
      * the moment the command arrives, so: let every link go quiet, send OFF (resets a running
      * flash), let them go quiet again, then send ON to all lamps back to back.
      */
-    suspend fun hwFlashSynced(on: Boolean) {
-        val (kingto, all) = connections.values.toList().partition { it.info.value.kind == LampKind.KINGTO }
+    suspend fun hwFlashSynced(macs: Collection<String>, on: Boolean) {
+        val (kingto, all) = connections.filterKeys { it in macs }.values.toList().partition { it.info.value.kind == LampKind.KINGTO }
         kingto.forEach { it.setKingtoFlash(on) }
         all.forEach { it.awaitIdle() }
         if (on) {

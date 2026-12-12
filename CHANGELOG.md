@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- No emoji or text symbols as icons anywhere: effect and music-mode tiles, toggles, play / stop,
+  repeat, steppers and the Scan button use Material icons (rounded).
+- Effects sheet: much less empty space above the tabs (compact drag handle), and the preview card has
+  the same size and place on every tab, pinned while the list scrolls (Music included).
+- Landscape: each tab's own settings move to the left pane under the preview (effect settings, pad
+  toggles, SOS, music source and start), the right pane keeps the rest.
+- "Lamps & grid" is now "Settings", with Lamps / Appearance / Advanced sections and a two-pane layout
+  in landscape (lamps left, app settings right).
 - Scrolling the Effects list with a finger on a tile no longer starts that effect.
 - Pads strobe flashes at the Rapid strobe rhythm, and its speed numbers show that real flash rate.
 - Music: new Hit length slider (how long the lights stay on after a bass hit).

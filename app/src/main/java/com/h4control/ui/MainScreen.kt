@@ -273,7 +273,7 @@ fun MainScreen(
                     if (lockProgress > 0f) {
                         val left = kotlin.math.ceil(3f - lockProgress * 3f).toInt().coerceAtLeast(0)
                         Text(
-                            if (lockProgress >= 1f) "✓ Release" else "${if (locked) "Unlocking" else "Locking"}… ${left}s",
+                            if (lockProgress >= 1f) "Release" else "${if (locked) "Unlocking" else "Locking"}… ${left}s",
                             style = type.labelLarge, color = scheme.primary,
                         )
                     } else if (locked) {

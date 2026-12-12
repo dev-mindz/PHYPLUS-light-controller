@@ -51,12 +51,12 @@ import androidx.compose.ui.unit.sp
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AccentColorSetting(current: Int?, onPick: (Int?) -> Unit) {
+fun AccentColorSetting(current: Int?, onPick: (Int?) -> Unit, top: androidx.compose.ui.unit.Dp = Space.XL) {
     val currentColor = current?.let { Color(it) } ?: DefaultAccent
     val isPreset = AccentPresets.any { it.second.toArgb() == currentColor.toArgb() }
     var customOpen by remember { mutableStateOf(false) }
 
-    SectionHeader("Accent colour")
+    SectionHeader("Accent colour", top = top)
     SupportingText(
         "Colour of buttons, switches and highlights. Lamp colours on screen stay true.",
         Modifier.padding(bottom = Space.M),

@@ -189,6 +189,48 @@ class ScreenshotTest {
         shot("landscape-effects")
     }
 
+    // Landscape checks: each tab's own settings sit in the left pane under the pinned preview.
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapePads() {
+        launch()
+        openSheet("Pads")
+        runBlocking { withTimeout(5_000) { c.engine.padMode.first { it } } }
+        main { c.engine.padsStrobe.value = true }
+        shot("landscape-pads")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeMusic() {
+        launch()
+        openSheet("Music")
+        shot("landscape-music")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeMorse() {
+        launch()
+        openSheet("Morse")
+        main { c.setMorseText("Hello") }
+        shot("landscape-morse")
+    }
+
+    // Settings in landscape: the two-pane layout (lamps left, app settings right).
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeSettings() {
+        launch()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        main {
+            c.bus.demoScan(
+                listOf(
+                    ScannedDevice(left, "KLightPlus1A2B3C", -52, true),
+                    ScannedDevice(right, "KLightPlus4D5E6F", -58, true),
+                ),
+            )
+        }
+        shot("landscape-settings")
+    }
+
     // Checks: first start shows the gestures dialog on top, the lamp grid keeps its size.
     @Test fun tips() {
         launch(tips = true)

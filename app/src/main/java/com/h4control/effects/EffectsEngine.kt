@@ -18,20 +18,20 @@ import kotlin.math.floor
 import kotlin.math.pow
 
 /** In title/subtitle, "#" is replaced by the flash count set on the effects page. */
-enum class Effect(val title: String, val subtitle: String, val glyph: String, val builtIn: Boolean = true) {
-    WIG_WAG("WIG-WAG", "L ⇄ R flash", "⇄"),
-    TRIPLE_STROBE("#x STROBE", "#x left, #x right", "▦"),
-    STACK("STACK", "#x on, then #x off", "▤"),
-    GRID_SWEEP("SWEEP", "Knight Rider", "↔︎"), // FE0E = text style, not emoji
-    CHECKERBOARD("CHECKER", "Diagonal flash", "▚"),
-    PULSE("PULSE", "Breathing", "∿"),
-    COLOR_SHIFT("COLOR SHIFT", "White ⇝ yellow fade", "◐"),
-    RAPID_STROBE("RAPID STROBE", "All lights", "✺"),
-    HW_FLASH("HW FLASH", "Built-in firmware", "ϟ"),
-    DEMO("DEMO", "Showcase of everything", "★"),
-    CUSTOM("CUSTOM", "Your own blocks", "✎", builtIn = false),
-    MUSIC("MUSIC", "Follows the beat", "♫", builtIn = false),
-    MORSE("MORSE", "Flashes a text in Morse code", "·−", builtIn = false);
+enum class Effect(val title: String, val subtitle: String, val builtIn: Boolean = true) {
+    WIG_WAG("WIG-WAG", "Left / right flash"),
+    TRIPLE_STROBE("#x STROBE", "#x left, #x right"),
+    STACK("STACK", "#x on, then #x off"),
+    GRID_SWEEP("SWEEP", "Knight Rider"),
+    CHECKERBOARD("CHECKER", "Diagonal flash"),
+    PULSE("PULSE", "Breathing"),
+    COLOR_SHIFT("COLOR SHIFT", "White to yellow fade"),
+    RAPID_STROBE("RAPID STROBE", "All lights"),
+    HW_FLASH("HW FLASH", "Built-in firmware"),
+    DEMO("DEMO", "Showcase of everything"),
+    CUSTOM("CUSTOM", "Your own blocks", builtIn = false),
+    MUSIC("MUSIC", "Follows the beat", builtIn = false),
+    MORSE("MORSE", "Flashes a text in Morse code", builtIn = false);
 
     fun title(count: Int) = title.replace("#", count.toString())
     fun subtitle(count: Int) = subtitle.replace("#", count.toString())
@@ -40,13 +40,13 @@ enum class Effect(val title: String, val subtitle: String, val glyph: String, va
 enum class EffectMode { INDEPENDENT, SYNCHRONIZED }
 
 /** What music mode does with the sound. */
-enum class MusicMode(val title: String, val subtitle: String, val glyph: String) {
-    BASS_FLASH("BASS FLASH", "All flash on the kick", "✺"),
-    BASS_PULSE("BASS PULSE", "Brightness = bass", "∿"),
-    BOUNCE("BOUNCE", "Kick: left, right, …", "⇄"),
-    BASS_HATS("BASS + HATS", "Kick yellow, hi-hat white", "◐"),
-    SPLIT("SPLIT", "Left bass, right hi-hats", "▥"),
-    METER("LEVEL METER", "More volume, more lights", "▤"),
+enum class MusicMode(val title: String, val subtitle: String) {
+    BASS_FLASH("BASS FLASH", "All flash on the kick"),
+    BASS_PULSE("BASS PULSE", "Brightness = bass"),
+    BOUNCE("BOUNCE", "Kick: left, right, …"),
+    BASS_HATS("BASS + HATS", "Kick yellow, hi-hat white"),
+    SPLIT("SPLIT", "Left bass, right hi-hats"),
+    METER("LEVEL METER", "More volume, more lights"),
 }
 
 data class EffectTarget(val index: Int, val row: Int, val col: Int)

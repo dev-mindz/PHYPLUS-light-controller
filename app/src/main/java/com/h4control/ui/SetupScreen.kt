@@ -34,6 +34,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothSearching
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.BorderStroke
@@ -118,18 +124,19 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     Column(Modifier.fillMaxSize().background(scheme.surface)) {
-      BeamTopBar("Lamps & grid", onBack = onDone) {
+      BeamTopBar("Settings", onBack = onDone) {
           FilledTonalButton(onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) }) {
-              Text(if (scanning) "ᛒ Scanning…" else "ᛒ Scan")
+              Icon(
+                  if (scanning) Icons.Rounded.BluetoothSearching else Icons.Rounded.Bluetooth, null,
+                  Modifier.size(ButtonDefaults.IconSize),
+              )
+              Gap(ButtonDefaults.IconSpacing)
+              Text(if (scanning) "Scanning…" else "Scan")
           }
           Gap(Space.S)
       }
-      Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Space.Screen),
-      ) {
+      val lampsPane: @Composable ColumnScope.() -> Unit = {
+        PaneTitle("Lamps")
         // ---------------------------------------------------------------- layout
         SectionHeader("Grid layout", top = Space.S)
         val grids = listOf(1 to 2, 2 to 2, 1 to 4)
@@ -251,7 +258,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             val isKingto = d.kingto || links[d.mac]?.kind == LampKind.KINGTO
             GroupCard(Modifier.padding(bottom = Space.Gutter)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("ᛒ", style = type.titleLarge, color = scheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.Bluetooth, null, tint = scheme.onSurfaceVariant)
                     Gap(Space.M)
                     if (slot != null) {
                         Dot(if (state == LinkState.READY) H4.Green else H4.Warn)
@@ -298,7 +305,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                         slot != null -> Badge("Connecting…", H4.Warn)
                         else -> FilledTonalButton(onClick = { assign(d.mac, d.name) }) {
                             val tName = target?.let { cfg.slots.getOrNull(it)?.name }
-                            Text(if (tName != null) "Assign → $tName" else "Assign", maxLines = 1)
+                            Text(if (tName != null) "Assign to $tName" else "Assign", maxLines = 1)
                         }
                     }
                 }
@@ -313,11 +320,15 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             )
         }
 
+      }
+      val appPane: @Composable ColumnScope.() -> Unit = {
+        PaneTitle("Appearance")
         // ---------------------------------------------------------------- look
-        AccentColorSetting(current = cfg.accent, onPick = { vm.c.setAccent(it) })
+        AccentColorSetting(current = cfg.accent, onPick = { vm.c.setAccent(it) }, top = Space.S)
 
         // ---------------------------------------------------------------- advanced
-        SectionHeader("Strobe \"off\" level")
+        PaneTitle("Advanced", top = Space.XXL)
+        SectionHeader("Strobe \"off\" level", top = Space.S)
         SupportingText(
             "The original app never sends brightness 0. If your lights don't go dark during strobes, try 0x01.",
             Modifier.padding(bottom = Space.M),
@@ -351,7 +362,43 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         )
         VGap(Space.XL)
       }
+      BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+            // Landscape: M3 two-pane layout. Lamps (grid, mapping, devices) on the left, app settings
+            // on the right; each pane scrolls on its own.
+            Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), content = lampsPane)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.L)
+                        .clip(MaterialTheme.shapes.large).background(scheme.surfaceContainerLow)
+                        .verticalScroll(rememberScrollState()).padding(horizontal = Space.XL),
+                ) {
+                    VGap(Space.S)
+                    appPane()
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen),
+            ) {
+                lampsPane()
+                VGap(Space.XL)
+                appPane()
+            }
+        }
+      }
     }
+}
+
+/** Title of a settings pane / category (M3 title-large), above its title-small sections. */
+@Composable
+private fun PaneTitle(text: String, top: androidx.compose.ui.unit.Dp = Space.S) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = top, bottom = Space.S),
+    )
 }
 
 @Composable
@@ -364,7 +411,7 @@ private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
                 modifier = Modifier.padding(horizontal = Space.M))
             val next = value + delta
             OutlinedIconButton(onClick = { onChange(next) }, enabled = next in 1..MAX_DIM) {
-                Text(if (delta < 0) "−" else "+", style = MaterialTheme.typography.titleLarge)
+                Icon(if (delta < 0) Icons.Rounded.Remove else Icons.Rounded.Add, if (delta < 0) "Fewer" else "More")
             }
         }
     }
@@ -433,7 +480,7 @@ private fun MappingTile(
             Column(Modifier.weight(1f)) {
                 Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                     color = H4.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (targeted) "Pick a device ↓" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
+                Text(if (targeted) "Pick a device below" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
                     style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Rename", tint = H4.Muted) }

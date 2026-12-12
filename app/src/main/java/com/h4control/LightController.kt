@@ -399,7 +399,7 @@ class LightController(context: Context) {
         val count = p.settings?.flashCount ?: engine.flashCount.value
         return when (fx) {
             Effect.CUSTOM -> cfg.customEffects.firstOrNull { it.id == p.customId }?.name ?: "deleted effect"
-            Effect.MUSIC -> "♫ " + (p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m).title }.getOrNull() } ?: "MUSIC")
+            Effect.MUSIC -> "MUSIC · " + (p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m).title }.getOrNull() } ?: "MUSIC")
             Effect.MORSE -> "MORSE " + (p.morseText ?: "")
             else -> fx.title(count)
         }

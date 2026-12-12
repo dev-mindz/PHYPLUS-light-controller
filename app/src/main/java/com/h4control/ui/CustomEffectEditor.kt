@@ -35,6 +35,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -136,13 +141,19 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                     onDelete = { steps.removeAt(i); dirty = true },
                 )
                 if (i < steps.lastIndex) {
-                    Text("↓", style = MaterialTheme.typography.labelLarge, color = H4.Muted,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.XS))
+                    Icon(Icons.Rounded.ArrowDownward, null, tint = H4.Muted,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Space.XS).size(18.dp))
                 }
             }
             if (steps.isNotEmpty()) {
-                Text("↻ back to block 1", style = MaterialTheme.typography.labelMedium, color = H4.Muted,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.S))
+                Row(
+                    Modifier.align(Alignment.CenterHorizontally).padding(top = Space.S),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Repeat, null, tint = H4.Muted, modifier = Modifier.size(16.dp))
+                    Gap(Space.XS)
+                    Text("Back to block 1", style = MaterialTheme.typography.labelMedium, color = H4.Muted)
+                }
             }
 
             SectionHeader("Add block")
@@ -171,7 +182,9 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                         ButtonDefaults.filledTonalButtonColors()
                     },
                 ) {
-                    Text(if (trying) "■  Stop" else "▶  Try it", style = MaterialTheme.typography.titleMedium)
+                    Icon(if (trying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+                    Gap(ButtonDefaults.IconSpacing)
+                    Text(if (trying) "Stop" else "Try it", style = MaterialTheme.typography.titleMedium)
                 }
                 if (original != null) {
                     Gap(Space.M)
@@ -290,7 +303,7 @@ private fun summary(s: Step, slots: List<Slot>): String {
         StepType.ON -> "$t on"
         StepType.OFF -> "$t off"
         StepType.WAIT -> formatMs(s.value)
-        StepType.COLOR -> "$t → ${COLOR_CHOICES.firstOrNull { it.first == s.value }?.second ?: s.value}"
+        StepType.COLOR -> "$t: ${COLOR_CHOICES.firstOrNull { it.first == s.value }?.second ?: s.value}"
     }
 }
 
@@ -308,10 +321,10 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun Stepper(label: String, value: String, canDec: Boolean, canInc: Boolean, onDec: () -> Unit, onInc: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = H4.Muted, modifier = Modifier.weight(1f))
-        OutlinedIconButton(onClick = onDec, enabled = canDec) { Text("−", style = MaterialTheme.typography.titleLarge) }
+        OutlinedIconButton(onClick = onDec, enabled = canDec) { Icon(Icons.Rounded.Remove, "Less") }
         Text(value, color = H4.Accent, style = MaterialTheme.typography.titleMedium,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(72.dp))
-        OutlinedIconButton(onClick = onInc, enabled = canInc) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        OutlinedIconButton(onClick = onInc, enabled = canInc) { Icon(Icons.Filled.Add, "More") }
     }
 }
 

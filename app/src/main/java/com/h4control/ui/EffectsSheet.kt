@@ -8,8 +8,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.InvertColors
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.SyncAlt
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
@@ -153,6 +162,7 @@ fun EffectsSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = Color.Black.copy(alpha = 0.25f), // keep the grid visible as live preview
         sheetMaxWidth = 1040.dp, // landscape: room for the two-pane layout
+        dragHandle = { SheetHandle() },
     ) {
         // Full height on every tab, so switching tabs never makes the sheet jump.
         Column(Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding()) {
@@ -167,23 +177,30 @@ fun EffectsSheet(
                         text = { Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1) },
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         // Rounded press / focus state instead of a square block.
-                        modifier = Modifier.padding(Space.XS).clip(RoundedCornerShape(Corner.L)),
+                        modifier = Modifier.padding(horizontal = Space.XS).clip(RoundedCornerShape(Corner.L)),
                     )
                 }
             }
-          val content: @Composable ColumnScope.() -> Unit = {
-            if (tab == TAB_PADS) {
-                // No scrolling here: the pads take all the room that is left.
-                Column(Modifier.weight(1f)) { PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor) }
-            } else Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
-                // key(tab): every tab has its own scroll position and opens at the top.
-                if (tab == TAB_EFFECTS) {
-                    EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom)
-                } else if (tab == TAB_MORSE) {
-                    MorseTab(vm, running)
-                } else {
-                    MusicTab(vm, cfg.rows, cfg.cols, preview, running, multicolor, onStartMusic)
-                }
+          // The same preview card, same size and place, on every tab. It never scrolls.
+          val previewCard: @Composable () -> Unit = {
+            if (tab == TAB_MUSIC) MusicPreviewCard(vm, cfg.rows, cfg.cols, preview, running)
+            else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
+          }
+          // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
+          val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+            when (tab) {
+                TAB_EFFECTS -> EffectSettings(vm, multicolor, card = !landscape)
+                TAB_PADS -> PadsToggles(vm)
+                TAB_MUSIC -> MusicSource(vm, running, onStartMusic, top = if (landscape) 0.dp else Space.S)
+                else -> SosButton(vm, running)
+            }
+          }
+          val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+            when (tab) {
+                TAB_EFFECTS -> EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom, first = landscape)
+                TAB_PADS -> PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor)
+                TAB_MUSIC -> MusicTab(vm, running, multicolor, first = landscape)
+                else -> MorseTab(vm, running, first = landscape)
             }
           }
           val stop: @Composable () -> Unit = {
@@ -198,44 +215,81 @@ fun EffectsSheet(
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
             ) {
-                Box(Modifier.size(16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onError))
-                Gap(Space.M)
+                Icon(Icons.Rounded.Stop, null, Modifier.size(ButtonDefaults.IconSize))
+                Gap(ButtonDefaults.IconSpacing)
                 Text("Stop effects · normal lights", style = MaterialTheme.typography.titleMedium, maxLines = 1)
             }
           }
           BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
             if (maxWidth > maxHeight && maxWidth >= 600.dp) {
-                // Landscape: preview and Stop on the left, the tab's controls on the right.
+                // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                     Column(Modifier.weight(0.4f).fillMaxHeight()) {
-                        VGap(Space.L)
-                        if (tab != TAB_MUSIC) EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
-                        Spacer(Modifier.weight(1f))
+                        VGap(Space.M)
+                        previewCard()
+                        // Scrolls only if a short screen cannot fit it all.
+                        Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
+                            VGap(Space.M)
+                            side(true)
+                            VGap(Space.M)
+                        }
                         stop()
-                        VGap(Space.L)
+                        VGap(Space.M)
                     }
                     Column(Modifier.weight(0.6f).fillMaxHeight()) {
-                        VGap(Space.L)
-                        content()
-                        VGap(Space.L)
+                        TabBody(tab) { main(true) }
                     }
                 }
             } else Column(Modifier.fillMaxSize()) {
-                VGap(Space.L)
-                if (tab != TAB_MUSIC) { // MUSIC has its own card with the dots and the meters
-                    // Stays in view while the list scrolls (e.g. down to the speed slider).
-                    EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
-                    VGap(Space.S)
+                VGap(Space.M)
+                previewCard()
+                TabBody(tab) {
+                    side(false)
+                    main(false)
                 }
-                content()
-                VGap(Space.L)
+                VGap(Space.M)
                 stop()
-                VGap(Space.L)
+                VGap(Space.M)
             }
           }
         }
     }
 }
+
+/**
+ * The part under the pinned preview: scrolls on every tab except Pads (the pads take all the
+ * room that is left). key(tab): every tab has its own scroll position and opens at the top.
+ */
+@Composable
+private fun ColumnScope.TabBody(tab: Int, content: @Composable ColumnScope.() -> Unit) {
+    if (tab == TAB_PADS) {
+        Column(Modifier.weight(1f)) {
+            VGap(Space.M)
+            content()
+        }
+    } else Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
+        VGap(Space.M)
+        content()
+        VGap(Space.L)
+    }
+}
+
+/** M3 drag handle with a compact top margin (the default one wastes ~40 dp above the tabs). */
+@Composable
+private fun SheetHandle() {
+    Box(
+        Modifier.fillMaxWidth().padding(top = Space.S, bottom = Space.XS),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(width = 32.dp, height = 4.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+        )
+    }
+}
+
+/** Fixed height of the preview card, the same on every tab. */
+private val PreviewHeight = 88.dp
 
 /** Live preview: one dot per light, laid out like the real grid. Pinned above the scrolling part. */
 @Composable
@@ -306,7 +360,7 @@ private fun PreviewShell(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 80.dp).card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
+        Modifier.fillMaxWidth().height(PreviewHeight).card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
             .padding(horizontal = Space.L, vertical = Space.M),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -314,6 +368,48 @@ private fun PreviewShell(
         Gap(Space.L)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, content = content)
     }
+}
+
+/** Effect settings: per light / synced, flashes per burst and the colour toggles. */
+@Composable
+private fun EffectSettings(vm: MainViewModel, multicolor: Boolean, card: Boolean) {
+    val mode by vm.mode.collectAsStateWithLifecycle()
+    val count by vm.flashCount.collectAsStateWithLifecycle()
+    val invert by vm.invert.collectAsStateWithLifecycle()
+    val alternate by vm.alternate.collectAsStateWithLifecycle()
+    val body: @Composable ColumnScope.() -> Unit = {
+        Segmented(
+            listOf("Per light", "Synced"),
+            if (mode == EffectMode.INDEPENDENT) 0 else 1,
+            Modifier.fillMaxWidth(),
+        ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
+        VGap(Space.M)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            CountStepper(count) { vm.setFlashCount(it) }
+        }
+        VGap(Space.M)
+        ColorToggles(vm, multicolor)
+        val hint = listOfNotNull(
+            "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
+            "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
+            "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
+        )
+        hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
+    }
+    if (card) GroupCard(content = body) else Column(content = body)
+}
+
+/** Multicolor / Alternate / Invert, shared by the effects and music tabs. */
+@Composable
+private fun ColorToggles(vm: MainViewModel, multicolor: Boolean) {
+    val invert by vm.invert.collectAsStateWithLifecycle()
+    val alternate by vm.alternate.collectAsStateWithLifecycle()
+    BeamToggleGroup(listOf(
+        multicolorToggle(multicolor) { vm.setMulticolor(it) },
+        iconToggle("Alternate", alternate, Icons.Rounded.SyncAlt) { vm.setAlternate(it) },
+        iconToggle("Invert", invert, Icons.Rounded.InvertColors) { vm.invert.value = it },
+    ))
 }
 
 @Composable
@@ -327,39 +423,13 @@ private fun EffectsTab(
     multicolor: Boolean,
     customs: List<com.h4control.effects.CustomEffect>,
     onEditCustom: (String?) -> Unit,
+    /** True when the tiles are the first thing in their pane (landscape). */
+    first: Boolean = false,
 ) {
-    val speed by vm.speed.collectAsStateWithLifecycle()
     val mode by vm.mode.collectAsStateWithLifecycle()
     val count by vm.flashCount.collectAsStateWithLifecycle()
-    val invert by vm.invert.collectAsStateWithLifecycle()
-    val alternate by vm.alternate.collectAsStateWithLifecycle()
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
-    VGap(Space.S)
-    GroupCard {
-        Segmented(
-            listOf("Per light", "Synced"),
-            if (mode == EffectMode.INDEPENDENT) 0 else 1,
-            Modifier.fillMaxWidth(),
-        ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
-        VGap(Space.M)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            CountStepper(count) { vm.setFlashCount(it) }
-        }
-        VGap(Space.S)
-        BeamToggleGroup(listOf(
-            multicolorToggle(multicolor) { vm.setMulticolor(it) },
-            glyphToggle("Alternate", alternate, "⇆") { vm.setAlternate(it) },
-            glyphToggle("Invert", invert, "◑") { vm.invert.value = it },
-        ))
-    val hint = listOfNotNull(
-        "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
-        "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
-        "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
-    )
-        hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
-    }
-    SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed")
+    SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed", top = if (first) 0.dp else Space.XL)
 
     EFFECT_ORDER.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
@@ -367,7 +437,7 @@ private fun EffectsTab(
                 // Effects that look exactly like another one on this grid are greyed out.
                 val dup = vm.c.engine.duplicateOf(e, rows, cols, mode)
                 EffectTile(
-                    e.glyph, displayName(e.title(count)),
+                    e.icon, displayName(e.title(count)),
                     if (dup != null) "= ${displayName(dup.title(count))} on ${rows}x$cols" else e.subtitle(count),
                     active = running == e, modifier = Modifier.weight(1f),
                     enabled = dup == null,
@@ -397,7 +467,7 @@ private fun EffectsTab(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                            Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             VGap(Space.XS)
                             Text("New effect", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -405,7 +475,7 @@ private fun EffectsTab(
                 } else {
                     Box(Modifier.weight(1f)) {
                         EffectTile(
-                            "✎", ce.name, "${ce.steps.size} blocks",
+                            Effect.CUSTOM.icon, ce.name, "${ce.steps.size} blocks",
                             active = running == Effect.CUSTOM && runningTitle == ce.name,
                             modifier = Modifier.fillMaxWidth(),
                             onStart = { vm.startCustom(ce) }, onStop = { vm.stopEffect() },
@@ -437,6 +507,29 @@ private fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top: 
     SliderEnds("Slow", "Rave")
 }
 
+/** Strobe / Multicolor / Invert for the pads (left pane in landscape, above the pads in portrait). */
+@Composable
+private fun PadsToggles(vm: MainViewModel) {
+    val padsInvert by vm.padsInvert.collectAsStateWithLifecycle()
+    val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
+    val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
+    BeamToggleGroup(listOf(
+        iconToggle("Strobe", padsStrobe, Icons.Rounded.Bolt) { vm.setPadsStrobe(it) },
+        multicolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() },
+        iconToggle("Invert", padsInvert, Icons.Rounded.InvertColors) { vm.setPadsInvert(it) },
+    ))
+    SupportingText(
+        when {
+            padsStrobe -> "Hold a pad = that light strobes (speed below)." +
+                if (padsInvert) " Lights off otherwise." else " Lights on otherwise."
+            padsInvert -> "Lights off. Hold a pad = that light ON."
+            else -> "Lights on. Hold a pad = that light OFF."
+        } + " Multi-touch works; colours from the main screen.",
+        Modifier.padding(top = Space.S),
+    )
+    VGap(Space.L)
+}
+
 @Composable
 private fun ColumnScope.PadsTab(
     vm: MainViewModel,
@@ -451,45 +544,23 @@ private fun ColumnScope.PadsTab(
         vm.enterPads()
         onDispose { vm.exitPads() }
     }
-    val padsInvert by vm.padsInvert.collectAsStateWithLifecycle()
     val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
-    val padsMulti by vm.c.engine.padsMulticolor.collectAsStateWithLifecycle()
-    VGap(Space.S)
-    BeamToggleGroup(listOf(
-        glyphToggle("Strobe", padsStrobe, "✺") { vm.setPadsStrobe(it) },
-        multicolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() },
-        glyphToggle("Invert", padsInvert, "◑") { vm.setPadsInvert(it) },
-    ))
-    SupportingText(
-        when {
-            padsStrobe -> "Hold a pad = that light strobes (speed below)." +
-                if (padsInvert) " Lights off otherwise." else " Lights on otherwise."
-            padsInvert -> "Lights off. Hold a pad = that light ON."
-            else -> "Lights on. Hold a pad = that light OFF."
-        } + " Multi-touch works; colours from the main screen.",
-        Modifier.padding(top = Space.S),
-    )
-    VGap(Space.L)
     PadGrid(rows, cols, slots, preview, Modifier.weight(1f)) { i, on -> vm.pad(i, on) }
     SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true)
 }
 
-@Composable
-private fun MorseTab(vm: MainViewModel, running: Effect?) {
-    val c = vm.c
-    val context = LocalContext.current
-    val text by c.morseText.collectAsStateWithLifecycle()
-    val wpm by c.engine.morseWpm.collectAsStateWithLifecycle()
-    val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
-    val cursor by c.engine.morseCursor.collectAsStateWithLifecycle()
-    val sendingText by c.engine.morseText.collectAsStateWithLifecycle()
-    val sending = running == Effect.MORSE
-    fun send(t: String) {
-        if (!c.startMorse(t)) Toast.makeText(context, "Nothing to send: use letters, digits or . , ? ! / -", Toast.LENGTH_SHORT).show()
-    }
+private fun sendMorse(vm: MainViewModel, context: android.content.Context, t: String) {
+    if (!vm.c.startMorse(t)) Toast.makeText(context, "Nothing to send: use letters, digits or . , ? ! / -", Toast.LENGTH_SHORT).show()
+}
 
+/** SOS: one tap, keeps the typed text (left pane in landscape, top of the Morse tab in portrait). */
+@Composable
+private fun SosButton(vm: MainViewModel, running: Effect?) {
+    val context = LocalContext.current
+    val sendingText by vm.c.engine.morseText.collectAsStateWithLifecycle()
+    val sending = running == Effect.MORSE
+    fun send(t: String) = sendMorse(vm, context, t)
     // SOS: one tap, keeps the typed text.
-    VGap(Space.S)
     val sosOn = sending && sendingText == "SOS"
     val scheme = MaterialTheme.colorScheme
     Button(
@@ -505,8 +576,19 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
         Gap(Space.L)
         Text("· · ·  − − −  · · ·", style = MaterialTheme.typography.titleLarge)
     }
-    VGap(Space.XL)
+}
 
+@Composable
+private fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = false) {
+    val c = vm.c
+    val context = LocalContext.current
+    val text by c.morseText.collectAsStateWithLifecycle()
+    val wpm by c.engine.morseWpm.collectAsStateWithLifecycle()
+    val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
+    val sending = running == Effect.MORSE
+    fun send(t: String) = sendMorse(vm, context, t)
+
+    if (!first) VGap(Space.XL)
     OutlinedTextField(
         value = text,
         onValueChange = { c.setMorseText(it) },
@@ -549,38 +631,35 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
     VGap(Space.L)
 }
 
+/** Music preview: the light dots plus live bass / hi-hat meters, in the shared preview card. */
 @Composable
-private fun MusicTab(
+private fun MusicPreviewCard(
     vm: MainViewModel,
     rows: Int,
     cols: Int,
     preview: Map<Int, PreviewFrame>,
     running: Effect?,
-    multicolor: Boolean,
-    onStart: (MusicInput.Source) -> Unit,
 ) {
-    val c = vm.c
-    val source by c.musicSource.collectAsStateWithLifecycle()
-    val mode by c.engine.musicMode.collectAsStateWithLifecycle()
-    val delayMs by c.musicDelayMs.collectAsStateWithLifecycle()
-    val sens by c.musicSensitivity.collectAsStateWithLifecycle()
-    val frame by c.music.frame.collectAsStateWithLifecycle()
-    val status by c.music.status.collectAsStateWithLifecycle()
-    val alternate by vm.alternate.collectAsStateWithLifecycle()
-    val invert by vm.invert.collectAsStateWithLifecycle()
+    val frame by vm.c.music.frame.collectAsStateWithLifecycle()
     val on = running == Effect.MUSIC
-
-    // Live dots + meters: at the top, like the preview card on the other tabs
     PreviewShell(rows, cols, preview) {
         Meter("Bass", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
         VGap(Space.S)
         Meter("Hi-hat", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
     }
+}
+
+/** Sound source and the start / stop button (left pane in landscape, top of the music tab in portrait). */
+@Composable
+private fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInput.Source) -> Unit, top: Dp) {
+    val c = vm.c
+    val source by c.musicSource.collectAsStateWithLifecycle()
+    val status by c.music.status.collectAsStateWithLifecycle()
+    val on = running == Effect.MUSIC
     status?.takeIf { on }?.let {
-        SupportingText(it, Modifier.padding(top = Space.S), color = MaterialTheme.colorScheme.error, always = true)
+        SupportingText(it, Modifier.padding(bottom = Space.S), color = MaterialTheme.colorScheme.error, always = true)
     }
-    // Source
-    SectionHeader("Sound from", top = Space.L)
+    SectionHeader("Sound from", top = top)
     Segmented(
         listOf("Phone audio", "Microphone"),
         if (source == MusicInput.Source.PHONE) 0 else 1,
@@ -598,14 +677,27 @@ private fun MusicTab(
         else "The microphone hears the room: use this when the music doesn't come from this phone.",
         Modifier.padding(top = Space.S),
     )
-
     VGap(Space.L)
     PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth()) {
         if (on) vm.stopEffect() else onStart(source)
     }
+}
+
+@Composable
+private fun MusicTab(
+    vm: MainViewModel,
+    running: Effect?,
+    multicolor: Boolean,
+    /** True when the mode tiles are the first thing in their pane (landscape). */
+    first: Boolean = false,
+) {
+    val c = vm.c
+    val mode by c.engine.musicMode.collectAsStateWithLifecycle()
+    val delayMs by c.musicDelayMs.collectAsStateWithLifecycle()
+    val sens by c.musicSensitivity.collectAsStateWithLifecycle()
 
     // Modes
-    SectionHeader("Mode")
+    SectionHeader("Mode", top = if (first) 0.dp else Space.XL)
     MusicMode.entries.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { m ->
@@ -628,7 +720,7 @@ private fun MusicTab(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(m.glyph, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        Icon(m.icon, null, Modifier.size(24.dp))
                         VGap(Space.XS)
                         Text(displayName(m.title), style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -643,11 +735,7 @@ private fun MusicTab(
         }
     }
     VGap(Space.S)
-    BeamToggleGroup(listOf(
-        multicolorToggle(multicolor) { vm.setMulticolor(it) },
-        glyphToggle("Alternate", alternate, "⇆") { vm.setAlternate(it) },
-        glyphToggle("Invert", invert, "◑") { vm.invert.value = it },
-    ))
+    ColorToggles(vm, multicolor)
     SupportingText(
         "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
             "Invert: lights stay on and the beat switches them off.",
@@ -792,22 +880,22 @@ private fun PadGrid(
 private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) =
     BeamSegmented(labels, selected, modifier, onSelect = onSelect)
 
-/** A button-group toggle with a text glyph as its icon. */
-private fun glyphToggle(label: String, on: Boolean, glyph: String, onChange: (Boolean) -> Unit) =
-    GroupToggle(label, on, icon = { Text(glyph, style = MaterialTheme.typography.labelLarge) }, onChange = onChange)
+/** A button-group toggle with a Material icon. */
+private fun iconToggle(label: String, on: Boolean, icon: ImageVector, onChange: (Boolean) -> Unit) =
+    GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(18.dp)) }, onChange = onChange)
 
 @Composable
 private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedIconButton(onClick = { onChange(value - 1) }, enabled = value > 1) {
-            Text("−", style = MaterialTheme.typography.titleLarge)
+            Icon(Icons.Rounded.Remove, "Fewer")
         }
         Text(
             "$value", color = H4.Accent, style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center, modifier = Modifier.width(40.dp),
         )
         OutlinedIconButton(onClick = { onChange(value + 1) }, enabled = value < 10) {
-            Text("+", style = MaterialTheme.typography.titleLarge)
+            Icon(Icons.Rounded.Add, "More")
         }
     }
 }
@@ -816,8 +904,8 @@ private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, onClick: () -> Unit) {
     val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        Text(if (running) "■" else "▶", style = MaterialTheme.typography.titleMedium)
-        Gap(Space.S)
+        Icon(if (running) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+        Gap(ButtonDefaults.IconSpacing)
         Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }
     if (running) {
@@ -834,8 +922,8 @@ private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, 
 @Composable
 private fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
     val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        Text(if (on) "✓" else "↻", style = MaterialTheme.typography.titleMedium)
-        Gap(Space.S)
+        Icon(if (on) Icons.Rounded.Check else Icons.Rounded.Repeat, null, Modifier.size(ButtonDefaults.IconSize))
+        Gap(ButtonDefaults.IconSpacing)
         Text("Repeat", style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }
     val m = modifier.height(56.dp).semantics { stateDescription = if (on) "On" else "Off" }
@@ -878,7 +966,7 @@ private val EFFECT_ORDER = listOf(
  */
 @Composable
 private fun EffectTile(
-    glyph: String,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     active: Boolean,
@@ -967,7 +1055,7 @@ private fun EffectTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(glyph, color = fg, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+        Icon(icon, null, Modifier.size(24.dp), tint = fg)
         VGap(Space.XS)
         Text(
             title, color = fg, style = MaterialTheme.typography.labelLarge,

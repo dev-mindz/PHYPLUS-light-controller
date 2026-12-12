@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.20
 - Settings: the custom grid has one row each for Rows and Columns with clear - / + buttons (they no
   longer get squeezed off a phone screen, and they are visible: they were drawn black on black).
 - Pads: opening the Pads tab no longer stops what runs. The first pad press takes the lamps over

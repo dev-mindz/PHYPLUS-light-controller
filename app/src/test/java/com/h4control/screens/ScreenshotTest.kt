@@ -5,6 +5,13 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import java.io.File
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -432,5 +439,167 @@ class ScreenshotTest {
         launch()
         blueAccent()
         shot("main-accent")
+    }
+
+    // ------------------------------------------------------------------ M3 audit (throwaway branch)
+
+    /**
+     * Shoots [name]-0, then swipes up slowly in the middle of the top window (the sheet or
+     * dialog when one is open) and shoots again until the picture stops changing.
+     */
+    private fun scrollShots(name: String, max: Int = 10, xFrac: Float = 0.5f) {
+        settle()
+        var prev = File("$dir/audit-$name-0.png").also { captureScreenRoboImage(it.path) }.readBytes()
+        for (i in 1..max) {
+            runCatching {
+                compose.onAllNodes(isRoot()).onLast().performTouchInput {
+                    swipeUp(startY = height * 0.75f, endY = height * 0.35f, durationMillis = 800)
+                }
+            }
+            settle()
+            val f = File("$dir/audit-$name-$i.png")
+            captureScreenRoboImage(f.path)
+            val now = f.readBytes()
+            if (now.contentEquals(prev)) { f.delete(); break }
+            prev = now
+        }
+    }
+
+    private fun one(name: String) {
+        settle()
+        captureScreenRoboImage("$dir/audit-$name.png")
+    }
+
+    private fun demoScan() = main {
+        c.bus.demoScan(
+            listOf(
+                ScannedDevice(left, "KLightPlus1A2B3C", -52, true),
+                ScannedDevice(right, "KLightPlus4D5E6F", -58, true),
+                ScannedDevice("C0:FF:EE:77:88:99", "KLightPlus778899", -71, true),
+            ),
+        )
+    }
+
+    private fun auditMain(prefix: String) {
+        launch()
+        scrollShots("$prefix-main")
+        // Debug banner on the main screen.
+        runBlocking { c.setDebug(true).join() }
+        scrollShots("$prefix-main-debug")
+        runBlocking { c.setDebug(false).join() }
+    }
+
+    private fun auditSheet(prefix: String) {
+        launch()
+        openSheet()
+        scrollShots("$prefix-sheet-effects")
+        main { c.startEffect(Effect.WIG_WAG) }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
+        one("$prefix-sheet-effects-running")
+        main { c.stopEffect() }
+        compose.onNodeWithText("Pads").performClick()
+        scrollShots("$prefix-sheet-pads")
+        compose.onNodeWithText("Music").performClick()
+        scrollShots("$prefix-sheet-music")
+        compose.onNodeWithText("Morse").performClick()
+        scrollShots("$prefix-sheet-morse")
+    }
+
+    private fun auditSettings(prefix: String) {
+        launch()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        demoScan()
+        scrollShots("$prefix-settings")
+        runCatching {
+            compose.onNodeWithContentDescription("Custom colour").performScrollTo().performClick()
+            one("$prefix-dialog-accent")
+        }
+    }
+
+    private fun auditDebug(prefix: String) {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        compose.onNodeWithText("Open log").performClick()
+        scrollShots("$prefix-debug-log", max = 1)
+        compose.onNodeWithText("Tools").performClick()
+        scrollShots("$prefix-debug-tools")
+        compose.onNodeWithText("Test").performClick()
+        scrollShots("$prefix-debug-test")
+        compose.onNodeWithText("Diagnose").performClick()
+        val u = BulbFingerprint::short
+        fun adv(name: String?, rssi: Int, uuids: List<Int>, mfr: Map<Int, ByteArray> = emptyMap()) =
+            AdvertData(name, rssi, true, null, uuids.map(u), mfr, emptyMap(), null)
+        val lamp = DiagDevice(left, adv("KLightPlus1A2B3C", -52, listOf(0xFF01)))
+        val devices = listOf(
+            lamp,
+            DiagDevice("D7:07:00:11:22:33", adv("D36_1122", -63, listOf(0xFFD5), mapOf(0xD707 to byteArrayOf(1, 2)))),
+            DiagDevice("5A:00:12:34:56:78", adv(null, -77, emptyList(), mapOf(0x004C to byteArrayOf(0x10, 0x05)))),
+            DiagDevice("E4:11:22:33:44:55", adv("ELK-BLEDOM", -81, listOf(0xFFF0))),
+        )
+        main { c.diagnoser.demo(emptyList(), null) }
+        one("$prefix-diagnose-empty")
+        main { c.diagnoser.demo(devices, null) }
+        scrollShots("$prefix-diagnose-list")
+        fun ch(id: Int, props: Int, v: ByteArray?) = CharacteristicDump(u(id), props, v, if (v == null) "not readable" else null, emptyList())
+        val report = BulbReport(
+            c.exportHeader(), left, lamp.advert,
+            listOf(
+                ServiceDump(u(0x1800), true, listOf(ch(0x2A00, 0x02, "KLightPlus1A2B3C".toByteArray()))),
+                ServiceDump(u(0x180A), true, listOf(ch(0x2A26, 0x02, "V2.3".toByteArray()))),
+                ServiceDump(u(0xFF01), true, listOf(ch(0xFF02, 0x0C, null), ch(0xFF03, 0x10, null), ch(0xFF10, 0x0A, byteArrayOf(1)))),
+            ),
+            null, 2140,
+        )
+        main { c.diagnoser.demo(devices, report) }
+        scrollShots("$prefix-diagnose-report")
+        main { c.diagnoser.demo(emptyList(), null) }
+        runBlocking { c.setDebug(false).join() }
+    }
+
+    @Test fun auditPortraitMain() = auditMain("p")
+    @Test fun auditPortraitSheet() = auditSheet("p")
+    @Test fun auditPortraitSettings() = auditSettings("p")
+    @Test fun auditPortraitDebug() = auditDebug("p")
+
+    @Test fun auditPortraitEditor() {
+        launch()
+        openSheet()
+        compose.onNodeWithText("New effect").performScrollTo().performClick()
+        scrollShots("p-editor")
+    }
+
+    @Test fun auditPortraitPresetDialog() {
+        launch()
+        runCatching {
+            compose.onNodeWithText("P2").performTouchInput { longClick() }
+            one("p-dialog-preset")
+        }
+    }
+
+    @Test fun auditPortraitTips() {
+        launch(tips = true)
+        one("p-dialog-tips")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun auditLandMain() = auditMain("l")
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun auditLandSheet() = auditSheet("l")
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun auditLandSettings() = auditSettings("l")
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun auditLandDebug() = auditDebug("l")
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun auditLandEditor() {
+        launch()
+        openSheet()
+        compose.onNodeWithText("New effect").performScrollTo().performClick()
+        scrollShots("l-editor")
     }
 }

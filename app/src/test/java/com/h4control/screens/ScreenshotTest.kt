@@ -320,6 +320,20 @@ class ScreenshotTest {
         shot("morse")
     }
 
+    // Long Morse text in the narrow landscape preview: the text slides so the letter being sent
+    // stays the third one shown.
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeMorseLong() {
+        launch()
+        openSheet("Morse")
+        main {
+            c.setMorseWpm(20)
+            c.startMorse("Transformator")
+        }
+        runBlocking { withTimeout(15_000) { c.engine.morseCursor.first { it >= 5 } } }
+        shot("landscape-morse-long")
+    }
+
     @Test fun connect() {
         launch()
         compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()

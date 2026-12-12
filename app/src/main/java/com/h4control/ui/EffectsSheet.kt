@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import com.h4control.effects.Morse
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
@@ -358,19 +359,28 @@ private fun EffectPreviewCard(
         PreviewShell(rows, cols, preview) {
             Text("Sending", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    buildAnnotatedString {
-                        morseText.forEachIndexed { i, ch ->
-                            if (i == morseCursor) {
-                                withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
-                            } else {
-                                withStyle(SpanStyle(color = if (morseCursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
+                // Long text: it slides along so the letter being sent stays the third one shown.
+                BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                    val style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace)
+                    val measurer = rememberTextMeasurer()
+                    val fits = remember(morseText, style, constraints.maxWidth) {
+                        measurer.measure(morseText, style, maxLines = 1).size.width <= constraints.maxWidth
+                    }
+                    val start = if (fits || morseCursor < 0) 0 else (morseCursor - 2).coerceAtLeast(0)
+                    Text(
+                        buildAnnotatedString {
+                            for (i in start until morseText.length) {
+                                val ch = morseText[i]
+                                if (i == morseCursor) {
+                                    withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
+                                } else {
+                                    withStyle(SpanStyle(color = if (morseCursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
+                                }
                             }
-                        }
-                    },
-                    style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-                )
+                        },
+                        style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false,
+                    )
+                }
                 val code = morseText.getOrNull(morseCursor)?.let { Morse.TABLE[it] }
                 if (code != null) {
                     Gap(Space.M)

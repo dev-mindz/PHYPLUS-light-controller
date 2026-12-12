@@ -97,6 +97,9 @@ class LightController(context: Context) {
     /** Live preview of every lamp. */
     val preview: StateFlow<Map<Int, PreviewFrame>> = fx.preview
 
+    /** The effect (and its title) the app names as running, on the selection or on other lamps. */
+    val shown = fx.shown
+
     /** Every effect that runs on some lamp. */
     val runningAll: StateFlow<Set<Effect>> = fx.runningAll
 

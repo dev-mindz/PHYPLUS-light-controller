@@ -101,6 +101,8 @@ fun MainScreen(
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val allRunning by vm.c.runningAll.collectAsStateWithLifecycle()
+    // Effect on the selection, or else one that other lamps kept (they still run it).
+    val shown by vm.c.shown.collectAsStateWithLifecycle()
     val panic by rememberUpdatedState(onPanic)
     val selection by vm.selection.collectAsStateWithLifecycle()
     val locked by vm.locked.collectAsStateWithLifecycle()
@@ -228,7 +230,8 @@ fun MainScreen(
                 LightGrid(
                     cfg.rows, cfg.cols, cfg.slots,
                     stateOf = ::stateOf,
-                    preview = if (running != null || padMode) preview else emptyMap(),
+                    // Every lamp that runs an effect animates, also lamps outside the selection.
+                    preview = if (allRunning.isNotEmpty() || padMode) preview else emptyMap(),
                     isOn = cfg::isOn,
                     linkOf = { mac -> mac?.let { links[it]?.state } },
                     selected = selected,
@@ -369,7 +372,7 @@ fun MainScreen(
 
             // ------------------------------------------------------ effects
             VGap(if (landscape) Space.M else Space.L)
-            val eff = running
+            val eff = shown?.first
             FilledTonalButton(
                 onClick = onOpenEffects,
                 enabled = controlsEnabled || eff != null,
@@ -383,7 +386,7 @@ fun MainScreen(
                 },
             ) {
                 Text(
-                    if (eff != null) "${displayName(runningTitle ?: eff.title)} running · Open" else "Effects & strobe",
+                    if (eff != null) "${displayName(shown?.second ?: eff.title)} running · Open" else "Effects & strobe",
                     style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }

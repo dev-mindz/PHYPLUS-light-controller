@@ -42,6 +42,18 @@ class LampEffects(
         combine((list + lead).map { it.running }) { r -> r.filterNotNull().toSet() }
     }.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
+    /**
+     * What the app names as running: the selection's effect, or else an effect a lamp kept on its
+     * own (e.g. the selected lamps were switched off). Effect and title of the same engine.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val shown: StateFlow<Pair<Effect, String?>?> = detached.flatMapLatest { list ->
+        val engines = listOf(lead) + list
+        combine(engines.flatMap { listOf(it.running, it.runningTitle) }) { v ->
+            engines.indices.firstNotNullOfOrNull { i -> (v[2 * i] as Effect?)?.let { it to v[2 * i + 1] as String? } }
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, null)
+
     /** True while some effect or the pads drive lamp [index]. */
     fun owns(index: Int): Boolean = lead.owns(index) || detached.value.any { it.owns(index) }
 

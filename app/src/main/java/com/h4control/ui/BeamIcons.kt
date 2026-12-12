@@ -5,7 +5,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LinearScale
@@ -32,7 +32,7 @@ val Effect.icon: ImageVector
         Effect.GRID_SWEEP -> Icons.Rounded.LinearScale
         Effect.CHECKERBOARD -> Icons.Rounded.GridOn
         Effect.PULSE -> Icons.Rounded.Waves
-        Effect.COLOR_SHIFT -> Icons.Rounded.Gradient
+        Effect.COLOR_SHIFT -> Icons.Rounded.Contrast
         Effect.RAPID_STROBE -> Icons.Rounded.Bolt
         Effect.HW_FLASH -> Icons.Rounded.Memory
         Effect.DEMO -> Icons.Rounded.AutoAwesome
@@ -46,7 +46,7 @@ val MusicMode.icon: ImageVector
         MusicMode.BASS_FLASH -> Icons.Rounded.Bolt
         MusicMode.BASS_PULSE -> Icons.Rounded.Waves
         MusicMode.BOUNCE -> Icons.Rounded.SwapHoriz
-        MusicMode.BASS_HATS -> Icons.Rounded.Gradient
+        MusicMode.BASS_HATS -> Icons.Rounded.Contrast
         MusicMode.SPLIT -> Icons.Rounded.VerticalSplit
         MusicMode.METER -> Icons.Rounded.Equalizer
     }

@@ -229,9 +229,9 @@ fun EffectsSheet(
                         previewCard()
                         // Scrolls only if a short screen cannot fit it all.
                         Column(Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() })) {
-                            VGap(Space.M)
+                            VGap(Space.S)
                             side(true)
-                            VGap(Space.M)
+                            VGap(Space.S)
                         }
                         stop()
                         VGap(Space.M)
@@ -378,18 +378,22 @@ private fun EffectSettings(vm: MainViewModel, multicolor: Boolean, card: Boolean
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
     val body: @Composable ColumnScope.() -> Unit = {
-        Segmented(
+        // Landscape (no card): the M3 small (40 dp) button size, so it all fits under the preview.
+        val h = if (card) 48.dp else 40.dp
+        val gap = if (card) Space.M else Space.S
+        BeamSegmented(
             listOf("Per light", "Synced"),
             if (mode == EffectMode.INDEPENDENT) 0 else 1,
             Modifier.fillMaxWidth(),
+            height = h,
         ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
-        VGap(Space.M)
+        VGap(gap)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             CountStepper(count) { vm.setFlashCount(it) }
         }
-        VGap(Space.M)
-        ColorToggles(vm, multicolor)
+        VGap(gap)
+        ColorToggles(vm, multicolor, h)
         val hint = listOfNotNull(
             "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
             "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
@@ -402,14 +406,14 @@ private fun EffectSettings(vm: MainViewModel, multicolor: Boolean, card: Boolean
 
 /** Multicolor / Alternate / Invert, shared by the effects and music tabs. */
 @Composable
-private fun ColorToggles(vm: MainViewModel, multicolor: Boolean) {
+private fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = 48.dp) {
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
     BeamToggleGroup(listOf(
         multicolorToggle(multicolor) { vm.setMulticolor(it) },
         iconToggle("Alternate", alternate, Icons.Rounded.SyncAlt) { vm.setAlternate(it) },
         iconToggle("Invert", invert, Icons.Rounded.InvertColors) { vm.invert.value = it },
-    ))
+    ), height = height)
 }
 
 @Composable

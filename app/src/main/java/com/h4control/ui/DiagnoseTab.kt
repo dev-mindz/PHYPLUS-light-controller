@@ -1,5 +1,6 @@
 package com.h4control.ui
 
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -201,19 +202,20 @@ private fun DeviceCard(dev: DiagDevice, onClick: () -> Unit) {
     }
 }
 
-/** Small label tag (M3 badge-like): primary container for a real match, neutral for a weak guess. */
+/**
+ * Match label (M3 has no tag component): a line of text, with a check icon in the primary colour
+ * for a real match, plain grey text for a weak guess.
+ */
 @Composable
-private fun FamilyTag(text: String, strong: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier.clip(MaterialTheme.shapes.extraSmall)
-            // Strong: primary fill, so it stands out on the secondary-container family card too.
-            .background(if (strong) scheme.primary else scheme.surfaceContainerHighest)
-            .padding(horizontal = Space.S, vertical = Space.XS),
-    ) {
+private fun FamilyTag(text: String, strong: Boolean, color: Color = MaterialTheme.colorScheme.primary) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (strong) {
+            Icon(Icons.Rounded.CheckCircle, null, tint = color, modifier = Modifier.size(16.dp))
+            Gap(Space.XS)
+        }
         Text(
-            text, style = MaterialTheme.typography.labelMedium,
-            color = if (strong) scheme.onPrimary else scheme.onSurfaceVariant,
+            text, style = MaterialTheme.typography.labelLarge,
+            color = if (strong) color else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -288,10 +290,13 @@ private fun FamilyCard(f: FamilyMatch) {
         ),
     ) {
         Column(Modifier.padding(Space.L)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(f.family, style = type.titleMedium, color = content, modifier = Modifier.weight(1f))
-                FamilyTag(f.confidence.name.lowercase().replaceFirstChar { it.uppercase() } + " match", known)
-            }
+            Text(f.family, style = type.titleMedium, color = content)
+            VGap(Space.XS)
+            // On the secondary-container card the label uses its on-colour, so it always reads.
+            FamilyTag(
+                f.confidence.name.lowercase().replaceFirstChar { it.uppercase() } + " match", known,
+                color = content,
+            )
             VGap(Space.XS)
             Text("BeamCtl: ${f.beamCtl}", style = type.bodyMedium, color = content)
             VGap(Space.S)

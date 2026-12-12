@@ -11,7 +11,7 @@
   speed slider in the left pane; the Debug log has its filters stacked on the left; the custom
   effect editor uses two panes; the custom accent dialog scrolls.
 - Diagnose report: one back arrow (top bar or back button) returns to the device list; the
-  "Strong match" tag uses the primary colour.
+  match is a text label with a check icon instead of a coloured tag.
 - Settings: no Done button (back leaves), both landscape panes look the same; Scan and Save are text
   buttons in the top bar. Morse preview says what to do, "5s", "Then repeats from block 1",
   48 dp icon buttons in Grid mapping.

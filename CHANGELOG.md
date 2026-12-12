@@ -14,7 +14,8 @@
   Music: Multicolor / Alternate / Invert, phone audio / microphone (no "Sound from" header), start.
 - Morse: the speed slider sits under the SOS button in both orientations; the preview hint is
   short ("Type a text") so it is not cut off in landscape. A text too long for the preview slides
-  along while it is sent, so the letter being sent stays the third one shown (with its code next to it).
+  along while it is sent, so the letter being sent stays the third one shown. Its dot / dash code
+  sits on a line under the text, inside the same 88 dp preview card.
 - Settings: long lamp names stay on one line and are shortened in the middle, so the end that
   tells lamps apart stays visible (the full name is in the rename dialog).
 - Settings: the lamp icon in Grid mapping is gone, so device names get more room (Blink stays in the

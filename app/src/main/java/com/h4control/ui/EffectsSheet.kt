@@ -358,36 +358,37 @@ private fun EffectPreviewCard(
         // Morse: the preview card shows what is being sent, the current letter lit up.
         PreviewShell(rows, cols, preview) {
             Text("Sending", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Long text: it slides along so the letter being sent stays the third one shown.
-                BoxWithConstraints(Modifier.weight(1f, fill = false)) {
-                    val style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace)
-                    val measurer = rememberTextMeasurer()
-                    val fits = remember(morseText, style, constraints.maxWidth) {
-                        measurer.measure(morseText, style, maxLines = 1).size.width <= constraints.maxWidth
-                    }
-                    val start = if (fits || morseCursor < 0) 0 else (morseCursor - 2).coerceAtLeast(0)
-                    Text(
-                        buildAnnotatedString {
-                            for (i in start until morseText.length) {
-                                val ch = morseText[i]
-                                if (i == morseCursor) {
-                                    withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
-                                } else {
-                                    withStyle(SpanStyle(color = if (morseCursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
-                                }
+            // M3 three-line pattern (overline, headline, supporting line), inside the same 88 dp card:
+            // 16 + 24 + 20 dp of text fits the 64 dp the card has inside.
+            // Long text: it slides along so the letter being sent stays the third one shown.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace)
+                val measurer = rememberTextMeasurer()
+                val fits = remember(morseText, style, constraints.maxWidth) {
+                    measurer.measure(morseText, style, maxLines = 1).size.width <= constraints.maxWidth
+                }
+                val start = if (fits || morseCursor < 0) 0 else (morseCursor - 2).coerceAtLeast(0)
+                Text(
+                    buildAnnotatedString {
+                        for (i in start until morseText.length) {
+                            val ch = morseText[i]
+                            if (i == morseCursor) {
+                                withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
+                            } else {
+                                withStyle(SpanStyle(color = if (morseCursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
                             }
-                        },
-                        style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false,
-                    )
-                }
-                val code = morseText.getOrNull(morseCursor)?.let { Morse.TABLE[it] }
-                if (code != null) {
-                    Gap(Space.M)
-                    Text(code.map { if (it == '-') "−" else "·" }.joinToString(" "), color = H4.Accent,
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1)
-                }
+                        }
+                    },
+                    style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false,
+                )
             }
+            // The code of the letter being sent, on its own line under the text.
+            val code = morseText.getOrNull(morseCursor)?.let { Morse.TABLE[it] }
+            Text(
+                code?.map { if (it == '-') "−" else "·" }?.joinToString(" ") ?: " ",
+                color = H4.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black,
+                letterSpacing = 2.sp, maxLines = 1,
+            )
         }
         return
     }

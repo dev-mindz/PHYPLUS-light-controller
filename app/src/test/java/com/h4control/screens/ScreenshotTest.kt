@@ -4,6 +4,9 @@ import android.Manifest
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
+import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
@@ -158,6 +161,12 @@ class ScreenshotTest {
         captureScreenRoboImage("$dir/$name.png")
     }
 
+    /** The editor lives in its own window over the sheet: capture that window's root. */
+    private fun topWindowShot(name: String) {
+        settle()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("$dir/$name.png")
+    }
+
     private fun openSheet(tab: String? = null) {
         compose.onNodeWithText("Effects & strobe", substring = true, ignoreCase = true).performClick()
         settle()
@@ -260,8 +269,15 @@ class ScreenshotTest {
         launch()
         openSheet()
         compose.onNodeWithText("New effect").performScrollTo().performClick()
-        settle()
-        shot("editor")
+        topWindowShot("editor")
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeEditor() {
+        launch()
+        openSheet()
+        compose.onNodeWithText("New effect").performScrollTo().performClick()
+        topWindowShot("landscape-editor")
     }
 
     // Checks: first start shows the gestures dialog on top, the lamp grid keeps its size.
@@ -343,6 +359,17 @@ class ScreenshotTest {
         compose.onNodeWithText("Test").performClick()
         shot("debug-test")
         // Settings survive between tests in this JVM: leave debug mode off for the others.
+        runBlocking { c.setDebug(false).join() }
+    }
+
+    // Checks: in landscape the log filters stack on the left and the log gets the full height.
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeDebugLog() {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        compose.onNodeWithText("Open log").performClick()
+        shot("landscape-debug-log")
         runBlocking { c.setDebug(false).join() }
     }
 

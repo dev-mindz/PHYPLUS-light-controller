@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Test-round fixes: the Scan chip and tabs follow the accent / M3 shapes, selected lamp tiles take the
+  lamp's light colour, no emoji on the Effects button, Morse shows what it sends in the preview card,
+  rotation is no longer locked, gesture tips are a one-time dialog, Select all can deselect everything,
+  a Sync chip appears when the lamps differ, and the sheet reopens on the last or running tab.
 - Landscape: the main screen splits into two panes (lamps left, presets / colour / brightness right)
   and the Effects sheet puts the preview and Stop on the left, the tab's controls on the right.
 - No more glows or gradients: lit pads, lamp tiles, lamp icons, preview dots and the "Now" card use flat Material 3 fills (the

@@ -39,12 +39,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val cfg = config.value
         val cur = selectedIndices(cfg).toMutableSet()
         if (!cur.remove(index)) cur += index
-        _selection.value = if (cur.size == cfg.slots.size || cur.isEmpty()) null else cur
+        // Empty is allowed (nothing selected); all selected is stored as null.
+        _selection.value = if (cur.size == cfg.slots.size) null else cur
     }
 
+    /** All selected -> none; otherwise -> all. */
     fun selectAll() {
-        _selection.value = null
+        _selection.value = if (selectedIndices().size == config.value.slots.size) emptySet() else null
     }
+
+    /** Copies one lamp's light to every lamp. */
+    fun syncAll(state: com.h4control.data.SlotState) {
+        val all = config.value.slots.indices.toList()
+        c.setColor(all, state.color, true)
+        c.setBrightness(all, state.brightness, true)
+    }
+
+    /** Last tab of the Effects sheet, so reopening it comes back there. */
+    val sheetTab = MutableStateFlow(0)
 
     fun setColor(color: Float, final: Boolean = true) = c.setColor(selectedIndices(), color, final)
 

@@ -1,6 +1,8 @@
 package com.h4control.ui
 
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Card
 import androidx.compose.foundation.BorderStroke
@@ -135,7 +137,9 @@ fun MainScreen(
     ) {
         // ---------------------------------------------------------- top app bar
         val ok = assigned > 0 && ready == assigned
-        val statusColor = when {
+        // Chip in the user's accent colour; only the dot shows the link state.
+        val statusColor = if (assigned == 0) scheme.onSurfaceVariant else scheme.primary
+        val dotColor = when {
             assigned == 0 -> scheme.onSurfaceVariant
             ok -> H4.Green
             else -> H4.Warn
@@ -144,7 +148,7 @@ fun MainScreen(
             AssistChip(
                 onClick = { onOpenSetup(null) },
                 label = { Text(if (assigned == 0) "Set up · Scan" else "$ready/$assigned · Scan", style = type.labelLarge) },
-                leadingIcon = { Dot(statusColor, 8.dp) },
+                leadingIcon = { Dot(dotColor, 8.dp) },
                 shape = CircleShape,
                 colors = AssistChipDefaults.assistChipColors(labelColor = statusColor),
                 border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
@@ -188,8 +192,8 @@ fun MainScreen(
                 level = if (cfg.powerOn) focusState.brightness / 100f else 0f,
             )
             // Gestures are only explained in debug mode, so new users get them once here.
+            // A dialog, so it never pushes the lamp grid out of the way.
             if (!cfg.tipsSeen && !showHints()) {
-                VGap(Space.M)
                 GestureTips { vm.c.setTipsSeen() }
             }
 
@@ -246,6 +250,21 @@ fun MainScreen(
                 )
                 Gap(Space.M)
                 Text("${selected.size} of ${cfg.slots.size}", style = type.labelLarge, color = scheme.onSurfaceVariant)
+                // Lamps show different light (and no effect is running): one tap copies the first
+                // selected lamp's colour and brightness to all of them.
+                val states = cfg.slots.filter { it.mac != null }.map { stateOf(it.index) }
+                val outOfSync = running == null && cfg.powerOn && states.size > 1 &&
+                    states.any { kotlin.math.abs(it.color - states[0].color) > 0.5f || kotlin.math.abs(it.brightness - states[0].brightness) > 0.5f }
+                if (outOfSync) {
+                    Gap(Space.S)
+                    AssistChip(
+                        onClick = { vm.syncAll(focusState) },
+                        enabled = controlsEnabled,
+                        label = { Text("Sync", style = type.labelLarge) },
+                        leadingIcon = { Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                        shape = CircleShape,
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 Row(
                     Modifier.clip(CircleShape).then(lockGesture).padding(horizontal = Space.S, vertical = Space.S),
@@ -327,10 +346,8 @@ fun MainScreen(
                     ButtonDefaults.filledTonalButtonColors()
                 },
             ) {
-                Text("⚡", style = type.titleMedium, color = if (eff != null) scheme.onErrorContainer else H4.Accent)
-                Gap(Space.S)
                 Text(
-                    if (eff != null) "${runningTitle ?: eff.title} running · Open" else "Effects & strobe",
+                    if (eff != null) "${displayName(runningTitle ?: eff.title)} running · Open" else "Effects & strobe",
                     style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -443,7 +460,12 @@ private fun LightTile(
         modifier
             // Selected = tonal accent fill (no outline), the same "on" language as the button groups.
             // Flat M3 fill, no glow: the lamp icon shows the colour and brightness.
-            .card(radius = Corner.XL, fill = if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
+            .card(
+                radius = Corner.XL,
+                // Selected = tonal fill in the lamp's own light colour (not the accent).
+                fill = if (selected) lerp(scheme.surfaceContainerHigh, tint, if (on) 0.18f + 0.17f * level else 0.12f)
+                else scheme.surfaceContainerHigh,
+            )
             .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress)
             .padding(Space.M),
     ) {
@@ -516,23 +538,15 @@ private fun CurrentCard(title: String, label: String, tint: Color, level: Float)
 /** One-time Material 3 card that lists the hidden gestures; "Got it" hides it for good. */
 @Composable
 private fun GestureTips(onDismiss: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Card(
-        colors = CardDefaults.cardColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer),
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(start = Space.L, end = Space.S, top = Space.L, bottom = Space.XS)) {
-            Text("Gestures", style = MaterialTheme.typography.titleSmall)
-            VGap(Space.XS)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Gestures") },
+        text = {
             Text(
                 "Hold colour or brightness to slide · hold a preset to save · double-tap the background " +
                     "for panic reset · hold the lock 3 s to lock",
-                style = MaterialTheme.typography.bodyMedium,
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Got it") }
-            }
-        }
-    }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
+    )
 }

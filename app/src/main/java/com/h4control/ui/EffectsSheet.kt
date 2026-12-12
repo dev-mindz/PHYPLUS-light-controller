@@ -79,6 +79,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -132,7 +133,18 @@ fun EffectsSheet(
     val cfg by vm.config.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val multicolor by vm.multicolor.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(TAB_EFFECTS) }
+    // Opens on the tab of what is running, otherwise on the tab that was open last time.
+    var tab by rememberSaveable {
+        mutableStateOf(
+            when (vm.running.value) {
+                null -> vm.sheetTab.value
+                Effect.MUSIC -> TAB_MUSIC
+                Effect.MORSE -> TAB_MORSE
+                else -> if (vm.padMode.value) TAB_PADS else TAB_EFFECTS
+            }
+        )
+    }
+    LaunchedEffect(tab) { vm.sheetTab.value = tab }
     val hasLights = cfg.slots.any { it.mac != null }
 
     ModalBottomSheet(
@@ -153,6 +165,8 @@ fun EffectsSheet(
                         onClick = { tab = i },
                         text = { Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1) },
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Rounded press / focus state instead of a square block.
+                        modifier = Modifier.padding(Space.XS).clip(RoundedCornerShape(Corner.L)),
                     )
                 }
             }
@@ -233,6 +247,36 @@ private fun EffectPreviewCard(
     hasLights: Boolean,
 ) {
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
+    val morseCursor by vm.c.engine.morseCursor.collectAsStateWithLifecycle()
+    val morseText by vm.c.engine.morseText.collectAsStateWithLifecycle()
+    if (running == Effect.MORSE && morseText.isNotEmpty()) {
+        // Morse: the preview card shows what is being sent, the current letter lit up.
+        PreviewShell(rows, cols, preview) {
+            Text("Sending", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildAnnotatedString {
+                        morseText.forEachIndexed { i, ch ->
+                            if (i == morseCursor) {
+                                withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
+                            } else {
+                                withStyle(SpanStyle(color = if (morseCursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
+                            }
+                        }
+                    },
+                    style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                )
+                val code = morseText.getOrNull(morseCursor)?.let { Morse.TABLE[it] }
+                if (code != null) {
+                    Gap(Space.M)
+                    Text(code.map { if (it == '-') "−" else "·" }.joinToString(" "), color = H4.Accent,
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1)
+                }
+            }
+        }
+        return
+    }
     PreviewShell(rows, cols, preview) {
             Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val pads by vm.padMode.collectAsStateWithLifecycle()
@@ -487,41 +531,6 @@ private fun MorseTab(vm: MainViewModel, running: Effect?) {
         }
         Gap(Space.M)
         RepeatToggleButton(repeat, Modifier.width(132.dp)) { c.setMorseRepeat(it) }
-    }
-
-    // What is being flashed right now: the current letter lights up.
-    // Always there (fixed place on the page); shows the letter being sent while MORSE runs.
-    VGap(Space.L)
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 124.dp).card(fill = scheme.surfaceContainer)
-            .padding(Space.L),
-    ) {
-        if (!sending || sendingText.isEmpty()) {
-            Text("Ready", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-            SupportingText(
-                "Tap SOS, or type a text and tap Flash text. The letter being sent lights up here.",
-                Modifier.padding(top = Space.XS),
-            )
-        } else {
-            Text("Sending", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-            Text(
-                buildAnnotatedString {
-                    sendingText.forEachIndexed { i, ch ->
-                        if (i == cursor) {
-                            withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
-                        } else {
-                            withStyle(SpanStyle(color = if (cursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
-                        }
-                    }
-                },
-                style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            val now = sendingText.getOrNull(cursor)?.let { Morse.TABLE[it] }
-            Text(
-                now?.map { if (it == '-') "−" else "·" }?.joinToString("  ") ?: " ",
-                color = H4.Accent, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black,
-            )
-        }
     }
 
     SectionHeader("Speed", supporting = "$wpm WPM · dot ${Morse.unitMs(wpm)} ms")

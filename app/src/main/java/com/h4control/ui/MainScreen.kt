@@ -309,7 +309,7 @@ fun MainScreen(
         val controls: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
             if (landscape) nowCard()
             // ------------------------------------------------------ user presets
-            SectionHeader("Presets", hint = "Hold to save", top = Space.M)
+            SectionHeader("Presets", hint = "Hold to save", top = if (landscape) Space.S else Space.M)
             PresetRow(
                 presets = cfg.presets,
                 current = cfg.slots.associate { it.index to stateOf(it.index) },
@@ -334,7 +334,7 @@ fun MainScreen(
             if (!landscape) colorTemp()
 
             // ------------------------------------------------------ brightness
-            SectionHeader("Brightness", hint = "Hold to slide", top = Space.L)
+            SectionHeader("Brightness", hint = "Hold to slide", top = if (landscape) Space.M else Space.L)
             BrightnessControl(
                 value = focusState.brightness,
                 tint = lampColor(focusState.color),
@@ -343,7 +343,7 @@ fun MainScreen(
             )
 
             // ------------------------------------------------------ effects
-            VGap(Space.L)
+            VGap(if (landscape) Space.M else Space.L)
             val eff = running
             FilledTonalButton(
                 onClick = onOpenEffects,

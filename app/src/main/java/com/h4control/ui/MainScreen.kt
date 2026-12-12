@@ -503,11 +503,11 @@ private fun LightTile(
             Modifier.align(Alignment.Center).padding(vertical = Space.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            HeadlightIcon(
+            // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark.
+            Icon(
+                if (on) Sym.Lightbulb else Sym.LightOff, null,
                 tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
-                beamsRight = !beamsRight, // mirror like the design: left lamp has dome on the left
-                glow = if (on) level else 0f,
-                modifier = if (compact) Modifier.width(40.dp).height(26.dp) else Modifier.width(56.dp).height(36.dp),
+                modifier = Modifier.size(if (compact) 28.dp else 40.dp),
             )
             VGap(Space.S)
             Text(

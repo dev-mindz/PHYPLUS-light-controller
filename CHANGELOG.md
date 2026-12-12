@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Lamp tiles on the main screen show the Material Symbols light bulb (lit, in the lamp colour) or
+  light_off when the lamp is dark.
 - Effects sheet: tapping the top edge / drag handle no longer closes it (dragging down still does).
 - S9 test fixes: in landscape the Stop button scrolls with the tab settings (it no longer covers
   them on low screens); the Effects sheet keeps its scroll position when you turn the phone;

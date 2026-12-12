@@ -8,6 +8,12 @@ recovered from that APK and then measured on real lamps: see [`docs/BLE_PROTOCOL
 Research on other app-controlled white/yellow bulbs, apps, chips and protocols: see the
 [wiki](../../wiki) (sources in [`wiki/`](wiki/)).
 
+## Demo
+
+<a href="docs/media/beamctl-showcase.mp4"><img src="docs/media/beamctl-showcase.gif" width="300" alt="BeamCtl demo: presets, effects, drum pads, music mode, Morse and landscape"></a>
+
+Full video (61 s, recorded in the app's demo mode): [`beamctl-showcase.mp4`](docs/media/beamctl-showcase.mp4)
+
 Current version: see `version.properties`. What changed per version: [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Kingto lamps (experimental)

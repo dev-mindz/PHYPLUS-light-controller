@@ -44,6 +44,10 @@ Android 8 or newer; Bluetooth, notification and (for music mode) audio permissio
 |---|---|---|
 | <img src="docs/screenshots/music.png" width="250" alt="Music mode"> | <img src="docs/screenshots/morse.png" width="250" alt="Morse code"> | <img src="docs/screenshots/connect.png" width="250" alt="BLE and grid setup"> |
 
+| Accent colour setting | Main screen, blue accent |
+|---|---|
+| <img src="docs/screenshots/accent.png" width="250" alt="Accent colour setting"> | <img src="docs/screenshots/main-accent.png" width="250" alt="Main screen with a blue accent"> |
+
 Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
 
 ## Features
@@ -62,6 +66,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Per light or synced, adjustable flash count (1–10), speed.
 - MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT.
 - Effects follow each lamp's live colour and brightness; smooth start and stop.
+- Effects run only on the lamps selected on the main screen; on bigger grids Sweep and Pulse move
+  over every single lamp.
 - **Custom effects**: building blocks (FLASH / ON / OFF / WAIT / COLOR) for all, left, right or one lamp.
   Saved on the phone and kept across updates.
 
@@ -84,6 +90,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 **Setup & debug**
 - Scan for service `FF01` and Kingto lamps (or "Show all"), stable list, sort by signal, Blink to identify a lamp,
   drag to swap lamps, names per slot.
+- Material 3 design (dark): 8 dp spacing grid, M3 type scale, app bars and components. Pick the accent colour in Settings: amber (default), eight other presets or any
+  custom colour (hue / saturation / brightness). Lamp colours on screen always stay true.
 - Debug mode: live BLE log (TX/RX/CONN/ERR), raw hex console, speed test, test sequence with report,
   crash log, everything shareable as a text file.
 

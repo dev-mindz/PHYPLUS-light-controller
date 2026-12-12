@@ -1,5 +1,8 @@
 package com.h4control.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,9 +36,9 @@ private data class ColorPreset(val value: Float, val label: String)
 
 /** Left to right: white → mix → yellow. The hold-slider runs the same way. */
 private val COLOR_PRESETS = listOf(
-    ColorPreset(Protocol.COLOR_WHITE.toFloat(), "WHITE"),
-    ColorPreset(Protocol.COLOR_MIX.toFloat(), "MIX"),
-    ColorPreset(Protocol.COLOR_YELLOW.toFloat(), "YELLOW"),
+    ColorPreset(Protocol.COLOR_WHITE.toFloat(), "White"),
+    ColorPreset(Protocol.COLOR_MIX.toFloat(), "Mix"),
+    ColorPreset(Protocol.COLOR_YELLOW.toFloat(), "Yellow"),
 )
 
 /**
@@ -52,7 +56,7 @@ fun ColorTempControl(
 
     HoldSlider(
         enabled = enabled,
-        height = 84.dp,
+        height = 56.dp,
         modifier = modifier,
         onTap = { f ->
             val idx = (f * COLOR_PRESETS.size).toInt().coerceIn(0, COLOR_PRESETS.lastIndex)
@@ -64,9 +68,8 @@ fun ColorTempControl(
             BoxWithConstraints(
                 Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.horizontalGradient(listOf(lampColor(100f), lampColor(50f), lampColor(0f))))
-                    .border(1.dp, H4.Border, RoundedCornerShape(16.dp)),
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(lampColor(100f), lampColor(50f), lampColor(0f)))),
             ) {
                 val x = maxWidth * f
                 Box(
@@ -78,45 +81,45 @@ fun ColorTempControl(
                 )
                 Text(
                     "${kelvinOf(v)}K",
-                    color = Color.Black, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                    color = Color.Black, style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
         },
         presets = {
+            // Material 3 connected button group (single choice); the parent HoldSlider handles touch.
             val nearest = COLOR_PRESETS.minBy { abs(it.value - value) }
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                COLOR_PRESETS.forEach { p ->
-                    val active = p == nearest
-                    val exact = abs(p.value - value) < 1f
-                    val tint = lampColor(p.value)
-                    val isYellow = p.value <= 25f
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .card(
-                                selected = active,
-                                fill = if (isYellow) Color(0xFF221D0B) else H4.Surface,
-                                borderColor = if (active) (if (isYellow) H4.Amber else H4.Text) else H4.Border,
-                            ),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        HeadlightIcon(
-                            tint = if (active && !exact) lampColor(value) else tint,
-                            beamColor = if (p.value == 50f) H4.Amber else tint,
-                            modifier = Modifier.width(36.dp).height(22.dp),
-                        )
-                        Spacer(Modifier.height(4.dp))
+            ConnectedGroupFace(
+                COLOR_PRESETS.size, COLOR_PRESETS.indexOf(nearest), height = 56.dp,
+                label = { "${kelvinOf(COLOR_PRESETS[it].value)}K ${COLOR_PRESETS[it].label}" },
+                onSelect = { if (enabled) onChange(COLOR_PRESETS[it].value, true) },
+            ) { i, active ->
+                val p = COLOR_PRESETS[i]
+                val exact = abs(p.value - value) < 1f
+                val tint = lampColor(p.value)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // On the accent fill the lamp colour can vanish (yellow on amber): use the content colour.
+                    val onFill = LocalContentColor.current
+                    HeadlightIcon(
+                        tint = if (active) onFill else tint,
+                        beamColor = if (active) onFill else if (p.value == 50f) H4.Lamp else tint,
+                        modifier = Modifier.width(28.dp).height(18.dp),
+                    )
+                    Gap(Space.S)
+                    Column {
                         Text(
                             "${kelvinOf(if (active) value else p.value)}K",
-                            color = if (isYellow) H4.Amber else H4.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
                         )
-                        Text(
-                            if (active && !exact) "CUSTOM" else p.label,
-                            color = if (isYellow) H4.Amber.copy(alpha = 0.8f) else H4.Muted, fontSize = 12.sp,
-                        )
+                        if (showHints()) {
+                            Text(
+                                if (active && !exact) "Custom" else p.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LocalContentColor.current.copy(alpha = 0.75f),
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }

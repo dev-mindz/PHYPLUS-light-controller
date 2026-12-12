@@ -66,6 +66,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Per light or synced, adjustable flash count (1–10), speed.
 - MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT.
 - Effects follow each lamp's live colour and brightness; smooth start and stop.
+- Effects run only on the lamps selected on the main screen; on bigger grids Sweep and Pulse move
+  over every single lamp.
 - **Custom effects**: building blocks (FLASH / ON / OFF / WAIT / COLOR) for all, left, right or one lamp.
   Saved on the phone and kept across updates.
 

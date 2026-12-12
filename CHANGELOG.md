@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Effects follow the lamp selection on the main screen: effects, custom effects, music and Morse only
+  send to the selected lamps (nothing selected = all lamps). The other lamps get no commands and keep
+  their own light, and changing their colour or brightness while an effect runs works right away.
+  Changing the selection moves a running effect to the new lamps. Pads keep one pad per lamp.
+- Bigger grids: Sweep runs over every single lamp (on 2x2: down the left column, up the right one),
+  and Pulse and Color shift flow as a wave over all lamps instead of two groups of two.
+- Effect tiles: holding a tile runs the effect until you let go again (momentary), and the tile
+  no longer stays square after a long press. A touch that stops a scrolling list never starts an effect.
+- The Stop button stays on the tab you are on (on Pads the pads stay ready).
 - Scrolling the Effects list with a finger on a tile no longer starts that effect.
 - Pads strobe flashes at the Rapid strobe rhythm, and its speed numbers show that real flash rate.
 - Music: new Hit length slider (how long the lights stay on after a bass hit).

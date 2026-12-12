@@ -23,6 +23,8 @@ import com.h4control.effects.MusicMode
 import com.h4control.service.LightService
 import com.h4control.effects.LampEffects
 import com.h4control.effects.PreviewFrame
+import com.h4control.effects.SolidFade
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,15 +65,35 @@ class LightController(context: Context) {
         },
     )
 
-    /** Selected idle lamps kept dark while the Morse tab is open (they wait for the text). */
-    // Declared early: the effect output and sendStates read it.
+    /**
+     * Lamps switched off with "Lights off" on the Morse tab, so the flashes can be counted. They
+     * stay dark after Stop Morse and only come back with the red Stop effects button (or the
+     * same button again). Declared early: the effect output and sendStates read it.
+     */
     private val dark = MutableStateFlow<Set<Int>>(emptySet())
+    val darkLamps: StateFlow<Set<Int>> = dark
+
+    /** Last (colour, brightness) sent to each lamp: where a main-screen fade starts from. */
+    private val lastSent = java.util.concurrent.ConcurrentHashMap<Int, Pair<Float, Float>>()
+    private val fades = java.util.concurrent.ConcurrentHashMap<Int, Job>()
+
+    /** Send one frame to lamp [index] (no fade bookkeeping). */
+    private fun sendRaw(index: Int, color: Float, brightness: Float) {
+        val cfg = config.value
+        val mac = cfg.slots.getOrNull(index)?.mac ?: return
+        lastSent[index] = color to brightness
+        bus.sendColor(mac, ColorCmd(color, brightness, cfg.offByte))
+    }
+
+    /** Anything else that sends to lamp [index] wins over a running main-screen fade. */
+    private fun cancelFade(index: Int) {
+        fades.remove(index)?.cancel()
+    }
 
     private val output = object : EffectOutput {
         override fun frame(index: Int, color: Float, brightness: Float) {
-            val cfg = config.value
-            val mac = cfg.slots.getOrNull(index)?.mac ?: return
-            bus.sendColor(mac, ColorCmd(color, brightness, cfg.offByte))
+            cancelFade(index)
+            sendRaw(index, color, brightness)
         }
 
         override suspend fun hwFlash(indices: List<Int>, on: Boolean) {
@@ -83,7 +105,7 @@ class LightController(context: Context) {
         // re-colours a running effect on its next frame.
         override fun colorOf(index: Int): Float = stateOf(index).color
         override fun brightnessOf(index: Int): Float = stateOf(index).brightness
-        // Lamps kept dark by the open Morse tab rest at 0 (they wait for the next text).
+        // Lamps switched off on the Morse tab (Lights off) rest at 0: Stop Morse leaves them dark.
         override fun restBrightnessOf(index: Int): Float =
             if (config.value.isOn(index) && index !in dark.value) stateOf(index).brightness else 0f
     }
@@ -276,12 +298,31 @@ class LightController(context: Context) {
      *   follows DataStore a moment later).
      */
     private fun sendStates(states: Map<Int, SlotState>, off: Set<Int> = config.value.offLamps) {
-        val cfg = config.value
         states.forEach { (i, s) ->
-            val mac = cfg.slots.getOrNull(i)?.mac ?: return@forEach
-            // Lamps kept dark by the open Morse tab stay dark until the tab closes.
+            // Lamps switched off on the Morse tab stay dark until Stop effects.
             val b = if (i !in off && i !in dark.value) s.brightness else 0f
-            bus.sendColor(mac, ColorCmd(s.color, b, cfg.offByte))
+            cancelFade(i)
+            sendRaw(i, s.color, b)
+        }
+    }
+
+    /** Like [sendStates], but each lamp glides there in 0.2 s (colour / brightness set on the main screen). */
+    private fun fadeStates(states: Map<Int, SlotState>) {
+        val off = config.value.offLamps
+        states.forEach { (i, s) ->
+            val to = s.color to if (i !in off && i !in dark.value) s.brightness else 0f
+            val from = lastSent[i]
+            cancelFade(i)
+            if (from == null || from == to) {
+                sendRaw(i, to.first, to.second)
+                return@forEach
+            }
+            fades[i] = scope.launch {
+                for (f in SolidFade.frames(from, to)) {
+                    sendRaw(i, f.first, f.second)
+                    delay(SolidFade.STEP_MS)
+                }
+            }
         }
     }
 
@@ -327,8 +368,8 @@ class LightController(context: Context) {
 
     private fun commit(states: Map<Int, SlotState>) {
         _live.update { it + states }
-        // Lamps that a running effect does not drive show the new light right away.
-        sendStates(states.filterKeys { !ownsLamp(it) })
+        // Lamps that a running effect does not drive glide to the new light (0.2 s).
+        fadeStates(states.filterKeys { !ownsLamp(it) })
         scope.launch {
             repo.saveStates(states)
             // Wait until the stored config reflects the save, then drop only untouched live values.
@@ -444,6 +485,8 @@ class LightController(context: Context) {
     private fun backToSolid() {
         if (engine.running.value != null) {
             stopEffect()
+        } else if (dark.value.isNotEmpty()) {
+            setLightsOff(false)
         } else if (config.value.offLamps.isNotEmpty()) {
             setPower(true)
         }
@@ -650,36 +693,54 @@ class LightController(context: Context) {
      * lamp ends and the lamps go back to the main screen's state from before the effect, power
      * included (power off before the effect = lamps off again).
      */
-    fun stopEffect() {
+    /**
+     * The red Stop effects button: every effect stops and the lamps switched off on the Morse tab
+     * get their light back. [keepDark] (Stop Morse) leaves those lamps dark.
+     */
+    fun stopEffect(keepDark: Boolean = false) {
+        // Cleared before the stop, so the fade goes back to the light instead of to dark.
+        val wasDark = if (keepDark) emptySet() else dark.value.also { dark.value = emptySet() }
         scope.launch {
             // Only the lamps an effect drove get commands; the others already show their light.
             val driven = config.value.slots.map { it.index }.filter { fx.owns(it) }
             launch { stopDetached(fade = true) }
             engine.stop()
-            sendStates(driven.associateWith { stateOf(it) })
+            sendStates((driven + wasDark.filterNot { fx.owns(it) }).distinct().associateWith { stateOf(it) })
         }
     }
+
+    /** Stop Morse (next to Repeat): lamps switched off with Lights off stay dark. */
+    fun stopMorse() = stopEffect(keepDark = true)
 
     // ------------------------------------------------------------ what each lamp shows
 
 
-    /** Morse tab opened: the selected lamps that run nothing go dark, ready to flash the text. */
-    fun enterMorseTab() {
-        if (engine.padMode.value) return
-        val idle = effectTargets().map { it.index }.filterNot { fx.owns(it) }.toSet()
-        dark.value = idle
-        sendStates(idle.associateWith { stateOf(it) }, off = idle)
-    }
-
-    /** Morse tab closed: lamps that are still dark (nothing was sent) show their light again. */
-    fun exitMorseTab() {
-        val d = dark.value
-        dark.value = emptySet()
-        sendStates(d.filterNot { fx.owns(it) }.associateWith { stateOf(it) })
+    /**
+     * Lights off on the Morse tab: the selected lamps stop what they run and go dark, so the Morse
+     * flashes can be counted. They stay dark (also after Stop Morse) until [setLightsOff] false
+     * or the red Stop effects button.
+     */
+    fun setLightsOff(off: Boolean) {
+        if (off) {
+            val idx = effectTargets().map { it.index }.toSet()
+            dark.value = dark.value + idx
+            scope.launch {
+                // A running Morse keeps sending (it rests dark now); anything else stops at once.
+                if (engine.padMode.value || (engine.running.value != null && engine.running.value != Effect.MORSE)) {
+                    engine.stop(fade = false)
+                }
+                if (engine.running.value != Effect.MORSE) fx.release(idx)
+                sendStates(idx.filterNot { fx.owns(it) }.associateWith { stateOf(it) })
+            }
+        } else {
+            val d = dark.value
+            dark.value = emptySet()
+            sendStates(d.filterNot { fx.owns(it) }.associateWith { stateOf(it) })
+        }
     }
 
     /**
-     * What every lamp shows right now: the effect frame, else dark (Morse tab), else its solid
+     * What every lamp shows right now: the effect frame, else dark (Morse Lights off), else its solid
      * light (off when power is off). The Effects sheet preview shows this.
      */
     val lampView: StateFlow<Map<Int, PreviewFrame>> =
@@ -701,6 +762,7 @@ class LightController(context: Context) {
         scope.launch {
             stopDetached(fade = false)
             engine.stop(fade = false)
+            dark.value = emptySet()
             if (config.value.offLamps.isNotEmpty()) repo.setOffLamps(emptySet())
             restoreSolid(emptySet())
         }

@@ -145,7 +145,9 @@ fun EffectsSheet(
     // Something drives lamps (an effect on any lamp, or the pads): Stop is the bright red then.
     val allRunning by vm.c.runningAll.collectAsStateWithLifecycle()
     val padsOn by vm.padMode.collectAsStateWithLifecycle()
-    val busy = allRunning.isNotEmpty() || padsOn
+    // Lamps switched off on the Morse tab also count: the red Stop brings their light back.
+    val darkLamps by vm.c.darkLamps.collectAsStateWithLifecycle()
+    val busy = allRunning.isNotEmpty() || padsOn || darkLamps.isNotEmpty()
     // Opens on the tab of what is running, otherwise on the tab that was open last time.
     var tab by rememberSaveable {
         mutableStateOf(
@@ -158,13 +160,6 @@ fun EffectsSheet(
         )
     }
     LaunchedEffect(tab) { vm.sheetTab.value = tab }
-    // Morse: the selected lamps go dark as soon as the tab opens, ready for the text.
-    if (tab == TAB_MORSE) {
-        DisposableEffect(Unit) {
-            vm.c.enterMorseTab()
-            onDispose { vm.c.exitMorseTab() }
-        }
-    }
     val hasLights = cfg.slots.any { it.mac != null }
 
     ModalBottomSheet(
@@ -207,6 +202,7 @@ fun EffectsSheet(
                 TAB_MUSIC -> MusicSource(vm, running, onStartMusic)
                 else -> {
                     SosButton(vm, running)
+                    LightsOffButton(vm)
                     MorseSpeed(vm)
                 }
             }
@@ -414,13 +410,16 @@ private fun EffectPreviewCard(
             Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val pads by vm.padMode.collectAsStateWithLifecycle()
             val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
+            val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
+            val lightsOff = dark.isNotEmpty()
             Text(
                 when {
                     // Only on the Pads tab: leaving it fades the pads out, the label switches at once.
                     pads && padsTab -> if (padsStrobe) "Pads · strobe" else "Pads"
                     running != null && !pads -> runningTitle?.let(::displayName) ?: displayName(running.title)
                     padsTab -> "Press a pad"
-                    morseTab -> "Type a text" // short: fits next to Stop in landscape
+                    // What the lamps do: short, it fits next to Stop in landscape.
+                    morseTab -> if (lightsOff) "Lights off" else "Lights on"
                     else -> "Tap an effect"
                 },
                 color = if ((running != null && !pads) || (pads && padsTab)) H4.Accent else H4.Muted,
@@ -686,6 +685,30 @@ private fun SosButton(vm: MainViewModel, running: Effect?) {
     }
 }
 
+/**
+ * Lights off, under SOS: the selected lamps go dark so the Morse flashes can be counted. They stay
+ * dark after Stop Morse; the red Stop effects button (or this button again) turns them back on.
+ */
+@Composable
+private fun LightsOffButton(vm: MainViewModel) {
+    val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
+    val off = dark.isNotEmpty()
+    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+        Icon(if (off) Sym.Check else Sym.Lightbulb, null, Modifier.size(ButtonDefaults.IconSize))
+        Gap(ButtonDefaults.IconSpacing)
+        Text("Lights off", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+    val m = Modifier.fillMaxWidth().padding(top = Space.M).height(ControlHeight)
+        .semantics { stateDescription = if (off) "On" else "Off" }
+    if (off) FilledTonalButton(onClick = { vm.c.setLightsOff(false) }, modifier = m, content = content)
+    else OutlinedButton(onClick = { vm.c.setLightsOff(true) }, modifier = m, content = content)
+    SupportingText(
+        if (off) "Lights stay off, also after Stop Morse. Stop effects turns them back on."
+        else "Turn the lights off first, so you can count the Morse flashes.",
+        Modifier.padding(top = Space.S),
+    )
+}
+
 /** Morse speed, right under the SOS button (both orientations). */
 @Composable
 private fun MorseSpeed(vm: MainViewModel) {
@@ -705,6 +728,8 @@ private fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = false
     val context = LocalContext.current
     val text by c.morseText.collectAsStateWithLifecycle()
     val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
+    val dark by c.darkLamps.collectAsStateWithLifecycle()
+    val lightsOff = dark.isNotEmpty()
     val sending = running == Effect.MORSE
     fun send(t: String) = sendMorse(vm, context, t)
 
@@ -731,14 +756,19 @@ private fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = false
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         PlayStopButton(sending, if (sending) "Stop Morse" else "Flash text", Modifier.weight(1f)) {
-            if (sending) vm.stopEffect() else send(text)
+            // Stop Morse leaves lamps switched off with Lights off dark (only the red Stop brings them back).
+            if (sending) c.stopMorse() else send(text)
         }
         Gap(Space.M)
         RepeatToggleButton(repeat, Modifier.width(132.dp)) { c.setMorseRepeat(it) }
     }
 
     SupportingText(
-        if (repeat) "Repeats until you stop it." else "Sends the text once, then back to the normal light.",
+        when {
+            repeat -> "Repeats until you stop it."
+            lightsOff -> "Sends the text once, then the lights stay off."
+            else -> "Sends the text once, then back to the normal light."
+        },
         Modifier.padding(top = Space.S),
     )
     VGap(Space.L)

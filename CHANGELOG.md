@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Main screen: changing colour or brightness glides the lamps there in 0.2 s instead of a hard
+  cut (e.g. 25 % to 100 %). Sliders and buttons still react at once.
+- Morse: a Lights off button under SOS switches the selected lamps off, so the flashes can be
+  counted. They stay off after Stop Morse; the red Stop effects button (or Lights off again) turns
+  them back on. Opening the Morse tab no longer darkens the lamps by itself.
+- Morse: the preview card says what the lamps do ("Lights on" / "Lights off") like the other tabs.
 - Stop and presets react at once: after Stop effects (or a preset that stops an effect) the buttons,
   the preset tile and the effect title switch right away. The lamps still fade softly back.
 - Music mode has its own Multicolor / Alternate / Invert, like the pads: switching Invert on the

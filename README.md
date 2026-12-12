@@ -88,6 +88,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 
 **Morse code**
 - One-tap SOS button, or type your own text (letters, digits, common punctuation).
+- Lights off button: the lamps stay dark between sends so you can count the flashes; Stop effects
+  turns them back on.
 - All lamps flash it together in their own colour; the current letter is highlighted while sending.
 - Speed 5–30 words per minute, repeat or send once. Text, speed and repeat are remembered;
   presets can store a Morse message too.

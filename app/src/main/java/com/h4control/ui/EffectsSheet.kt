@@ -332,6 +332,13 @@ private fun SheetHandle() {
 /** Fixed height of the preview card, the same on every tab. */
 private val PreviewHeight = 88.dp
 
+/**
+ * Height of the setting buttons under the preview (toggles, per light / synced, sound source,
+ * start music): the M3 small button size (40 dp; the touch target stays 48 dp), the same on
+ * Effects, Pads and Music in both orientations.
+ */
+private val ControlHeight = 40.dp
+
 /** Live preview: one dot per light, laid out like the real grid. Pinned above the scrolling part. */
 @Composable
 private fun EffectPreviewCard(
@@ -424,7 +431,7 @@ private fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
     val count by vm.flashCount.collectAsStateWithLifecycle()
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
-    // Same 48 dp button height as the pads toggles.
+    // Same button height as the pads toggles (ControlHeight).
     ColorToggles(vm, multicolor)
     val hint = listOfNotNull(
         "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
@@ -442,13 +449,14 @@ private fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
         listOf("Per light", "Synced"),
         if (mode == EffectMode.INDEPENDENT) 0 else 1,
         Modifier.fillMaxWidth(),
+        height = ControlHeight,
     ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
     SpeedSlider(vm, top = Space.M)
 }
 
 /** Multicolor / Alternate / Invert, shared by the effects and music tabs. */
 @Composable
-private fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = 48.dp) {
+private fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = ControlHeight) {
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
     BeamToggleGroup(listOf(
@@ -562,7 +570,7 @@ private fun PadsToggles(vm: MainViewModel, landscape: Boolean = false) {
         iconToggle("Strobe", padsStrobe, Sym.Bolt) { vm.setPadsStrobe(it) },
         multicolorToggle(padsMulti) { vm.c.engine.padsMulticolor.value = it; vm.c.engine.refreshPads() },
         iconToggle("Invert", padsInvert, Sym.InvertColors) { vm.setPadsInvert(it) },
-    ))
+    ), height = ControlHeight)
     SupportingText(
         when {
             padsStrobe -> "Hold a pad = that light strobes (speed below)." +
@@ -712,7 +720,7 @@ private fun MusicPreviewCard(
 
 /**
  * Right under the preview in both orientations: colour toggles, sound source and the start / stop
- * button, all at the pads' 48 dp button height.
+ * button, all at the pads' button height (ControlHeight).
  */
 @Composable
 private fun MusicSource(vm: MainViewModel, running: Effect?, multicolor: Boolean, onStart: (MusicInput.Source) -> Unit) {
@@ -748,7 +756,7 @@ private fun MusicSource(vm: MainViewModel, running: Effect?, multicolor: Boolean
         Modifier.padding(top = Space.S),
     )
     VGap(Space.M)
-    PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth(), height = 48.dp) {
+    PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth(), height = ControlHeight) {
         if (on) vm.stopEffect() else onStart(source)
     }
 }
@@ -941,7 +949,7 @@ private fun PadGrid(
 
 @Composable
 private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) =
-    BeamSegmented(labels, selected, modifier, onSelect = onSelect)
+    BeamSegmented(labels, selected, modifier, height = ControlHeight, onSelect = onSelect)
 
 /** A button-group toggle with a Material icon. */
 private fun iconToggle(label: String, on: Boolean, icon: ImageVector, onChange: (Boolean) -> Unit) =

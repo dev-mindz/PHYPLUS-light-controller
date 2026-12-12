@@ -5,7 +5,8 @@
   straight back to the light from before, stay off when the power is off, and stay dark while the
   Morse tab is still open.
 - Effects sheet, Effects and Music tabs: the settings sit right under the preview in the same order
-  in portrait and landscape, without a card of their own, at the pads' 48 dp button height.
+  in portrait and landscape, without a card of their own. Effects, Pads and Music use one button
+  height there: the M3 small size (40 dp, touch target 48 dp).
   Effects: Multicolor / Alternate / Invert, flashes per burst, per light / synced, effect speed.
   Music: Multicolor / Alternate / Invert, phone audio / microphone (no "Sound from" header), start.
 - Morse: the speed slider sits under the SOS button in both orientations.

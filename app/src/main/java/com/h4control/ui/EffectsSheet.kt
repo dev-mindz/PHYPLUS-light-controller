@@ -139,6 +139,7 @@ fun EffectsSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = Color.Black.copy(alpha = 0.25f), // keep the grid visible as live preview
+        sheetMaxWidth = 1040.dp, // landscape: room for the two-pane layout
     ) {
         // Full height on every tab, so switching tabs never makes the sheet jump.
         Column(Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding()) {
@@ -155,14 +156,7 @@ fun EffectsSheet(
                     )
                 }
             }
-          Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
-            VGap(Space.L)
-            if (tab != TAB_MUSIC) { // MUSIC has its own card with the dots and the meters
-                // Stays in view while the list scrolls (e.g. down to the speed slider).
-                EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
-                VGap(Space.S)
-            }
-
+          val content: @Composable ColumnScope.() -> Unit = {
             if (tab == TAB_PADS) {
                 // No scrolling here: the pads take all the room that is left.
                 Column(Modifier.weight(1f)) { PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor) }
@@ -176,8 +170,8 @@ fun EffectsSheet(
                     MusicTab(vm, cfg.rows, cfg.cols, preview, running, multicolor, onStartMusic)
                 }
             }
-
-            VGap(Space.L)
+          }
+          val stop: @Composable () -> Unit = {
             Button(
                 onClick = {
                     vm.stopEffect()
@@ -193,7 +187,36 @@ fun EffectsSheet(
                 Gap(Space.M)
                 Text("Stop effects · normal lights", style = MaterialTheme.typography.titleMedium, maxLines = 1)
             }
-            VGap(Space.L)
+          }
+          BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
+            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                // Landscape: preview and Stop on the left, the tab's controls on the right.
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                    Column(Modifier.weight(0.4f).fillMaxHeight()) {
+                        VGap(Space.L)
+                        if (tab != TAB_MUSIC) EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
+                        Spacer(Modifier.weight(1f))
+                        stop()
+                        VGap(Space.L)
+                    }
+                    Column(Modifier.weight(0.6f).fillMaxHeight()) {
+                        VGap(Space.L)
+                        content()
+                        VGap(Space.L)
+                    }
+                }
+            } else Column(Modifier.fillMaxSize()) {
+                VGap(Space.L)
+                if (tab != TAB_MUSIC) { // MUSIC has its own card with the dots and the meters
+                    // Stays in view while the list scrolls (e.g. down to the speed slider).
+                    EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights)
+                    VGap(Space.S)
+                }
+                content()
+                VGap(Space.L)
+                stop()
+                VGap(Space.L)
+            }
           }
         }
     }

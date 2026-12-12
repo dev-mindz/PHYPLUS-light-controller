@@ -130,7 +130,10 @@ class MainActivity : ComponentActivity() {
                         Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding(),
                         contentAlignment = androidx.compose.ui.Alignment.TopCenter,
                     ) {
-                        Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { App() }
+                        // Landscape uses two panes, so it may grow to the M3 maximum of 1040 dp.
+                        val screen = androidx.compose.ui.platform.LocalConfiguration.current
+                        val wide = screen.screenWidthDp > screen.screenHeightDp
+                        Box(Modifier.widthIn(max = if (wide) 1040.dp else 640.dp).fillMaxSize()) { App() }
                     }
                 }
             }

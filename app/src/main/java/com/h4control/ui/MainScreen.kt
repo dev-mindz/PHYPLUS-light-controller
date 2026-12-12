@@ -27,6 +27,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -165,7 +168,9 @@ fun MainScreen(
             }
         }
 
-        Column(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
+        // Portrait: one column. Landscape (wide and low, M3 medium/expanded width): two panes,
+        // the lamps on the left and the controls on the right, so nothing has to shrink away.
+        val lamps: @Composable ColumnScope.() -> Unit = {
             // ------------------------------------------------------ current state
             VGap(Space.S)
             CurrentCard(
@@ -267,6 +272,8 @@ fun MainScreen(
                 }
             }
 
+        }
+        val controls: @Composable ColumnScope.() -> Unit = {
             // ------------------------------------------------------ user presets
             SectionHeader("Presets", hint = "Hold to save", top = Space.M)
             PresetRow(
@@ -328,6 +335,19 @@ fun MainScreen(
                 )
             }
             VGap(Space.L)
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
+            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), content = lamps)
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), content = controls)
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    lamps()
+                    controls()
+                }
+            }
         }
     }
 }

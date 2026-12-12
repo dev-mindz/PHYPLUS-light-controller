@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Landscape: the main screen splits into two panes (lamps left, presets / colour / brightness right)
+  and the Effects sheet puts the preview and Stop on the left, the tab's controls on the right.
 - No more glows or gradients: lit pads, lamp tiles, lamp icons, preview dots and the "Now" card use flat Material 3 fills (the
   card shows a small colour swatch). The Morse "Sending" card is shorter so the speed slider fits.
 - Material 3 Expressive: toolchain moved to Android Gradle plugin 9.1, Gradle 9.3, compileSdk 37 and

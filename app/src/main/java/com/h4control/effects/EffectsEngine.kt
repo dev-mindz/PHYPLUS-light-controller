@@ -370,7 +370,7 @@ class EffectsEngine(
         if (from.isEmpty() || activeTargets.isEmpty()) return
         for (i in 1..steps) {
             val k = i / steps.toFloat()
-            val e = k * k * (3 - 2 * k) // smoothstep
+            val e = smoothstep(k)
             activeTargets.forEach { t ->
                 val f = from[t.index] ?: PreviewFrame(out.colorOf(t.index), 0f)
                 val c = f.color + (out.colorOf(t.index) - f.color) * e
@@ -486,7 +486,7 @@ class EffectsEngine(
         if (blendMs > 0) {
             val k = ((clock() - blendStart) / blendMs.toFloat()).coerceIn(0f, 1f)
             if (k < 1f) {
-                val e = k * k * (3 - 2 * k)
+                val e = smoothstep(k)
                 baseline[t.index]?.let { b0 ->
                     c = b0.color + (c - b0.color) * e
                     outB = b0.brightness + (brightness - b0.brightness) * e
@@ -504,12 +504,7 @@ class EffectsEngine(
 
     private suspend fun run(effect: Effect, t: List<EffectTarget>, rows: Int, cols: Int) {
         val sync = mode.value == EffectMode.SYNCHRONIZED
-        // Left/right split: by column when there are several columns, else by row.
-        fun side(x: EffectTarget): Int = when {
-            sync -> 0
-            cols > 1 -> if (x.col < (cols + 1) / 2) 0 else 1
-            else -> if (x.row < (rows + 1) / 2) 0 else 1
-        }
+        fun side(x: EffectTarget): Int = if (sync) 0 else physicalSide(x.row, x.col, rows, cols)
         val a = t.filter { side(it) == 0 }
         val b = t.filter { side(it) == 1 }
         val half = { (periodMs() / 2).coerceAtLeast(30) }
@@ -571,7 +566,7 @@ class EffectsEngine(
                 // Knight Rider over every single lamp (snake order through the grid), not per column.
                 val path = sweepPath(t, rows, cols).map { listOf(it) }
                 val n = path.size
-                val seq = if (n <= 1) listOf(0) else (0 until n).toList() + (n - 2 downTo 1).toList()
+                val seq = bounceOrder(n)
                 while (true) {
                     for (p in seq) {
                         path.forEachIndexed { k, g -> show(g, k == p) }
@@ -679,11 +674,7 @@ class EffectsEngine(
         val all = (0 until rows * cols).toSet()
         fun row(i: Int) = i / cols
         fun col(i: Int) = i % cols
-        fun side(i: Int) = when {
-            sync -> 0
-            cols > 1 -> if (col(i) < (cols + 1) / 2) 0 else 1
-            else -> if (row(i) < (rows + 1) / 2) 0 else 1
-        }
+        fun side(i: Int) = if (sync) 0 else physicalSide(row(i), col(i), rows, cols)
         return when (e) {
             Effect.WIG_WAG -> listOf(all.filter { side(it) == 0 }.toSet(), all.filter { side(it) == 1 }.toSet())
             Effect.CHECKERBOARD ->
@@ -693,7 +684,7 @@ class EffectsEngine(
                 val path = sweepPath(all.map { EffectTarget(it, row(it), col(it)) }, rows, cols).map { setOf(it.index) }
                 val n = path.size
                 if (n <= 1) listOf(path.firstOrNull() ?: all, emptySet())
-                else ((0 until n).toList() + (n - 2 downTo 1).toList()).map { path[it] }
+                else bounceOrder(n).map { path[it] }
             }
             else -> null
         }
@@ -753,10 +744,7 @@ class EffectsEngine(
     private suspend fun runMusic(t: List<EffectTarget>, rows: Int, cols: Int) {
         val feed = musicFeed ?: awaitCancellation()
         // Physical left / right, like custom effects.
-        fun sideOf(x: EffectTarget): Int = when {
-            cols > 1 -> if (x.col < (cols + 1) / 2) 0 else 1
-            else -> if (x.row < (rows + 1) / 2) 0 else 1
-        }
+        fun sideOf(x: EffectTarget): Int = physicalSide(x.row, x.col, rows, cols)
         val left = t.filter { sideOf(it) == 0 }
         val right = t.filter { sideOf(it) == 1 }.ifEmpty { left }
         val meterOrder = t.sortedWith(compareBy({ it.col }, { it.row }))
@@ -868,10 +856,7 @@ class EffectsEngine(
 
     private suspend fun runCustom(ce: CustomEffect, t: List<EffectTarget>, rows: Int, cols: Int) {
         // LEFT / RIGHT are physical sides here, independent of PER LIGHT / SYNCED.
-        fun sideOf(x: EffectTarget): Int = when {
-            cols > 1 -> if (x.col < (cols + 1) / 2) 0 else 1
-            else -> if (x.row < (rows + 1) / 2) 0 else 1
-        }
+        fun sideOf(x: EffectTarget): Int = physicalSide(x.row, x.col, rows, cols)
         fun sel(tg: Target): List<EffectTarget> = when (tg) {
             Target.All -> t
             Target.Left -> t.filter { sideOf(it) == 0 }

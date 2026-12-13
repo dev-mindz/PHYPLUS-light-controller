@@ -14,7 +14,7 @@ object SolidFade {
             if (i == steps) to
             else {
                 val k = i / steps.toFloat()
-                val e = k * k * (3 - 2 * k)
+                val e = smoothstep(k)
                 (from.first + (to.first - from.first) * e) to (from.second + (to.second - from.second) * e)
             }
         }

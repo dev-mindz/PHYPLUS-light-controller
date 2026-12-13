@@ -2,6 +2,7 @@ package com.h4control.ble
 
 import java.util.UUID
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /**
  * Wire protocol of the second lamp family (Shenzhen Kingto, apps DRIVELIGHT `com.dl.drivelight`
@@ -58,7 +59,7 @@ object KingtoProtocol {
      * every connect; the lamp answers `F9 <AES-128-ECB of those 16 bytes> F8`. The vendor app
      * uses that answer only to check that the lamp is genuine, so we do not need the key.
      */
-    fun challenge(random: (Int) -> Int = { kotlin.random.Random.nextInt(it) }): ByteArray =
+    fun challenge(random: (Int) -> Int = { Random.nextInt(it) }): ByteArray =
         ByteArray(18).also { f ->
             f[0] = 0xFB.toByte()
             for (i in 1..16) f[i] = (random(90) + 1).toByte()

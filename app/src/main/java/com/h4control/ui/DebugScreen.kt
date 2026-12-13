@@ -1,24 +1,24 @@
 package com.h4control.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.BoxWithConstraints
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -66,19 +66,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.H4App
 import com.h4control.TestRunner
 import com.h4control.ble.BleLog
+import com.h4control.ble.DEFAULT_KINGTO_PIN
 import com.h4control.ble.KingtoProtocol
 import com.h4control.ble.LinkState
 import com.h4control.ble.Protocol
-import kotlinx.coroutines.delay
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 private const val SHOWN_LINES = 2_000
 
 /** Blue for connection lines in the log console (a fixed data colour, like RX green). */
-private val LogBlue = Color(0xFF7DB7FF)
 
 @Composable
 fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
@@ -170,7 +170,7 @@ private fun LogTab() {
                     color = when (e.kind) {
                         BleLog.Kind.TX -> scheme.onSurface
                         BleLog.Kind.RX -> H4.Green
-                        BleLog.Kind.CONN, BleLog.Kind.INFO -> LogBlue
+                        BleLog.Kind.CONN, BleLog.Kind.INFO -> scheme.tertiary
                         BleLog.Kind.ERR -> scheme.error
                         BleLog.Kind.SCAN -> scheme.onSurfaceVariant
                     },
@@ -315,7 +315,7 @@ private fun ToolsTab(vm: MainViewModel) {
             "Query state" to { quick { KingtoProtocol.QUERY_STATE } },
             "Query settings" to { quick { KingtoProtocol.QUERY_SETTINGS } },
             "Challenge" to { quick { KingtoProtocol.challenge() } },
-            "PIN 1234" to { quick { KingtoProtocol.pin("1234")!! } },
+            "PIN $DEFAULT_KINGTO_PIN" to { quick { KingtoProtocol.pin(DEFAULT_KINGTO_PIN)!! } },
         )
         SupportingText("Replies from the lamp show up in the Log tab as green RX lines.", Modifier.padding(top = Space.S))
 

@@ -1,7 +1,5 @@
 package com.h4control.ui
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,8 +40,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * Setup-page section to pick the app's accent colour: a row of preset swatches plus a custom
@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.sp
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AccentColorSetting(current: Int?, onPick: (Int?) -> Unit, top: androidx.compose.ui.unit.Dp = Space.XL) {
+fun AccentColorSetting(current: Int?, onPick: (Int?) -> Unit, top: Dp = Space.XL) {
     val currentColor = current?.let { Color(it) } ?: DefaultAccent
     val isPreset = AccentPresets.any { it.second.toArgb() == currentColor.toArgb() }
     var customOpen by remember { mutableStateOf(false) }

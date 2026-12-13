@@ -8,6 +8,7 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.ParcelUuid
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -15,9 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class ScannedDevice(
     val mac: String,
@@ -164,11 +164,6 @@ class LightBus(
 
     fun sendRaw(mac: String, bytes: ByteArray) {
         connections[mac]?.sendRaw(bytes) ?: BleLog.err(mac, "not connected: raw frame dropped")
-    }
-
-    /** PHYPLUS control frame to every PHYPLUS lamp (Kingto lamps do not understand them). */
-    fun sendControlAll(builder: (isMax: Boolean) -> ByteArray) {
-        connections.values.filter { it.info.value.kind == LampKind.PHYPLUS }.forEach { it.sendControl(builder) }
     }
 
     // ---------------------------------------------------------------- scanning

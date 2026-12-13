@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.h4control.H4App
 import com.h4control.data.AppConfig
+import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -171,7 +172,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         c.engine.refreshPads()
     }
 
-    fun startCustom(e: com.h4control.effects.CustomEffect) = c.startCustom(e)
+    fun startCustom(e: CustomEffect) = c.startCustom(e)
 
     fun exitPads() = c.exitPads()
     fun pad(index: Int, on: Boolean) = c.pad(index, on)

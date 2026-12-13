@@ -5,12 +5,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.h4control.effects.PreviewFrame
+import kotlin.math.sqrt
 
 /**
  * A dot per light in the physical grid layout, lit with the live effect frame.
@@ -31,7 +30,7 @@ fun MiniGrid(rows: Int, cols: Int, frames: Map<Int, PreviewFrame>, dot: Dp = 22.
             // dim frame never jumps between "off" and "on" looks (that read as flicker).
             drawCircle(H4.Surface2, radius = d / 2, center = center)
             if (f != null && level > 0f) {
-                drawCircle(lampColor(f.color).copy(alpha = kotlin.math.sqrt(level)), radius = d / 2, center = center)
+                drawCircle(lampColor(f.color).copy(alpha = sqrt(level)), radius = d / 2, center = center)
             } else {
                 drawCircle(H4.Border, radius = d / 2, center = center, style = Stroke(1.dp.toPx()))
             }

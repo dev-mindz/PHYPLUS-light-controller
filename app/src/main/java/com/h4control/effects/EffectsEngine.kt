@@ -1,6 +1,14 @@
 package com.h4control.effects
 
 import com.h4control.audio.MusicFrame
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.pow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -12,10 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.pow
 
 /** In title/subtitle, "#" is replaced by the flash count set on the effects page. */
 enum class Effect(val title: String, val subtitle: String, val builtIn: Boolean = true) {
@@ -92,8 +96,7 @@ class EffectsEngine(
     private val _padMode = MutableStateFlow(false)
     val padMode: StateFlow<Boolean> = _padMode
 
-    /** 0 = slow … 1 = fast ("rave"). */
-    /** 0..1; the default 0.625 gives a 240 ms cycle (see [periodMs]). */
+    /** 0 = slow … 1 = fast ("rave"); the default 0.625 gives a 240 ms cycle (see [periodMs]). */
     val speed = MutableStateFlow(DEFAULT_SPEED)
     val mode = MutableStateFlow(EffectMode.INDEPENDENT)
 
@@ -404,7 +407,7 @@ class EffectsEngine(
 
     /** Pads: holding a pad strobes that lamp (at the effect speed) instead of switching it. */
     val padsStrobe = MutableStateFlow(false)
-    private val padStrobeJobs = java.util.concurrent.ConcurrentHashMap<Int, Job>()
+    private val padStrobeJobs = ConcurrentHashMap<Int, Job>()
 
     private fun startPadStrobe(t: EffectTarget) {
         padStrobeJobs.remove(t.index)?.cancel()
@@ -602,7 +605,7 @@ class EffectsEngine(
                 val tick = 40L
                 fun mix(ph: Double) = (50.0 + 50.0 * cos(ph)).toFloat()
                 // Start the gradient at the lamp's current colour so there is no jump.
-                var phase = kotlin.math.acos(((t.firstOrNull()?.color ?: 100f) - 50.0) / 50.0)
+                var phase = acos(((t.firstOrNull()?.color ?: 100f) - 50.0) / 50.0)
                 val offs = waveOffsets(t, rows, cols, sync)
                 while (true) {
                     val periodT = (periodMs() * 3).coerceAtLeast(500)
@@ -789,7 +792,7 @@ class EffectsEngine(
         fun put(x: EffectTarget, color: Float, level: Float) {
             val l = if (level < 3f) 0f else level.coerceAtMost(100f)
             val p = sent[x.index]
-            if (p != null && kotlin.math.abs(p.first - color) < 0.5f && kotlin.math.abs(p.second - l) < 2f &&
+            if (p != null && abs(p.first - color) < 0.5f && abs(p.second - l) < 2f &&
                 !(l == 0f && p.second != 0f)
             ) return
             sent[x.index] = color to l
@@ -829,7 +832,7 @@ class EffectsEngine(
 
             // Decay the flashes.
             env.keys.toList().forEach { k ->
-                env[k] = env.getValue(k) * kotlin.math.exp(-dt / (tau[k] ?: 150f))
+                env[k] = env.getValue(k) * exp(-dt / (tau[k] ?: 150f))
             }
 
             when (mode) {

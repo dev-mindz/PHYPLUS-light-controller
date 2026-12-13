@@ -1,56 +1,19 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.h4control.ui
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.animation.core.spring
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
+import android.content.Context
+import android.os.SystemClock
 import android.widget.Toast
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import com.h4control.effects.Morse
-import kotlin.math.roundToInt
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -58,11 +21,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -71,58 +36,88 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.snapshotFlow
-import android.os.SystemClock
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
 import com.h4control.data.Slot
-import com.h4control.effects.MusicMode
+import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectMode
+import com.h4control.effects.Morse
+import com.h4control.effects.MusicMode
 import com.h4control.effects.PreviewFrame
 import java.util.Locale
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 private const val TAB_EFFECTS = 0
 private const val TAB_PADS = 1
@@ -189,100 +184,100 @@ fun EffectsSheet(
                     )
                 }
             }
-          // The same preview card, same size and place, on every tab. It never scrolls.
-          val previewCard: @Composable () -> Unit = {
-            if (tab == TAB_MUSIC) MusicPreviewCard(vm, cfg.rows, cfg.cols, preview, running)
-            else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights, morseTab = tab == TAB_MORSE, padsTab = tab == TAB_PADS)
-          }
-          // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
-          val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
-            when (tab) {
-                TAB_EFFECTS -> EffectSettings(vm, multicolor)
-                TAB_PADS -> PadsToggles(vm, landscape)
-                TAB_MUSIC -> MusicSource(vm, running, onStartMusic)
-                else -> {
-                    SosButton(vm, running)
-                    LightsOffButton(vm)
-                    MorseSpeed(vm)
+            // The same preview card, same size and place, on every tab. It never scrolls.
+            val previewCard: @Composable () -> Unit = {
+                if (tab == TAB_MUSIC) MusicPreviewCard(vm, cfg.rows, cfg.cols, preview, running)
+                else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights, morseTab = tab == TAB_MORSE, padsTab = tab == TAB_PADS)
+            }
+            // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
+            val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+                when (tab) {
+                    TAB_EFFECTS -> EffectSettings(vm, multicolor)
+                    TAB_PADS -> PadsToggles(vm, landscape)
+                    TAB_MUSIC -> MusicSource(vm, running, onStartMusic)
+                    else -> {
+                        SosButton(vm, running)
+                        LightsOffButton(vm)
+                        MorseSpeed(vm)
+                    }
                 }
             }
-          }
-          val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
-            when (tab) {
-                TAB_EFFECTS -> EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom, first = landscape)
-                TAB_PADS -> PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor, landscape)
-                TAB_MUSIC -> MusicTab(vm, running, multicolor, first = landscape)
-                else -> MorseTab(vm, running, first = landscape)
-            }
-          }
-          val stop: @Composable () -> Unit = {
-            Button(
-                // Stays on the current tab. On Pads the pads stay ready after the reset.
-                onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = stopColors(busy),
-            ) {
-                Icon(Sym.Stop, null, Modifier.size(ButtonDefaults.IconSize))
-                Gap(ButtonDefaults.IconSpacing)
-                Text("Stop effects · normal lights", style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            }
-          }
-          // Landscape: a tall, narrow Stop with the icon above the label, the height of the preview card.
-          val stopCompact: @Composable () -> Unit = {
-            Button(
-                onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
-                modifier = Modifier.width(88.dp).height(88.dp),
-                shape = MaterialTheme.shapes.large,
-                contentPadding = PaddingValues(Space.S),
-                colors = stopColors(busy),
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Sym.Stop, null, Modifier.size(24.dp))
-                    VGap(Space.XS)
-                    Text("Stop", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+                when (tab) {
+                    TAB_EFFECTS -> EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom, first = landscape)
+                    TAB_PADS -> PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor, landscape)
+                    TAB_MUSIC -> MusicTab(vm, running, multicolor, first = landscape)
+                    else -> MorseTab(vm, running, first = landscape)
                 }
             }
-          }
-          // Scroll positions live out here, per tab, so turning the phone (portrait and landscape
-          // are different layouts) keeps where you were.
-          val tabScrolls = remember { mutableMapOf<Int, ScrollState>() }
-          val sideScrolls = remember { mutableMapOf<Int, ScrollState>() }
-          val listScroll = tabScrolls.getOrPut(tab) { ScrollState(0) }
-          val sideScroll = sideScrolls.getOrPut(tab) { ScrollState(0) }
-          BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
-            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
-                // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
-                    Column(Modifier.weight(0.4f).fillMaxHeight()) {
-                        VGap(Space.M)
-                        // Stop sits next to the pinned preview: always on screen, never over the
-                        // settings, whatever the screen height (S9 on its side).
-                        Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                            Box(Modifier.weight(1f)) { previewCard() }
-                            stopCompact()
-                        }
-                        VGap(Space.M)
-                        Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
-                            side(true)
+            val stop: @Composable () -> Unit = {
+                Button(
+                    // Stays on the current tab. On Pads the pads stay ready after the reset.
+                    onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = stopColors(busy),
+                ) {
+                    Icon(Sym.Stop, null, Modifier.size(ButtonDefaults.IconSize))
+                    Gap(ButtonDefaults.IconSpacing)
+                    Text("Stop effects · normal lights", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                }
+            }
+            // Landscape: a tall, narrow Stop with the icon above the label, the height of the preview card.
+            val stopCompact: @Composable () -> Unit = {
+                Button(
+                    onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
+                    modifier = Modifier.width(88.dp).height(88.dp),
+                    shape = MaterialTheme.shapes.large,
+                    contentPadding = PaddingValues(Space.S),
+                    colors = stopColors(busy),
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Sym.Stop, null, Modifier.size(24.dp))
+                        VGap(Space.XS)
+                        Text("Stop", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    }
+                }
+            }
+            // Scroll positions live out here, per tab, so turning the phone (portrait and landscape
+            // are different layouts) keeps where you were.
+            val tabScrolls = remember { mutableMapOf<Int, ScrollState>() }
+            val sideScrolls = remember { mutableMapOf<Int, ScrollState>() }
+            val listScroll = tabScrolls.getOrPut(tab) { ScrollState(0) }
+            val sideScroll = sideScrolls.getOrPut(tab) { ScrollState(0) }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
+                if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                    // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                        Column(Modifier.weight(0.4f).fillMaxHeight()) {
                             VGap(Space.M)
+                            // Stop sits next to the pinned preview: always on screen, never over the
+                            // settings, whatever the screen height (S9 on its side).
+                            Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                                Box(Modifier.weight(1f)) { previewCard() }
+                                stopCompact()
+                            }
+                            VGap(Space.M)
+                            Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
+                                side(true)
+                                VGap(Space.M)
+                            }
+                        }
+                        Column(Modifier.weight(0.6f).fillMaxHeight()) {
+                            TabBody(tab, listScroll) { main(true) }
                         }
                     }
-                    Column(Modifier.weight(0.6f).fillMaxHeight()) {
-                        TabBody(tab, listScroll) { main(true) }
+                } else Column(Modifier.fillMaxSize()) {
+                    VGap(Space.M)
+                    previewCard()
+                    TabBody(tab, listScroll) {
+                        side(false)
+                        main(false)
                     }
+                    VGap(Space.M)
+                    stop()
+                    VGap(Space.M)
                 }
-            } else Column(Modifier.fillMaxSize()) {
-                VGap(Space.M)
-                previewCard()
-                TabBody(tab, listScroll) {
-                    side(false)
-                    main(false)
-                }
-                VGap(Space.M)
-                stop()
-                VGap(Space.M)
             }
-          }
         }
     }
 }
@@ -407,25 +402,25 @@ private fun EffectPreviewCard(
         return
     }
     PreviewShell(rows, cols, preview) {
-            Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val pads by vm.padMode.collectAsStateWithLifecycle()
-            val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
-            val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
-            val lightsOff = dark.isNotEmpty()
-            Text(
-                when {
-                    // Only on the Pads tab: leaving it fades the pads out, the label switches at once.
-                    pads && padsTab -> if (padsStrobe) "Pads · strobe" else "Pads"
-                    running != null && !pads -> runningTitle?.let(::displayName) ?: displayName(running.title)
-                    padsTab -> "Press a pad"
-                    // What the lamps do: short, it fits next to Stop in landscape.
-                    morseTab -> if (lightsOff) "Lights off" else "Lights on"
-                    else -> "Tap an effect"
-                },
-                color = if ((running != null && !pads) || (pads && padsTab)) H4.Accent else H4.Muted,
-                style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (!hasLights) Text("No lights assigned: preview only", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
+        Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val pads by vm.padMode.collectAsStateWithLifecycle()
+        val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
+        val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
+        val lightsOff = dark.isNotEmpty()
+        Text(
+            when {
+                // Only on the Pads tab: leaving it fades the pads out, the label switches at once.
+                pads && padsTab -> if (padsStrobe) "Pads · strobe" else "Pads"
+                running != null && !pads -> runningTitle?.let(::displayName) ?: displayName(running.title)
+                padsTab -> "Press a pad"
+                // What the lamps do: short, it fits next to Stop in landscape.
+                morseTab -> if (lightsOff) "Lights off" else "Lights on"
+                else -> "Tap an effect"
+            },
+            color = if ((running != null && !pads) || (pads && padsTab)) H4.Accent else H4.Muted,
+            style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        if (!hasLights) Text("No lights assigned: preview only", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
     }
 }
 
@@ -518,7 +513,7 @@ private fun EffectsTab(
     running: Effect?,
     hasLights: Boolean,
     multicolor: Boolean,
-    customs: List<com.h4control.effects.CustomEffect>,
+    customs: List<CustomEffect>,
     onEditCustom: (String?) -> Unit,
     /** True when the tiles are the first thing in their pane (landscape). */
     first: Boolean = false,
@@ -547,7 +542,7 @@ private fun EffectsTab(
 
     // ---- user-made effects
     SectionHeader("My effects", top = Space.L)
-    val tiles: List<com.h4control.effects.CustomEffect?> = customs + listOf(null) // null = "+ NEW"
+    val tiles: List<CustomEffect?> = customs + listOf(null) // null = "+ NEW"
     tiles.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { ce ->
@@ -656,7 +651,7 @@ private fun ColumnScope.PadsTab(
     SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true)
 }
 
-private fun sendMorse(vm: MainViewModel, context: android.content.Context, t: String) {
+private fun sendMorse(vm: MainViewModel, context: Context, t: String) {
     if (!vm.c.startMorse(t)) Toast.makeText(context, "Nothing to send: use letters, digits or . , ? ! / -", Toast.LENGTH_SHORT).show()
 }
 
@@ -693,7 +688,7 @@ private fun SosButton(vm: MainViewModel, running: Effect?) {
 private fun LightsOffButton(vm: MainViewModel) {
     val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
     val off = dark.isNotEmpty()
-    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+    val content: @Composable RowScope.() -> Unit = {
         Icon(if (off) Sym.Check else Sym.Lightbulb, null, Modifier.size(ButtonDefaults.IconSize))
         Gap(ButtonDefaults.IconSpacing)
         Text("Lights off", style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -1049,7 +1044,7 @@ private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
 /** Big start / stop action: filled when it starts something, tonal while it runs. */
 @Composable
 private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, height: Dp = 56.dp, onClick: () -> Unit) {
-    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+    val content: @Composable RowScope.() -> Unit = {
         Icon(if (running) Sym.Stop else Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
         Gap(ButtonDefaults.IconSpacing)
         Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -1067,7 +1062,7 @@ private fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, 
  */
 @Composable
 private fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
-    val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+    val content: @Composable RowScope.() -> Unit = {
         Icon(if (on) Sym.Check else Sym.Repeat, null, Modifier.size(ButtonDefaults.IconSize))
         Gap(ButtonDefaults.IconSpacing)
         Text("Repeat", style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -1178,58 +1173,58 @@ private fun EffectTile(
             // release never stopped the effect).
             .pointerInput(Unit) {
                 awaitEachGesture {
-                  try {
-                    // The down is not consumed and nothing starts right away: if the finger moves
-                    // past the touch slop first, the list scrolls and the tile stays untouched.
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    // A touch that stops a scrolling / flinging list is not a tap.
-                    if (scrollBusy()) return@awaitEachGesture
-                    pressed = true
-                    val wasActive = isActive
-                    var scrolled = false
-                    val quickUp = withTimeoutOrNull(HOLD_START_MS) {
-                        var upChange: androidx.compose.ui.input.pointer.PointerInputChange? = null
-                        while (true) {
-                            val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (ch.changedToUp()) { upChange = ch; break }
-                            if (ch.isConsumed || (ch.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                                scrolled = true
-                                break
+                    try {
+                        // The down is not consumed and nothing starts right away: if the finger moves
+                        // past the touch slop first, the list scrolls and the tile stays untouched.
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // A touch that stops a scrolling / flinging list is not a tap.
+                        if (scrollBusy()) return@awaitEachGesture
+                        pressed = true
+                        val wasActive = isActive
+                        var scrolled = false
+                        val quickUp = withTimeoutOrNull(HOLD_START_MS) {
+                            var upChange: PointerInputChange? = null
+                            while (true) {
+                                val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (ch.changedToUp()) { upChange = ch; break }
+                                if (ch.isConsumed || (ch.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                    scrolled = true
+                                    break
+                                }
                             }
+                            upChange
                         }
-                        upChange
-                    }
-                    if (scrolled) {
-                        pressed = false
-                        return@awaitEachGesture
-                    }
-                    if (quickUp != null) { // a plain tap: toggle
-                        quickUp.consume()
-                        pressed = false
-                        if (wasActive) stop() else {
+                        if (scrolled) {
+                            pressed = false
+                            return@awaitEachGesture
+                        }
+                        if (quickUp != null) { // a plain tap: toggle
+                            quickUp.consume()
+                            pressed = false
+                            if (wasActive) stop() else {
+                                start()
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            return@awaitEachGesture
+                        }
+                        // Held still: momentary mode, on while the finger stays down.
+                        if (!wasActive) {
                             start()
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
-                        return@awaitEachGesture
+                        val up = waitForUpOrCancellation()
+                        up?.consume()
+                        pressed = false
+                        val heldMs = (up?.uptimeMillis ?: (down.uptimeMillis + 1_000)) - down.uptimeMillis
+                        when {
+                            up == null -> if (!wasActive) stop() // the list took over: undo the hold
+                            wasActive -> stop()          // tap or hold on a running effect → off
+                            heldMs >= 300 -> stop()      // momentary: released after a hold → off
+                            else -> Unit                 // short tap → stays on
+                        }
+                    } finally {
+                        pressed = false
                     }
-                    // Held still: momentary mode, on while the finger stays down.
-                    if (!wasActive) {
-                        start()
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                    val up = waitForUpOrCancellation()
-                    up?.consume()
-                    pressed = false
-                    val heldMs = (up?.uptimeMillis ?: (down.uptimeMillis + 1_000)) - down.uptimeMillis
-                    when {
-                        up == null -> if (!wasActive) stop() // the list took over: undo the hold
-                        wasActive -> stop()          // tap or hold on a running effect → off
-                        heldMs >= 300 -> stop()      // momentary: released after a hold → off
-                        else -> Unit                 // short tap → stays on
-                    }
-                  } finally {
-                    pressed = false
-                  }
                 }
             }
             .padding(horizontal = Space.S, vertical = Space.S),

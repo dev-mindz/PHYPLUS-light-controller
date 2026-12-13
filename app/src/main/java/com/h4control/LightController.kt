@@ -3,6 +3,7 @@ package com.h4control
 import android.content.Context
 import com.h4control.audio.MusicInput
 import com.h4control.ble.BleLog
+import com.h4control.ble.BulbDiagnoser
 import com.h4control.ble.ColorCmd
 import com.h4control.ble.LightBus
 import com.h4control.ble.Protocol
@@ -12,30 +13,33 @@ import com.h4control.data.Preset
 import com.h4control.data.SettingsRepository
 import com.h4control.data.SlotState
 import com.h4control.effects.CustomEffect
+import com.h4control.effects.DEFAULT_HIT_MS
 import com.h4control.effects.DEFAULT_SPEED
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectMode
 import com.h4control.effects.EffectOutput
 import com.h4control.effects.EffectTarget
-import com.h4control.effects.EffectsEngine
+import com.h4control.effects.LampEffects
 import com.h4control.effects.Morse
 import com.h4control.effects.MusicMode
-import com.h4control.service.LightService
-import com.h4control.effects.LampEffects
 import com.h4control.effects.PreviewFrame
 import com.h4control.effects.SolidFade
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
+import com.h4control.service.LightService
+import com.h4control.util.enumOrNull
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -75,8 +79,8 @@ class LightController(context: Context) {
     val darkLamps: StateFlow<Set<Int>> = dark
 
     /** Last (colour, brightness) sent to each lamp: where a main-screen fade starts from. */
-    private val lastSent = java.util.concurrent.ConcurrentHashMap<Int, Pair<Float, Float>>()
-    private val fades = java.util.concurrent.ConcurrentHashMap<Int, Job>()
+    private val lastSent = ConcurrentHashMap<Int, Pair<Float, Float>>()
+    private val fades = ConcurrentHashMap<Int, Job>()
 
     /** Lamps gliding to a new main-screen colour / brightness right now: the previews draw these frames. */
     private val _fading = MutableStateFlow<Map<Int, PreviewFrame>>(emptyMap())
@@ -183,7 +187,7 @@ class LightController(context: Context) {
 
     /** Source chosen in the MUSIC tab. */
     val musicSource = MutableStateFlow(
-        runCatching { MusicInput.Source.valueOf(musicPrefs.getString("source", "PHONE")!!) }.getOrDefault(MusicInput.Source.PHONE),
+        enumOrNull<MusicInput.Source>(musicPrefs.getString("source", "PHONE")) ?: MusicInput.Source.PHONE,
     )
 
     /** Lights lag the sound by this much (Bluetooth speakers / car radios play ~150–300 ms late). */
@@ -237,13 +241,10 @@ class LightController(context: Context) {
         return true
     }
 
-    fun stopMusic() = stopEffect()
-
     init {
-        engine.musicMode.value = runCatching { MusicMode.valueOf(musicPrefs.getString("mode", "")!!) }
-            .getOrDefault(MusicMode.BASS_FLASH)
+        engine.musicMode.value = enumOrNull<MusicMode>(musicPrefs.getString("mode", "")) ?: MusicMode.BASS_FLASH
         music.analyzer.sensitivity = musicSensitivity.value
-        engine.musicHitMs.value = musicPrefs.getFloat("hit_ms", com.h4control.effects.DEFAULT_HIT_MS)
+        engine.musicHitMs.value = musicPrefs.getFloat("hit_ms", DEFAULT_HIT_MS)
         music.onStopped = { stopEffect() }
         // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.
         scope.launch {
@@ -450,7 +451,7 @@ class LightController(context: Context) {
         // 1. Effect settings first: effects read some of them only when they start.
         p.settings?.let { st ->
             engine.speed.value = st.speed
-            engine.mode.value = runCatching { EffectMode.valueOf(st.mode) }.getOrDefault(EffectMode.INDEPENDENT)
+            engine.mode.value = enumOrNull<EffectMode>(st.mode) ?: EffectMode.INDEPENDENT
             if (p.effect == Effect.MUSIC.name) {
                 engine.musicMulticolor.value = st.multicolor
                 engine.musicAlternate.value = st.alternate && !st.multicolor
@@ -470,7 +471,7 @@ class LightController(context: Context) {
             setPower(false)
             return PresetResult()
         }
-        val fx = p.effect?.let { name -> runCatching { Effect.valueOf(name) }.getOrNull() }
+        val fx = enumOrNull<Effect>(p.effect)
         val custom = if (fx == Effect.CUSTOM) cfg.customEffects.firstOrNull { it.id == p.customId } else null
         if (fx == Effect.CUSTOM && custom == null) {
             backToSolid()
@@ -487,8 +488,8 @@ class LightController(context: Context) {
                 else { backToSolid(); PresetResult(message = "P${n + 1} has no Morse text: solid light only") }
             }
             Effect.MUSIC -> {
-                p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m) }.getOrNull() }?.let(::setMusicMode)
-                val src = p.musicSource?.let { s -> runCatching { MusicInput.Source.valueOf(s) }.getOrNull() }
+                enumOrNull<MusicMode>(p.musicMode)?.let(::setMusicMode)
+                val src = enumOrNull<MusicInput.Source>(p.musicSource)
                     ?: musicSource.value
                 setMusicSource(src)
                 if (engine.running.value == Effect.MUSIC && music.source.value == src) {
@@ -515,11 +516,11 @@ class LightController(context: Context) {
 
     /** Short name of what a preset runs, or null for solid light. */
     fun presetLabel(p: Preset, cfg: AppConfig = config.value): String? {
-        val fx = p.effect?.let { runCatching { Effect.valueOf(it) }.getOrNull() } ?: return null
+        val fx = enumOrNull<Effect>(p.effect) ?: return null
         val count = p.settings?.flashCount ?: engine.flashCount.value
         return when (fx) {
             Effect.CUSTOM -> cfg.customEffects.firstOrNull { it.id == p.customId }?.name ?: "deleted effect"
-            Effect.MUSIC -> "MUSIC · " + (p.musicMode?.let { m -> runCatching { MusicMode.valueOf(m).title }.getOrNull() } ?: "MUSIC")
+            Effect.MUSIC -> "MUSIC · " + (enumOrNull<MusicMode>(p.musicMode)?.title ?: "MUSIC")
             Effect.MORSE -> "MORSE " + (p.morseText ?: "")
             else -> fx.title(count)
         }
@@ -532,7 +533,7 @@ class LightController(context: Context) {
         if (states.isEmpty() || p.power != cfg.powerOn) return false
         val statesMatch = states.all { (i, s) ->
             val c = stateOf(i)
-            kotlin.math.abs(c.color - s.color) < 0.5f && kotlin.math.abs(c.brightness - s.brightness) < 0.5f
+            abs(c.color - s.color) < 0.5f && abs(c.brightness - s.brightness) < 0.5f
         }
         if (!statesMatch) return false
         if (!p.power) return true
@@ -634,7 +635,7 @@ class LightController(context: Context) {
      * Pad presses in order. The first press takes the lamps over (what ran before stops); opening
      * the Pads tab or its toggles (Strobe, Multicolor, Invert) only set things up.
      */
-    private val padPresses = kotlinx.coroutines.channels.Channel<Pair<Int, Boolean>>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+    private val padPresses = Channel<Pair<Int, Boolean>>(Channel.UNLIMITED)
 
     init {
         scope.launch {
@@ -712,11 +713,8 @@ class LightController(context: Context) {
     /**
      * Stop button, tapping the running effect again and notification "Stop": every effect on every
      * lamp ends and the lamps go back to the main screen's state from before the effect, power
-     * included (power off before the effect = lamps off again).
-     */
-    /**
-     * The red Stop effects button: every effect stops and the lamps switched off on the Morse tab
-     * get their light back. [keepDark] (Stop Morse) leaves those lamps dark.
+     * included (power off before the effect = lamps off again). The lamps switched off on the
+     * Morse tab get their light back; [keepDark] (Stop Morse) leaves those lamps dark.
      */
     fun stopEffect(keepDark: Boolean = false) {
         // Cleared before the stop, so the fade goes back to the light instead of to dark.
@@ -894,7 +892,7 @@ class LightController(context: Context) {
     val tests by lazy { TestRunner(this) }
 
     /** Debug → DIAGNOSE: read-only scan + GATT dump of any BLE device. */
-    val diagnoser by lazy { com.h4control.ble.BulbDiagnoser(app, scope) { exportHeader() } }
+    val diagnoser by lazy { BulbDiagnoser(app, scope) { exportHeader() } }
 
     fun exportHeader(): String = buildString {
         val cfg = config.value

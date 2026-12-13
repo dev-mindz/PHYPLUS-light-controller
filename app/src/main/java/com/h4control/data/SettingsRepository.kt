@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.h4control.effects.CustomCodec
+import com.h4control.effects.CustomEffect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -153,7 +155,7 @@ data class AppConfig(
     /** PIN per MAC for Kingto lamps that are locked with a code (default "1234" when absent). */
     val kingtoPins: Map<String, String> = emptyMap(),
     /** User-made effects (kept across app updates: stored in the app's settings). */
-    val customEffects: List<com.h4control.effects.CustomEffect> = emptyList(),
+    val customEffects: List<CustomEffect> = emptyList(),
     /** User presets on the main screen; null = empty. */
     val presets: List<Preset?> = List(PRESET_COUNT) { null },
     val loaded: Boolean = false,
@@ -235,7 +237,7 @@ class SettingsRepository(private val context: Context) {
             debug = this[K.debug] ?: false,
             accent = this[K.accent],
             tipsSeen = this[K.tipsSeen] ?: false,
-            customEffects = com.h4control.effects.CustomCodec.decode(this[K.custom]),
+            customEffects = CustomCodec.decode(this[K.custom]),
             presets = List(PRESET_COUNT) { n -> Preset.decode(this[K.preset(n)]) },
             deviceNames = asMap().entries.filter { it.key.name.startsWith(K.DEV_PREFIX) }
                 .associate { it.key.name.removePrefix(K.DEV_PREFIX) to it.value.toString() },
@@ -286,8 +288,8 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setDeviceName(mac: String, name: String) = context.store.edit { it[K.devName(mac)] = name }
 
-    suspend fun saveCustomEffects(list: List<com.h4control.effects.CustomEffect>) =
-        context.store.edit { it[K.custom] = com.h4control.effects.CustomCodec.encode(list) }
+    suspend fun saveCustomEffects(list: List<CustomEffect>) =
+        context.store.edit { it[K.custom] = CustomCodec.encode(list) }
 
     /** Store the PIN of a Kingto lamp; null or blank = back to the default "1234". */
     suspend fun setKingtoPin(mac: String, pin: String?) = context.store.edit {

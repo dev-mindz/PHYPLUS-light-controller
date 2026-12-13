@@ -1,5 +1,7 @@
 package com.h4control.effects
 
+import com.h4control.util.enumOrNull
+
 /**
  * A user-made effect: a list of blocks that is played top to bottom and then loops.
  * Stored as plain text (see [CustomCodec]) in the app's settings, so it survives app updates.
@@ -62,7 +64,7 @@ object CustomCodec {
             if (parts.size < 2) return@mapNotNull null
             val steps = parts.getOrNull(2).orEmpty().split(',').filter { it.isNotBlank() }.mapNotNull { st ->
                 val f = st.split(':')
-                val type = f.getOrNull(0)?.let { n -> StepType.entries.firstOrNull { it.name == n } } ?: return@mapNotNull null
+                val type = enumOrNull<StepType>(f.getOrNull(0)) ?: return@mapNotNull null
                 Step(type, parseTarget(f.getOrNull(1)), f.getOrNull(2)?.toIntOrNull() ?: Step.defaultValue(type))
             }
             CustomEffect(parts[0], parts[1], steps)

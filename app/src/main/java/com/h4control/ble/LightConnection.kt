@@ -12,6 +12,9 @@ import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +29,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicReference
 
 enum class LinkState { DISCONNECTED, CONNECTING, READY }
 
@@ -68,7 +70,7 @@ class LightConnection(
     knownMax: Boolean,
     private val onInfo: (LinkInfo) -> Unit,
     /** PIN sent to Kingto lamps that ask for one (vendor default "1234"). */
-    private val kingtoPin: () -> String = { "1234" },
+    private val kingtoPin: () -> String = { DEFAULT_KINGTO_PIN },
 ) {
     private val _info = MutableStateFlow(LinkInfo(mac, isMax = knownMax))
     val info: StateFlow<LinkInfo> = _info
@@ -89,7 +91,7 @@ class LightConnection(
     // ("31 02 00 35") and a lamp handles only ~20 frames/s. Sending faster built a queue of
     // up to 40 s inside the lamp. So: at most ACK_WINDOW frames in flight, and the newest
     // colour always wins. Lamps that never answer are not throttled.
-    private val inFlight = java.util.concurrent.atomic.AtomicInteger(0)
+    private val inFlight = AtomicInteger(0)
     private val ackSignal = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var acksSeen = false
 
@@ -547,7 +549,7 @@ class LightConnection(
         }
     }
 
-    private fun shortUuid(u: java.util.UUID): String {
+    private fun shortUuid(u: UUID): String {
         val s = u.toString()
         return if (s.endsWith("-0000-1000-8000-00805f9b34fb")) s.substring(4, 8).uppercase() else s
     }
@@ -567,7 +569,7 @@ class LightConnection(
         private const val ACK_WINDOW = 2
         private const val ACK_TIMEOUT_MS = 400L
         private const val KINGTO_MIN_GAP_MS = 30L
-        private val GAP_SERVICE = java.util.UUID.fromString("00001800-0000-1000-8000-00805f9b34fb")
-        private val DEVICE_NAME = java.util.UUID.fromString("00002a00-0000-1000-8000-00805f9b34fb")
+        private val GAP_SERVICE = UUID.fromString("00001800-0000-1000-8000-00805f9b34fb")
+        private val DEVICE_NAME = UUID.fromString("00002a00-0000-1000-8000-00805f9b34fb")
     }
 }

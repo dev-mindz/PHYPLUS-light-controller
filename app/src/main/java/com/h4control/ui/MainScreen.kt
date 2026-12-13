@@ -1,45 +1,20 @@
 package com.h4control.ui
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.runtime.rememberUpdatedState
-
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
-
-import androidx.compose.foundation.gestures.awaitFirstDown
-
-import androidx.compose.foundation.gestures.awaitEachGesture
-
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Card
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.FilledIconToggleButton
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconToggleButton
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -50,39 +25,57 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import android.widget.Toast
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.audio.MusicInput
 import com.h4control.ble.LinkState
+import com.h4control.ble.kelvinOf
 import com.h4control.data.Slot
+import com.h4control.data.SlotState
 import com.h4control.effects.PreviewFrame
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 @Composable
@@ -94,7 +87,7 @@ fun MainScreen(
     onOpenDebug: () -> Unit,
     onEditTile: (Slot) -> Unit,
     onPanic: () -> Unit,
-    onStartMusic: (com.h4control.audio.MusicInput.Source) -> Unit = {},
+    onStartMusic: (MusicInput.Source) -> Unit = {},
 ) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
@@ -115,7 +108,7 @@ fun MainScreen(
     fun stateOf(i: Int) = live[i] ?: cfg.slots[i].state
     // First-selected lamp, or the last selected one while nothing is selected.
     val focus = vm.focusIndex(cfg)
-    val focusState = if (cfg.slots.isNotEmpty()) stateOf(focus) else com.h4control.data.SlotState()
+    val focusState = if (cfg.slots.isNotEmpty()) stateOf(focus) else SlotState()
     // The power button works on the selection (nothing selected = every lamp).
     val powerOn = vm.powerOn(cfg)
     val controlsEnabled = !locked
@@ -291,7 +284,7 @@ fun MainScreen(
                 val states = inSel.map { stateOf(it) }
                 @Suppress("UNUSED_VARIABLE") val effectsNow = allRunning // recompose when effects change
                 val outOfSync = inSel.size > 1 && !padMode && (
-                    states.any { kotlin.math.abs(it.color - states[0].color) > 0.5f || kotlin.math.abs(it.brightness - states[0].brightness) > 0.5f } ||
+                    states.any { abs(it.color - states[0].color) > 0.5f || abs(it.brightness - states[0].brightness) > 0.5f } ||
                         inSel.map { vm.c.effectGroupOf(it) }.distinct().size > 1
                     )
                 if (outOfSync) {
@@ -310,7 +303,7 @@ fun MainScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (lockProgress > 0f) {
-                        val left = kotlin.math.ceil(3f - lockProgress * 3f).toInt().coerceAtLeast(0)
+                        val left = ceil(3f - lockProgress * 3f).toInt().coerceAtLeast(0)
                         Text(
                             if (lockProgress >= 1f) "Release" else "${if (locked) "Unlocking" else "Locking"}… ${left}s",
                             style = type.labelLarge, color = scheme.primary,
@@ -453,7 +446,7 @@ fun LightGrid(
     rows: Int,
     cols: Int,
     slots: List<Slot>,
-    stateOf: (Int) -> com.h4control.data.SlotState,
+    stateOf: (Int) -> SlotState,
     preview: Map<Int, PreviewFrame>,
     isOn: (Int) -> Boolean,
     linkOf: (String?) -> LinkState?,
@@ -498,7 +491,7 @@ fun LightGrid(
     }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LightTile(
     slot: Slot,

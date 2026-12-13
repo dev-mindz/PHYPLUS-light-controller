@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 
 /**
  * KLightPlus / SPM LED wire protocol, as recovered from the original vendor APK.
- * See BLE_PROTOCOL_v2.md for the full write-up.
+ * See docs/BLE_PROTOCOL.md for the full write-up.
  *
  *   NORMAL lamp:        CMD LEN DATA… CRC8
  *   MAX lamp:    0x60   CMD LEN DATA… CRC8
@@ -121,8 +121,12 @@ object Protocol {
         return what + crc
     }
 
-    private fun colorName(c: Float): String {
-        val k = if (c <= 50f) 3000f + c / 50f * 1300f else 4300f + (c - 50f) / 50f * 1700f
-        return "${((k / 100f).roundToInt() * 100)}K"
-    }
+    private fun colorName(c: Float): String = "${kelvinOf(c)}K"
+}
+
+/** Colour value → nominal kelvin: 0 = 3000K, 50 = 4300K, 100 = 6000K, linear in between. Rounded to 100K. */
+fun kelvinOf(colorValue: Float): Int {
+    val v = colorValue.coerceIn(0f, 100f)
+    val k = if (v <= 50f) 3000f + v / 50f * 1300f else 4300f + (v - 50f) / 50f * 1700f
+    return (k / 100f).roundToInt() * 100
 }

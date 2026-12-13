@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -28,13 +27,10 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -195,7 +190,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+            if (twoPane) {
                 // Landscape: name, add block and the buttons on the left, the block list on the right.
                 Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                     Column(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState())) {
@@ -291,7 +286,7 @@ private fun BlockCard(
                     val lamps = if (slots.size > 2 || step.target is Target.Slot) slots.map { Target.Slot(it.index) } else emptyList()
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                         (listOf(Target.All, Target.Left, Target.Right) + lamps).forEach { t ->
-                            Choice(targetLabel(t, slots), step.target == t) { onChange(step.copy(target = t)) }
+                            ChoiceChip(targetLabel(t, slots), step.target == t) { onChange(step.copy(target = t)) }
                         }
                     }
                 }
@@ -310,7 +305,7 @@ private fun BlockCard(
                     StepType.COLOR -> {
                         VGap(Space.S)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                            COLOR_CHOICES.forEach { (v, label) -> Choice(displayName(label), step.value == v) { onChange(step.copy(value = v)) } }
+                            COLOR_CHOICES.forEach { (v, label) -> ChoiceChip(displayName(label), step.value == v) { onChange(step.copy(value = v)) } }
                         }
                     }
                     else -> Unit
@@ -333,29 +328,12 @@ private fun summary(s: Step, slots: List<Slot>): String {
     }
 }
 
-/** M3 filter chip: 8 dp corners, a check icon when selected. */
 @Composable
-private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        leadingIcon = if (selected) {
-            { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-        } else null,
+private fun Stepper(label: String, value: String, canDec: Boolean, canInc: Boolean, onDec: () -> Unit, onInc: () -> Unit) =
+    BeamStepper(
+        value, canDec, canInc, onDec, onInc, label = label, decDescription = "Less",
+        valueStyle = MaterialTheme.typography.titleMedium, valueColor = MaterialTheme.colorScheme.primary, valueWidth = 72.dp,
     )
-}
-
-@Composable
-private fun Stepper(label: String, value: String, canDec: Boolean, canInc: Boolean, onDec: () -> Unit, onInc: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        OutlinedIconButton(onClick = onDec, enabled = canDec) { Icon(Sym.Remove, "Less") }
-        Text(value, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center, modifier = Modifier.width(72.dp))
-        OutlinedIconButton(onClick = onInc, enabled = canInc) { Icon(Sym.Add, "More") }
-    }
-}
 
 /** Standard M3 icon button (48 dp target) in on-surface-variant. */
 @Composable

@@ -32,10 +32,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -67,7 +65,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -350,7 +347,7 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             VGap(Space.XL)
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+            if (twoPane) {
                 // Landscape: M3 two-pane layout. Lamps (grid, mapping, devices) on the left, app settings
                 // on the right; each pane scrolls on its own.
                 Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
@@ -385,32 +382,16 @@ private fun PaneTitle(text: String, top: Dp = Space.S) {
 }
 
 @Composable
-private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
+private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) =
     // Label left, [-] value [+] right: the same stepper as "Flashes per burst" on the Effects tab.
     // Colours are explicit: this screen has no Surface around it, so the default content colour
     // was black on black (the - / + were invisible).
-    val scheme = MaterialTheme.colorScheme
-    val colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = scheme.onSurface)
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
-        OutlinedIconButton(
-            onClick = { onChange(value - 1) }, enabled = value > 1, colors = colors,
-            border = BorderStroke(1.dp, if (value > 1) scheme.outline else scheme.outline.copy(alpha = 0.38f)),
-        ) {
-            Icon(Sym.Remove, "Fewer ${label.lowercase()}")
-        }
-        Text(
-            "$value", style = MaterialTheme.typography.titleLarge, color = H4.Accent,
-            textAlign = TextAlign.Center, modifier = Modifier.width(40.dp),
-        )
-        OutlinedIconButton(
-            onClick = { onChange(value + 1) }, enabled = value < MAX_DIM, colors = colors,
-            border = BorderStroke(1.dp, if (value < MAX_DIM) scheme.outline else scheme.outline.copy(alpha = 0.38f)),
-        ) {
-            Icon(Sym.Add, "More ${label.lowercase()}")
-        }
-    }
-}
+    BeamStepper(
+        "$value", value > 1, value < MAX_DIM, { onChange(value - 1) }, { onChange(value + 1) },
+        Modifier.fillMaxWidth().heightIn(min = 56.dp), label = label,
+        decDescription = "Fewer ${label.lowercase()}", incDescription = "More ${label.lowercase()}",
+        onSurfaceButtons = true,
+    )
 
 @Composable
 private fun BlinkButton(state: String?, onClick: () -> Unit) {

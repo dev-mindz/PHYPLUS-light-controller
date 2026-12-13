@@ -51,7 +51,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
@@ -245,7 +244,7 @@ fun EffectsSheet(
             val listScroll = tabScrolls.getOrPut(tab) { ScrollState(0) }
             val sideScroll = sideScrolls.getOrPut(tab) { ScrollState(0) }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
-                if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+                if (twoPane) {
                     // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                         Column(Modifier.weight(0.4f).fillMaxHeight()) {
@@ -467,7 +466,7 @@ private fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
     VGap(Space.M)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        CountStepper(count) { vm.setFlashCount(it) }
+        BeamStepper("$count", count > 1, count < 10, { vm.setFlashCount(count - 1) }, { vm.setFlashCount(count + 1) })
     }
     VGap(Space.M)
     BeamSegmented(
@@ -807,10 +806,13 @@ private fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInpu
         Modifier.padding(top = Space.S),
     )
     VGap(Space.M)
-    Segmented(
+    // Tonal: "Start music mode" right under it stays the only filled button.
+    BeamSegmented(
         listOf("Phone audio", "Microphone"),
         if (source == MusicInput.Source.PHONE) 0 else 1,
         Modifier.fillMaxWidth(),
+        height = ControlHeight,
+        tonal = true,
     ) {
         val s = if (it == 0) MusicInput.Source.PHONE else MusicInput.Source.MIC
         if (s != source) {
@@ -1016,30 +1018,9 @@ private fun PadGrid(
     }
 }
 
-@Composable
-private fun Segmented(labels: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) =
-    // Tonal: "Start music mode" right under it stays the only filled button.
-    BeamSegmented(labels, selected, modifier, height = ControlHeight, tonal = true, onSelect = onSelect)
-
 /** A button-group toggle with a Material icon. */
 private fun iconToggle(label: String, on: Boolean, icon: ImageVector, onChange: (Boolean) -> Unit) =
     GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(18.dp)) }, onChange = onChange)
-
-@Composable
-private fun CountStepper(value: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedIconButton(onClick = { onChange(value - 1) }, enabled = value > 1) {
-            Icon(Sym.Remove, "Fewer")
-        }
-        Text(
-            "$value", color = H4.Accent, style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center, modifier = Modifier.width(40.dp),
-        )
-        OutlinedIconButton(onClick = { onChange(value + 1) }, enabled = value < 10) {
-            Icon(Sym.Add, "More")
-        }
-    }
-}
 
 /** Big start / stop action: filled when it starts something, tonal while it runs. */
 @Composable

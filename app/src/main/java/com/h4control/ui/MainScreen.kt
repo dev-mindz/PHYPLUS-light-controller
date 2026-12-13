@@ -402,7 +402,7 @@ fun MainScreen(
             VGap(Space.L)
         }
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
-            if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+            if (twoPane) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         lamps(true)

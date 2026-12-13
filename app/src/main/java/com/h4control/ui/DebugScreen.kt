@@ -31,8 +31,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -180,7 +178,7 @@ private fun LogTab() {
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
-        if (maxWidth > maxHeight && maxWidth >= 600.dp) {
+        if (twoPane) {
             // Landscape: the filters stacked in a narrow side column, so the log gets the full height.
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.L)) {
                 // M3 filter chips: as wide as their label, wrapping onto the next line.
@@ -188,16 +186,7 @@ private fun LogTab() {
                     Modifier.width(232.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
                 ) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                        filters.forEach { (key, label) ->
-                            val on = filter == key
-                            FilterChip(
-                                selected = on, onClick = { filter = key },
-                                label = { Text(label) },
-                                leadingIcon = if (on) {
-                                    { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                                } else null,
-                            )
-                        }
+                        filters.forEach { (key, label) -> ChoiceChip(label, filter == key) { filter = key } }
                     }
                     VGap(Space.S)
                     status()
@@ -208,16 +197,7 @@ private fun LogTab() {
         } else Column(Modifier.fillMaxSize()) {
             // The same M3 filter chips as in landscape: as wide as their label, wrapping onto the next line.
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                filters.forEach { (key, label) ->
-                    val on = filter == key
-                    FilterChip(
-                        selected = on, onClick = { filter = key },
-                        label = { Text(label) },
-                        leadingIcon = if (on) {
-                            { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                        } else null,
-                    )
-                }
+                filters.forEach { (key, label) -> ChoiceChip(label, filter == key) { filter = key } }
             }
             Row(Modifier.padding(vertical = Space.XS), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { status() }
@@ -544,19 +524,6 @@ internal fun Mono(text: String, modifier: Modifier = Modifier, color: Color = Ma
 @Composable
 internal fun Modifier.console(): Modifier =
     clip(RoundedCornerShape(Corner.M)).background(MaterialTheme.colorScheme.surfaceContainerLowest)
-
-/** M3 filter chip used as a single choice: a check icon when selected. */
-@Composable
-private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        leadingIcon = if (selected) {
-            { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-        } else null,
-    )
-}
 
 /** Wrapping row of outlined command buttons (sentence-case labels). */
 @OptIn(ExperimentalLayoutApi::class)

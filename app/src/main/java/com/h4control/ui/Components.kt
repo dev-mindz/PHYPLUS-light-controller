@@ -1,5 +1,16 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -13,7 +24,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * Single choice from a few options, drawn as a Material 3 connected button group (the Expressive
@@ -165,5 +174,70 @@ fun ConnectedGroupFace(
                 CompositionLocalProvider(LocalContentColor provides fg) { item(i, checked) }
             }
         }
+    }
+}
+
+/** Landscape two-pane layout: wider than tall and at least 600 dp wide. */
+val BoxWithConstraintsScope.twoPane: Boolean get() = maxWidth > maxHeight && maxWidth >= 600.dp
+
+/** M3 filter chip used as a single choice: a check icon when selected. */
+@Composable
+fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+        } else null,
+    )
+}
+
+/**
+ * [-] value [+] with outlined icon buttons, and an optional [label] on the left (then the row
+ * takes the width it is given). Used for flashes per burst, grid rows / columns and the custom
+ * effect editor; the parameters keep each one's own look.
+ * @param onSurfaceButtons explicit on-surface icon and outline colours, for screens without a
+ *   Surface around them (Settings: the default content colour there was black on black).
+ */
+@Composable
+fun BeamStepper(
+    value: String,
+    canDec: Boolean,
+    canInc: Boolean,
+    onDec: () -> Unit,
+    onInc: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    decDescription: String = "Fewer",
+    incDescription: String = "More",
+    valueStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    valueColor: Color = H4.Accent,
+    valueWidth: Dp = 40.dp,
+    onSurfaceButtons: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (label != null) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
+        }
+        StepButton(onDec, canDec, onSurfaceButtons) { Icon(Sym.Remove, decDescription) }
+        Text(value, style = valueStyle, color = valueColor, textAlign = TextAlign.Center, modifier = Modifier.width(valueWidth))
+        StepButton(onInc, canInc, onSurfaceButtons) { Icon(Sym.Add, incDescription) }
+    }
+}
+
+@Composable
+private fun StepButton(onClick: () -> Unit, enabled: Boolean, onSurface: Boolean, content: @Composable () -> Unit) {
+    if (onSurface) {
+        val scheme = MaterialTheme.colorScheme
+        OutlinedIconButton(
+            onClick = onClick, enabled = enabled,
+            colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = scheme.onSurface),
+            border = BorderStroke(1.dp, if (enabled) scheme.outline else scheme.outline.copy(alpha = 0.38f)),
+            content = content,
+        )
+    } else {
+        OutlinedIconButton(onClick = onClick, enabled = enabled, content = content)
     }
 }

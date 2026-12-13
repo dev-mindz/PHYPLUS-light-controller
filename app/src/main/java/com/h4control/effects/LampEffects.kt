@@ -107,11 +107,7 @@ class LampEffects(
         val idx = others.map { it.index }.toSet()
         if (refEngine == null || p == null) {
             claim(idx)
-            lead.plan?.let { lp ->
-                val rest = lp.targets.filter { it.index !in idx }
-                if (rest.size == lp.targets.size) return@let
-                if (rest.isEmpty()) scope.launch { lead.stopHandOver() } else lead.retarget(rest, handOver = true)
-            }
+            if (drop(lead, idx)) scope.launch { lead.stopHandOver() }
             return null
         }
         if (refEngine === lead && others.all { o -> p.targets.any { it.index == o.index } }) return p // already in step
@@ -142,12 +138,7 @@ class LampEffects(
 
     /** Lamps [idx] leave whatever detached effect they run (another effect takes them over). */
     private fun claim(idx: Set<Int>) {
-        detached.value.forEach { e ->
-            val p = e.plan ?: return@forEach
-            val rest = p.targets.filter { it.index !in idx }
-            if (rest.size == p.targets.size) return@forEach
-            if (rest.isEmpty()) scope.launch { e.stopHandOver() } else e.retarget(rest, handOver = true)
-        }
+        detached.value.forEach { e -> if (drop(e, idx)) scope.launch { e.stopHandOver() } }
     }
 
     /**
@@ -156,12 +147,20 @@ class LampEffects(
      */
     suspend fun release(idx: Set<Int>) {
         if (lead.padMode.value) return
-        (detached.value + lead).forEach { e ->
-            val p = e.plan ?: return@forEach
-            val rest = p.targets.filter { it.index !in idx }
-            if (rest.size == p.targets.size) return@forEach
-            if (rest.isEmpty()) e.stopHandOver() else e.retarget(rest, handOver = true)
-        }
+        (detached.value + lead).forEach { e -> if (drop(e, idx)) e.stopHandOver() }
+    }
+
+    /**
+     * Lamps [idx] leave engine [e]: it goes on with its other lamps (they are handed over as they
+     * are). @return true when no lamp is left, so the caller must stop it ([EffectsEngine.stopHandOver]).
+     */
+    private fun drop(e: EffectsEngine, idx: Set<Int>): Boolean {
+        val p = e.plan ?: return false
+        val rest = p.targets.filter { it.index !in idx }
+        if (rest.size == p.targets.size) return false
+        if (rest.isEmpty()) return true
+        e.retarget(rest, handOver = true)
+        return false
     }
 
     /** Stop every detached effect (the lamps fade back to their own light when [fade]). */

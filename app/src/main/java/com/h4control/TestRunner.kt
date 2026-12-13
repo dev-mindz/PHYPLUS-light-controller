@@ -145,7 +145,7 @@ class TestRunner(private val c: LightController) {
         val ready = macs.filter { links[it]?.state == LinkState.READY }
 
         out.appendLine("${BuildConfig.APP_NAME.uppercase()} TEST REPORT (sequence v2)")
-        out.appendLine(c.exportHeader())
+        out.appendLine(c.debugTools.exportHeader())
         macs.forEach { m ->
             val s = BleLog.stats(m)
             out.appendLine("lamp $m name='${cfg.deviceNames[m]}' ready=${m in ready} services=${s.services}")
@@ -220,8 +220,8 @@ class TestRunner(private val c: LightController) {
         // 6 -----------------------------------------------------------------
         step("Write speed (5 s)")
         val rx0 = ready.associateWith { BleLog.stats(it).rx.get() }
-        val rate = c.measureRate(5, ready.toSet())
-        rate.forEach { r -> with(c) { note(r.line()) } }
+        val rate = c.debugTools.measureRate(5, ready.toSet())
+        rate.forEach { r -> note(r.line()) }
         // How long the lamp keeps answering after we stop = its internal queue.
         val stopAt = System.currentTimeMillis()
         var lastRx = stopAt
@@ -277,7 +277,7 @@ class TestRunner(private val c: LightController) {
         out.appendLine("== SUMMARY")
         out.appendLine("duration ${(System.currentTimeMillis() - t0) / 1000}s, errors ${errs.size}")
         out.appendLine("answers: " + answers.joinToString(", ") { "${it.first}=${it.second}" })
-        rate.forEach { r -> with(c) { out.appendLine("speed ${r.line()}") } }
+        rate.forEach { r -> out.appendLine("speed ${r.line()}") }
         ready.forEach { m ->
             val s = BleLog.stats(m)
             out.appendLine("stats $m tx=${s.tx.get()} fail=${s.txFail.get()} noAck=${s.noCallback.get()} rx=${s.rx.get()} lastDisc=${s.lastDisconnectStatus}")

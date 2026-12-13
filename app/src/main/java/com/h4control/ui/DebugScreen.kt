@@ -94,7 +94,7 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
         } else {
             BeamTopBar("Debug", onBack = onBack) {
                 IconButton(onClick = { BleLog.clear() }) { Icon(Sym.DeleteSweep, "Clear log") }
-                IconButton(onClick = { shareText(context, "h4-log", BleLog.export(vm.c.exportHeader())) }) {
+                IconButton(onClick = { shareText(context, "h4-log", BleLog.export(vm.c.debugTools.exportHeader())) }) {
                     Icon(Sym.Share, "Share log")
                 }
             }
@@ -216,7 +216,7 @@ private fun ToolsTab(vm: MainViewModel) {
     val context = LocalContext.current
     val cfg by vm.config.collectAsStateWithLifecycle()
     val links by vm.links.collectAsStateWithLifecycle()
-    val rate by vm.c.rateTest.collectAsStateWithLifecycle()
+    val rate by vm.c.debugTools.rateTest.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     // Re-read the counters a couple of times per second.
@@ -231,7 +231,7 @@ private fun ToolsTab(vm: MainViewModel) {
 
     fun targets() = target?.let { listOf(it) } ?: assigned.mapNotNull { it.mac }
     fun quick(build: (max: Boolean) -> ByteArray) =
-        targets().forEach { mac -> vm.c.sendRaw(mac, build(links[mac]?.isMax == true)) }
+        targets().forEach { mac -> vm.c.debugTools.sendRaw(mac, build(links[mac]?.isMax == true)) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
         // ------------------------------------------------ lamps
@@ -325,7 +325,7 @@ private fun ToolsTab(vm: MainViewModel) {
                 Gap(Space.M)
                 Text("Add CRC-8", style = type.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
                 Button(
-                    onClick = { parsed?.let { b -> targets().forEach { vm.c.sendRaw(it, b) } } },
+                    onClick = { parsed?.let { b -> targets().forEach { vm.c.debugTools.sendRaw(it, b) } } },
                     enabled = parsed != null,
                 ) {
                     Icon(Sym.Send, null, Modifier.size(ButtonDefaults.IconSize))
@@ -344,7 +344,7 @@ private fun ToolsTab(vm: MainViewModel) {
             )
             VGap(Space.M)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { vm.c.runRateTest(5) }) {
+                FilledTonalButton(onClick = { vm.c.debugTools.runRateTest(5) }) {
                     Icon(Sym.Speed, null, Modifier.size(ButtonDefaults.IconSize))
                     Gap(ButtonDefaults.IconSpacing)
                     Text("Run 5s test")

@@ -22,7 +22,7 @@ class H4App : Application() {
                 val text = buildString {
                     appendLine("CRASH in thread ${t.name} at ${java.util.Date()}")
                     appendLine(e.stackTraceToString())
-                    if (::controller.isInitialized) append(BleLog.export(controller.exportHeader()))
+                    if (::controller.isInitialized) append(BleLog.export(controller.debugTools.exportHeader()))
                 }
                 crashFile(this).writeText(text)
             } catch (_: Throwable) {

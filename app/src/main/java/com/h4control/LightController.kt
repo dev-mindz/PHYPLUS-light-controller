@@ -6,17 +6,11 @@ import com.h4control.ble.BleLog
 import com.h4control.ble.BulbDiagnoser
 import com.h4control.ble.ColorCmd
 import com.h4control.ble.LightBus
-import com.h4control.ble.Protocol
 import com.h4control.data.AppConfig
-import com.h4control.data.EffectSettings
-import com.h4control.data.Preset
 import com.h4control.data.SettingsRepository
 import com.h4control.data.SlotState
 import com.h4control.effects.CustomEffect
-import com.h4control.effects.DEFAULT_HIT_MS
-import com.h4control.effects.DEFAULT_SPEED
 import com.h4control.effects.Effect
-import com.h4control.effects.EffectMode
 import com.h4control.effects.EffectOutput
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.LampEffects
@@ -27,7 +21,6 @@ import com.h4control.effects.SolidFade
 import com.h4control.service.LightService
 import com.h4control.util.enumOrNull
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +46,7 @@ class LightController(context: Context) {
     private val app = context.applicationContext
     val appContext: Context get() = app
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val repo = SettingsRepository(app)
+    internal val repo = SettingsRepository(app)
 
     val config: StateFlow<AppConfig> = repo.config.stateIn(scope, SharingStarted.Eagerly, AppConfig())
 
@@ -147,32 +140,31 @@ class LightController(context: Context) {
     // ------------------------------------------------------------ music mode
 
     val music = MusicInput()
-    private val musicPrefs = app.getSharedPreferences("music", Context.MODE_PRIVATE)
-    private val effectPrefs = app.getSharedPreferences("effects", Context.MODE_PRIVATE)
-    private val morsePrefs = app.getSharedPreferences("morse", Context.MODE_PRIVATE)
+    private val prefs = EffectPrefs(app)
 
     // ------------------------------------------------------------ morse
 
     /** Text in the MORSE tab (kept between app starts). */
-    val morseText = MutableStateFlow(morsePrefs.getString("text", "SOS") ?: "SOS")
+    val morseText = MutableStateFlow(prefs.morseText)
 
     fun setMorseText(text: String) {
         morseText.value = text.take(Morse.MAX_LENGTH * 2)
-        morsePrefs.edit().putString("text", morseText.value).apply()
+        prefs.morseText = morseText.value
     }
 
     fun setMorseWpm(wpm: Int) {
         engine.morseWpm.value = wpm.coerceIn(Morse.MIN_WPM, Morse.MAX_WPM)
-        morsePrefs.edit().putInt("wpm", engine.morseWpm.value).apply()
+        prefs.morseWpm = engine.morseWpm.value
     }
 
     fun setMorseRepeat(on: Boolean) {
         engine.morseRepeat.value = on
-        morsePrefs.edit().putBoolean("repeat", on).apply()
+        prefs.morseRepeat = on
     }
 
     /** Text that MORSE is sending (for presets). */
-    private var lastMorse: String? = null
+    internal var lastMorse: String? = null
+        private set
 
     /** Flash [text] in Morse code on all lamps. @return false when nothing in it can be sent. */
     fun startMorse(text: String = morseText.value): Boolean {
@@ -187,37 +179,37 @@ class LightController(context: Context) {
 
     /** Source chosen in the MUSIC tab. */
     val musicSource = MutableStateFlow(
-        enumOrNull<MusicInput.Source>(musicPrefs.getString("source", "PHONE")) ?: MusicInput.Source.PHONE,
+        enumOrNull<MusicInput.Source>(prefs.musicSource) ?: MusicInput.Source.PHONE,
     )
 
     /** Lights lag the sound by this much (Bluetooth speakers / car radios play ~150–300 ms late). */
-    val musicDelayMs = MutableStateFlow(musicPrefs.getInt("delay", 0))
-    val musicSensitivity = MutableStateFlow(musicPrefs.getFloat("sensitivity", 0.5f))
+    val musicDelayMs = MutableStateFlow(prefs.musicDelayMs)
+    val musicSensitivity = MutableStateFlow(prefs.musicSensitivity)
 
     fun setMusicSource(s: MusicInput.Source) {
         musicSource.value = s
-        musicPrefs.edit().putString("source", s.name).apply()
+        prefs.musicSource = s.name
     }
 
     fun setMusicMode(m: MusicMode) {
         engine.musicMode.value = m
-        musicPrefs.edit().putString("mode", m.name).apply()
+        prefs.musicMode = m.name
     }
 
     fun setMusicDelay(ms: Int) {
         musicDelayMs.value = ms.coerceIn(0, 500)
-        musicPrefs.edit().putInt("delay", musicDelayMs.value).apply()
+        prefs.musicDelayMs = musicDelayMs.value
     }
 
     fun setMusicHitMs(ms: Float) {
         engine.musicHitMs.value = ms.coerceIn(60f, 800f)
-        musicPrefs.edit().putFloat("hit_ms", engine.musicHitMs.value).apply()
+        prefs.musicHitMs = engine.musicHitMs.value
     }
 
     fun setMusicSensitivity(v: Float) {
         musicSensitivity.value = v.coerceIn(0f, 1f)
         music.analyzer.sensitivity = musicSensitivity.value
-        musicPrefs.edit().putFloat("sensitivity", musicSensitivity.value).apply()
+        prefs.musicSensitivity = musicSensitivity.value
     }
 
     /** Capture is running: hand the beat to the engine. */
@@ -242,9 +234,9 @@ class LightController(context: Context) {
     }
 
     init {
-        engine.musicMode.value = enumOrNull<MusicMode>(musicPrefs.getString("mode", "")) ?: MusicMode.BASS_FLASH
+        engine.musicMode.value = enumOrNull<MusicMode>(prefs.musicMode) ?: MusicMode.BASS_FLASH
         music.analyzer.sensitivity = musicSensitivity.value
-        engine.musicHitMs.value = musicPrefs.getFloat("hit_ms", DEFAULT_HIT_MS)
+        engine.musicHitMs.value = prefs.musicHitMs
         music.onStopped = { stopEffect() }
         // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.
         scope.launch {
@@ -256,14 +248,14 @@ class LightController(context: Context) {
             }
         }
         scope.launch { config.map { it.debug }.distinctUntilChanged().collect { BleLog.verbose = it } }
-        engine.morseWpm.value = morsePrefs.getInt("wpm", Morse.DEFAULT_WPM).coerceIn(Morse.MIN_WPM, Morse.MAX_WPM)
-        engine.morseRepeat.value = morsePrefs.getBoolean("repeat", true)
+        engine.morseWpm.value = prefs.morseWpm.coerceIn(Morse.MIN_WPM, Morse.MAX_WPM)
+        engine.morseRepeat.value = prefs.morseRepeat
         // Effect speed survives an app restart: start where it was left.
-        engine.speed.value = effectPrefs.getFloat("speed", DEFAULT_SPEED).coerceIn(0f, 1f)
+        engine.speed.value = prefs.speed.coerceIn(0f, 1f)
         scope.launch {
             engine.speed.collectLatest { s ->
                 delay(400) // the slider sends many values while dragging: store the last one
-                effectPrefs.edit().putFloat("speed", s).apply()
+                prefs.speed = s
             }
         }
         BleLog.info("app start v${BuildConfig.VERSION_NAME}")
@@ -384,7 +376,7 @@ class LightController(context: Context) {
         }
     }
 
-    private fun commit(states: Map<Int, SlotState>) {
+    internal fun commit(states: Map<Int, SlotState>) {
         val before = states.keys.associateWith { stateOf(it) }
         _live.update { it + states }
         // Lamps that a running effect does not drive glide to the new light (0.2 s).
@@ -396,151 +388,6 @@ class LightController(context: Context) {
                 config.first { cfg -> states.all { (i, s) -> i >= cfg.slots.size || cfg.slots[i].state == s } }
             }
             _live.update { cur -> cur.filterNot { (i, s) -> states[i] == s } }
-        }
-    }
-
-    /**
-     * Save the whole current state as preset [n]: power, the solid colour + brightness of every
-     * slot, what runs (effect, custom effect or music mode) and the effect settings.
-     * Drum pads are a live instrument, not a state: while they are open nothing "runs".
-     */
-    fun savePreset(n: Int) = scope.launch {
-        val cfg = config.value
-        val running = engine.running.value?.takeIf { cfg.powerOn && !engine.padMode.value }
-        val p = Preset(
-            states = cfg.slots.associate { it.index to stateOf(it.index) },
-            power = cfg.powerOn,
-            effect = running?.name,
-            customId = if (running == Effect.CUSTOM) lastCustom?.id else null,
-            musicMode = if (running == Effect.MUSIC) engine.musicMode.value.name else null,
-            musicSource = if (running == Effect.MUSIC) (music.source.value ?: musicSource.value).name else null,
-            morseText = if (running == Effect.MORSE) lastMorse else null,
-            morseRepeat = engine.morseRepeat.value,
-            morseWpm = if (running == Effect.MORSE) engine.morseWpm.value else null,
-            settings = EffectSettings(
-                speed = engine.speed.value,
-                mode = engine.mode.value.name,
-                // Music mode has its own colour toggles: a music preset keeps those.
-                multicolor = if (running == Effect.MUSIC) engine.musicMulticolor.value else engine.multicolor.value,
-                alternate = if (running == Effect.MUSIC) engine.musicAlternate.value else engine.alternate.value,
-                invert = if (running == Effect.MUSIC) engine.musicInvert.value else engine.invert.value,
-                flashCount = engine.flashCount.value,
-            ),
-        )
-        repo.savePreset(n, p)
-        BleLog.info("preset ${n + 1} saved: ${presetLabel(p) ?: "solid"}")
-    }
-
-    /** What applying a preset still needs from the screen. */
-    data class PresetResult(
-        /** Music mode must be started by the activity (it may have to ask for the audio permission). */
-        val startMusic: MusicInput.Source? = null,
-        /** Something to tell the user (e.g. the saved custom effect was deleted). */
-        val message: String? = null,
-    )
-
-    /** Bring back everything preset [n] holds. */
-    fun applyPreset(n: Int): PresetResult {
-        val cfg = config.value
-        val p = cfg.presets.getOrNull(n) ?: return PresetResult()
-        val states = p.states.filterKeys { it < cfg.slots.size }
-
-        // 1. Effect settings first: effects read some of them only when they start.
-        p.settings?.let { st ->
-            engine.speed.value = st.speed
-            engine.mode.value = enumOrNull<EffectMode>(st.mode) ?: EffectMode.INDEPENDENT
-            if (p.effect == Effect.MUSIC.name) {
-                engine.musicMulticolor.value = st.multicolor
-                engine.musicAlternate.value = st.alternate && !st.multicolor
-                engine.musicInvert.value = st.invert
-            } else {
-                engine.multicolor.value = st.multicolor
-                engine.alternate.value = st.alternate && !st.multicolor
-                engine.invert.value = st.invert
-            }
-            engine.flashCount.value = st.flashCount
-        }
-        // 2. Solid colour + brightness (sent now only if no effect owns the lamps).
-        if (states.isNotEmpty()) commit(states)
-
-        // 3. Power and what runs.
-        if (!p.power) {
-            setPower(false)
-            return PresetResult()
-        }
-        val fx = enumOrNull<Effect>(p.effect)
-        val custom = if (fx == Effect.CUSTOM) cfg.customEffects.firstOrNull { it.id == p.customId } else null
-        if (fx == Effect.CUSTOM && custom == null) {
-            backToSolid()
-            return PresetResult(message = "The custom effect of P${n + 1} was deleted: solid light only")
-        }
-        if (fx != null && cfg.offLamps.isNotEmpty()) scope.launch { repo.setOffLamps(emptySet()) } // the effect takes over the lamps
-        return when (fx) {
-            null -> { backToSolid(); PresetResult() }
-            Effect.CUSTOM -> { startCustom(custom!!); PresetResult() }
-            Effect.MORSE -> {
-                p.morseWpm?.let(::setMorseWpm)
-                setMorseRepeat(p.morseRepeat)
-                if (startMorse(p.morseText ?: "SOS")) PresetResult()
-                else { backToSolid(); PresetResult(message = "P${n + 1} has no Morse text: solid light only") }
-            }
-            Effect.MUSIC -> {
-                enumOrNull<MusicMode>(p.musicMode)?.let(::setMusicMode)
-                val src = enumOrNull<MusicInput.Source>(p.musicSource)
-                    ?: musicSource.value
-                setMusicSource(src)
-                if (engine.running.value == Effect.MUSIC && music.source.value == src) {
-                    PresetResult() // already listening: the new music mode applies live
-                } else {
-                    if (music.source.value != null) music.stop()
-                    PresetResult(startMusic = src)
-                }
-            }
-            else -> { startEffect(fx); PresetResult() }
-        }
-    }
-
-    /** Preset without effect: stop what runs (pads stay the pads' business) and show the solid light. */
-    private fun backToSolid() {
-        if (engine.running.value != null) {
-            stopEffect()
-        } else if (dark.value.isNotEmpty()) {
-            setLightsOff(false)
-        } else if (config.value.offLamps.isNotEmpty()) {
-            setPower(true)
-        }
-    }
-
-    /** Short name of what a preset runs, or null for solid light. */
-    fun presetLabel(p: Preset, cfg: AppConfig = config.value): String? {
-        val fx = enumOrNull<Effect>(p.effect) ?: return null
-        val count = p.settings?.flashCount ?: engine.flashCount.value
-        return when (fx) {
-            Effect.CUSTOM -> cfg.customEffects.firstOrNull { it.id == p.customId }?.name ?: "deleted effect"
-            Effect.MUSIC -> "MUSIC · " + (enumOrNull<MusicMode>(p.musicMode)?.title ?: "MUSIC")
-            Effect.MORSE -> "MORSE " + (p.morseText ?: "")
-            else -> fx.title(count)
-        }
-    }
-
-    /** True when the app shows exactly what preset [p] holds (for the highlight on its tile). */
-    fun presetActive(p: Preset): Boolean {
-        val cfg = config.value
-        val states = p.states.filterKeys { it < cfg.slots.size }
-        if (states.isEmpty() || p.power != cfg.powerOn) return false
-        val statesMatch = states.all { (i, s) ->
-            val c = stateOf(i)
-            abs(c.color - s.color) < 0.5f && abs(c.brightness - s.brightness) < 0.5f
-        }
-        if (!statesMatch) return false
-        if (!p.power) return true
-        val running = engine.running.value?.takeIf { !engine.padMode.value }
-        if (running?.name != p.effect) return false
-        return when (running) {
-            Effect.CUSTOM -> lastCustom?.id == p.customId
-            Effect.MUSIC -> p.musicMode == null || engine.musicMode.value.name == p.musicMode
-            Effect.MORSE -> lastMorse == p.morseText
-            else -> true
         }
     }
 
@@ -677,7 +524,8 @@ class LightController(context: Context) {
         engine.start(effect, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
     }
 
-    private var lastCustom: CustomEffect? = null
+    internal var lastCustom: CustomEffect? = null
+        private set
 
     fun startCustom(e: CustomEffect) {
         val cfg = config.value
@@ -830,76 +678,16 @@ class LightController(context: Context) {
 
     fun setTipsSeen() = scope.launch { repo.setTipsSeen() }
 
-    // ------------------------------------------------------------ debug tools
+    // ------------------------------------------------------------ presets and debug tools
 
-    /** Send exact bytes to one lamp (or every assigned lamp when mac is null). */
-    fun sendRaw(mac: String?, bytes: ByteArray) {
-        BleLog.info("console → ${mac ?: "ALL"}: ${Protocol.hex(bytes)}")
-        val targets = mac?.let { listOf(it) } ?: config.value.assignedMacs.toList()
-        targets.forEach { bus.sendRaw(it, bytes) }
-    }
+    /** Save / apply / name the presets on the main screen. */
+    val presets = PresetManager(this)
 
-    val rateTest = MutableStateFlow<String?>(null)
-
-    data class RateResult(val mac: String, val framesPerSec: Float, val failed: Long, val noAck: Long, val avgAckMs: Double)
-
-    /**
-     * Write-rate test: toggles the lamps on/off as fast as the link accepts for [seconds] and
-     * measures how many frames per second actually went out (and how many failed).
-     */
-    suspend fun measureRate(seconds: Int, macs: Set<String> = config.value.assignedMacs): List<RateResult> {
-        val before = macs.associateWith { m -> BleLog.stats(m).let { Triple(it.tx.get(), it.txFail.get(), it.noCallback.get()) } }
-        val lat0 = macs.associateWith { m -> BleLog.stats(m).let { it.latencySumMs.get() to it.latencyCount.get() } }
-        BleLog.info("rate test start (${seconds}s, ${macs.size} lamps)")
-        val end = System.currentTimeMillis() + seconds * 1000L
-        var on = true
-        val offByte = config.value.offByte
-        while (System.currentTimeMillis() < end) {
-            macs.forEach { bus.sendColor(it, ColorCmd(100f, if (on) 100f else 0f, offByte)) }
-            on = !on
-            delay(2) // the writer drops superseded frames, so this just keeps it saturated
-        }
-        delay(300)
-        return macs.map { m ->
-            val s = BleLog.stats(m)
-            val (tx0, f0, n0) = before.getValue(m)
-            val (ls, lc) = lat0.getValue(m)
-            val dc = s.latencyCount.get() - lc
-            RateResult(
-                m, (s.tx.get() - tx0) / seconds.toFloat(), s.txFail.get() - f0, s.noCallback.get() - n0,
-                if (dc > 0) (s.latencySumMs.get() - ls).toDouble() / dc else 0.0,
-            )
-        }.also { r -> BleLog.info("rate test result: " + r.joinToString(" | ") { it.line() }) }
-    }
-
-    fun RateResult.line() =
-        "…${mac.takeLast(5)}: ${"%.0f".format(framesPerSec)} frames/s, $failed failed, $noAck no-ack, avg ack ${"%.1f".format(avgAckMs)}ms"
-
-    fun runRateTest(seconds: Int = 5) {
-        if (rateTest.value == "running…") return
-        scope.launch {
-            engine.stop()
-            if (config.value.assignedMacs.isEmpty()) { rateTest.value = "No lamps assigned"; return@launch }
-            rateTest.value = "running…"
-            rateTest.value = measureRate(seconds).joinToString("\n") { it.line() }
-            restoreSolid()
-        }
-    }
+    /** Debug → TOOLS: raw console, write-rate test, log header. */
+    val debugTools = DebugTools(this)
 
     val tests by lazy { TestRunner(this) }
 
     /** Debug → DIAGNOSE: read-only scan + GATT dump of any BLE device. */
-    val diagnoser by lazy { BulbDiagnoser(app, scope) { exportHeader() } }
-
-    fun exportHeader(): String = buildString {
-        val cfg = config.value
-        appendLine("${BuildConfig.APP_NAME} v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
-        appendLine("Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
-        appendLine("Exported ${java.util.Date()}")
-        appendLine("Grid ${cfg.rows}x${cfg.cols}, power=${cfg.powerOn}, offByte=0x%02X, effect=${engine.running.value}, pads=${engine.padMode.value}".format(cfg.offByte))
-        cfg.slots.forEach { s ->
-            val l = s.mac?.let { bus.links.value[it] }
-            appendLine("slot ${s.index} '${s.name}' mac=${s.mac} state=${l?.state} max=${l?.isMax} highlight=${l?.supportsHighLight} color=${s.state.color} bright=${s.state.brightness}")
-        }
-    }
+    val diagnoser by lazy { BulbDiagnoser(app, scope) { debugTools.exportHeader() } }
 }

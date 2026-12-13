@@ -150,7 +150,7 @@ class ScreenshotTest {
 
     private fun savePreset(n: Int) {
         runBlocking {
-            c.savePreset(n).join()
+            c.presets.savePreset(n).join()
             withTimeout(10_000) { c.config.first { it.presets[n] != null } }
         }
     }
@@ -457,7 +457,7 @@ class ScreenshotTest {
         shot("diagnose")
         fun ch(id: Int, props: Int, v: ByteArray?) = CharacteristicDump(u(id), props, v, if (v == null) "not readable" else null, emptyList())
         val report = BulbReport(
-            c.exportHeader(), left, lamp.advert,
+            c.debugTools.exportHeader(), left, lamp.advert,
             listOf(
                 ServiceDump(u(0x1800), true, listOf(ch(0x2A00, 0x02, "KLightPlus1A2B3C".toByteArray()))),
                 ServiceDump(u(0x180A), true, listOf(ch(0x2A26, 0x02, "V2.3".toByteArray()))),

@@ -67,5 +67,5 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
 - Keep the feature list in `README.md` current.
 
 ## Build environment (cloud session)
-- Needs Android SDK platform 35 + build-tools 35 (`sdkmanager`, host `dl.google.com`) and
+- Needs Android SDK platform 37 + build-tools 36 (`sdkmanager`, host `dl.google.com`) and
   `local.properties` with `sdk.dir=...`.

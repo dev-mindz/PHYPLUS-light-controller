@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.util.Properties
 
 plugins {
@@ -8,6 +9,11 @@ plugins {
 val prerelease = (findProperty("prerelease") as String?) == "true"
 val appLabel = if (prerelease) "BeamCtl Pre" else "BeamCtl"
 val versionProps = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+// Preview builds of a work branch pass -PversionNameOverride / -PversionCodeOverride
+// (e.g. 0.18.3 / 1803); main builds use version.properties.
+val appVersionName = (findProperty("versionNameOverride") as String?) ?: versionProps.getProperty("versionName")
+val appVersionCode = (findProperty("versionCodeOverride") as String?)?.toInt()
+    ?: versionProps.getProperty("versionCode").toInt()
 
 android {
     namespace = "com.h4control"
@@ -22,12 +28,8 @@ android {
         buildConfigField("boolean", "PRERELEASE", prerelease.toString())
         minSdk = 26
         targetSdk = 35
-        // Preview builds of a work branch pass -PversionNameOverride / -PversionCodeOverride
-        // (e.g. 0.18.3 / 1803); main builds use version.properties.
-        versionCode = (findProperty("versionCodeOverride") as String?)?.toInt()
-            ?: versionProps.getProperty("versionCode").toInt()
-        versionName = (findProperty("versionNameOverride") as String?)
-            ?: versionProps.getProperty("versionName")
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     // Release signing. The key is NOT in this repo: put it at keystore/h4control.jks locally
@@ -77,11 +79,22 @@ android {
         buildConfig = true
         resValues = true
     }
-    applicationVariants.all {
-        outputs.all {
-            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "${if (prerelease) "BeamCtl-pre" else "BeamCtl"}-v$versionName.apk"
+}
+
+// The APK with its release name (BeamCtl-v0.21.apk, BeamCtl-pre-v0.21.3.apk) goes to
+// app/build/outputs/beamctl/<variant>/. AGP's variant API has no public way to rename its own
+// output (app-release.apk), so assemble also copies it from the APK artifact.
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val apkName = "${if (prerelease) "BeamCtl-pre" else "BeamCtl"}-v$appVersionName.apk"
+        val copyApk = tasks.register<Copy>("copy${name}Apk") {
+            from(variant.artifacts.get(SingleArtifact.APK))
+            include("*.apk")
+            into(layout.buildDirectory.dir("outputs/beamctl/${variant.name}"))
+            rename { apkName }
         }
+        tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(copyApk) }
     }
 }
 

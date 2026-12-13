@@ -1,0 +1,171 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.h4control.ui.sheet
+
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.effects.Effect
+import com.h4control.effects.Morse
+import com.h4control.ui.Gap
+import com.h4control.ui.H4
+import com.h4control.ui.MainViewModel
+import com.h4control.ui.SectionHeader
+import com.h4control.ui.Space
+import com.h4control.ui.SupportingText
+import com.h4control.ui.Sym
+import com.h4control.ui.VGap
+import kotlin.math.roundToInt
+
+private fun sendMorse(vm: MainViewModel, context: Context, t: String) {
+    if (!vm.c.startMorse(t)) Toast.makeText(context, "Nothing to send: use letters, digits or . , ? ! / -", Toast.LENGTH_SHORT).show()
+}
+
+/** SOS: one tap, keeps the typed text (left pane in landscape, top of the Morse tab in portrait). */
+@Composable
+internal fun SosButton(vm: MainViewModel, running: Effect?) {
+    val context = LocalContext.current
+    val sendingText by vm.c.engine.morseText.collectAsStateWithLifecycle()
+    val sending = running == Effect.MORSE
+    fun send(t: String) = sendMorse(vm, context, t)
+    // SOS: one tap, keeps the typed text.
+    val sosOn = sending && sendingText == "SOS"
+    val scheme = MaterialTheme.colorScheme
+    Button(
+        onClick = { send("SOS") },
+        modifier = Modifier.fillMaxWidth().height(88.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (sosOn) scheme.errorContainer else scheme.error,
+            contentColor = if (sosOn) scheme.onErrorContainer else scheme.onError,
+        ),
+    ) {
+        Text("SOS", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
+        Gap(Space.L)
+        Text("· · ·  − − −  · · ·", style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+/**
+ * Lights off, under SOS: the selected lamps go dark so the Morse flashes can be counted. They stay
+ * dark after Stop Morse; the red Stop effects button (or this button again) turns them back on.
+ */
+@Composable
+internal fun LightsOffButton(vm: MainViewModel) {
+    val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
+    val off = dark.isNotEmpty()
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(if (off) Sym.Check else Sym.Lightbulb, null, Modifier.size(ButtonDefaults.IconSize))
+        Gap(ButtonDefaults.IconSpacing)
+        Text("Lights off", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+    val m = Modifier.fillMaxWidth().padding(top = Space.M).height(ControlHeight)
+        .semantics { stateDescription = if (off) "On" else "Off" }
+    if (off) FilledTonalButton(onClick = { vm.c.setLightsOff(false) }, modifier = m, content = content)
+    else OutlinedButton(onClick = { vm.c.setLightsOff(true) }, modifier = m, content = content)
+    SupportingText(
+        if (off) "Lights stay off, also after Stop Morse. Stop effects turns them back on."
+        else "Turn the lights off first, so you can count the Morse flashes.",
+        Modifier.padding(top = Space.S),
+    )
+}
+
+/** Morse speed, right under the SOS button (both orientations). */
+@Composable
+internal fun MorseSpeed(vm: MainViewModel) {
+    val wpm by vm.c.engine.morseWpm.collectAsStateWithLifecycle()
+    SectionHeader("Speed", supporting = "$wpm WPM · dot ${Morse.unitMs(wpm)} ms", top = Space.M)
+    Slider(
+        value = wpm.toFloat(),
+        onValueChange = { vm.c.setMorseWpm(it.roundToInt()) },
+        valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
+    )
+    SliderEnds("Slow", "Fast")
+}
+
+@Composable
+internal fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = false) {
+    val c = vm.c
+    val context = LocalContext.current
+    val text by c.morseText.collectAsStateWithLifecycle()
+    val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
+    val dark by c.darkLamps.collectAsStateWithLifecycle()
+    val lightsOff = dark.isNotEmpty()
+    val sending = running == Effect.MORSE
+    fun send(t: String) = sendMorse(vm, context, t)
+
+    if (!first) VGap(Space.XL)
+    OutlinedTextField(
+        value = text,
+        onValueChange = { c.setMorseText(it) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text("Your text") },
+        placeholder = { Text("Type a message") },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Send),
+        keyboardActions = KeyboardActions(onSend = { send(text) }),
+    )
+    // Shown with real dot / dash glyphs: "-" and "." are too small to read at a glance.
+    val code = Morse.code(text).map { when (it) { '.' -> '·'; '-' -> '−'; else -> it } }.joinToString("")
+    Text(
+        code.ifEmpty { "Letters, digits and . , ? ! / - @ & ' ( ) +" },
+        color = if (code.isEmpty()) H4.Muted else H4.Text.copy(alpha = 0.8f),
+        style = MaterialTheme.typography.titleMedium, letterSpacing = 1.sp,
+        maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Space.S, start = Space.L),
+    )
+    VGap(Space.L)
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PlayStopButton(sending, if (sending) "Stop Morse" else "Flash text", Modifier.weight(1f)) {
+            // Stop Morse leaves lamps switched off with Lights off dark (only the red Stop brings them back).
+            if (sending) c.stopMorse() else send(text)
+        }
+        Gap(Space.M)
+        RepeatToggleButton(repeat, Modifier.width(132.dp)) { c.setMorseRepeat(it) }
+    }
+
+    SupportingText(
+        when {
+            repeat -> "Repeats until you stop it."
+            lightsOff -> "Sends the text once, then the lights stay off."
+            else -> "Sends the text once, then back to the normal light."
+        },
+        Modifier.padding(top = Space.S),
+    )
+    VGap(Space.L)
+}

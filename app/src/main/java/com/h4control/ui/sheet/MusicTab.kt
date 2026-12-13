@@ -1,0 +1,241 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.h4control.ui.sheet
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.audio.MusicInput
+import com.h4control.effects.Effect
+import com.h4control.effects.MusicMode
+import com.h4control.effects.PreviewFrame
+import com.h4control.ui.BeamSegmented
+import com.h4control.ui.BeamToggleGroup
+import com.h4control.ui.Corner
+import com.h4control.ui.Gap
+import com.h4control.ui.H4
+import com.h4control.ui.MainViewModel
+import com.h4control.ui.SectionHeader
+import com.h4control.ui.Space
+import com.h4control.ui.SupportingText
+import com.h4control.ui.Sym
+import com.h4control.ui.VGap
+import com.h4control.ui.card
+import com.h4control.ui.displayName
+import com.h4control.ui.icon
+import com.h4control.ui.showHints
+import kotlin.math.roundToInt
+
+/** Music mode's own Multicolor / Alternate / Invert (independent of the effects tab, like the pads). */
+@Composable
+private fun MusicColorToggles(vm: MainViewModel, height: Dp = ControlHeight) {
+    val multicolor by vm.musicMulticolor.collectAsStateWithLifecycle()
+    val alternate by vm.musicAlternate.collectAsStateWithLifecycle()
+    val invert by vm.musicInvert.collectAsStateWithLifecycle()
+    BeamToggleGroup(listOf(
+        multicolorToggle(multicolor) { vm.setMusicMulticolor(it) },
+        iconToggle("Alternate", alternate, Sym.SyncAlt) { vm.setMusicAlternate(it) },
+        iconToggle("Invert", invert, Sym.InvertColors) { vm.musicInvert.value = it },
+    ), height = height)
+}
+
+/** Music preview: the light dots plus live bass / hi-hat meters, in the shared preview card. */
+@Composable
+internal fun MusicPreviewCard(
+    vm: MainViewModel,
+    rows: Int,
+    cols: Int,
+    preview: Map<Int, PreviewFrame>,
+    running: Effect?,
+) {
+    val frame by vm.c.music.frame.collectAsStateWithLifecycle()
+    val on = running == Effect.MUSIC
+    PreviewShell(rows, cols, preview) {
+        Meter("Bass", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
+        VGap(Space.S)
+        Meter("Hi-hat", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
+    }
+}
+
+/**
+ * Right under the preview in both orientations: colour toggles, sound source and the start / stop
+ * button, all at the pads' button height (ControlHeight).
+ */
+@Composable
+internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInput.Source) -> Unit) {
+    val c = vm.c
+    val source by c.musicSource.collectAsStateWithLifecycle()
+    val status by c.music.status.collectAsStateWithLifecycle()
+    val on = running == Effect.MUSIC
+    status?.takeIf { on }?.let {
+        SupportingText(it, Modifier.padding(bottom = Space.S), color = MaterialTheme.colorScheme.error, always = true)
+    }
+    MusicColorToggles(vm)
+    SupportingText(
+        "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
+            "Invert: lights stay on and the beat switches them off.",
+        Modifier.padding(top = Space.S),
+    )
+    VGap(Space.M)
+    // Tonal: "Start music mode" right under it stays the only filled button.
+    BeamSegmented(
+        listOf("Phone audio", "Microphone"),
+        if (source == MusicInput.Source.PHONE) 0 else 1,
+        Modifier.fillMaxWidth(),
+        height = ControlHeight,
+        tonal = true,
+    ) {
+        val s = if (it == 0) MusicInput.Source.PHONE else MusicInput.Source.MIC
+        if (s != source) {
+            c.setMusicSource(s)
+            if (on) onStart(s) // switch source on the fly
+        }
+    }
+    SupportingText(
+        if (source == MusicInput.Source.PHONE)
+            "Everything this phone plays (Spotify, YouTube…), also over Bluetooth or aux."
+        else "The microphone hears the room: use this when the music doesn't come from this phone.",
+        Modifier.padding(top = Space.S),
+    )
+    VGap(Space.M)
+    PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth(), height = ControlHeight) {
+        if (on) vm.stopEffect() else onStart(source)
+    }
+}
+
+@Composable
+internal fun MusicTab(
+    vm: MainViewModel,
+    running: Effect?,
+    multicolor: Boolean,
+    /** True when the mode tiles are the first thing in their pane (landscape). */
+    first: Boolean = false,
+) {
+    val c = vm.c
+    val mode by c.engine.musicMode.collectAsStateWithLifecycle()
+    val delayMs by c.musicDelayMs.collectAsStateWithLifecycle()
+    val sens by c.musicSensitivity.collectAsStateWithLifecycle()
+
+    // Modes
+    SectionHeader("Mode", top = if (first) 0.dp else Space.XL)
+    MusicMode.entries.chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
+            row.forEach { m ->
+                // M3 standard button group of toggle buttons: round at rest, the chosen one turns
+                // square-ish with the accent fill (shape and colour both say "selected").
+                val sel = m == mode
+                val corner by animateDpAsState(if (sel) Corner.L else Corner.XLI, spring(stiffness = Spring.StiffnessMediumLow), label = "corner")
+                val bg by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "bg")
+                val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "fg")
+                Surface(
+                    selected = sel,
+                    onClick = { c.setMusicMode(m) },
+                    modifier = Modifier.weight(1f).height(96.dp),
+                    shape = RoundedCornerShape(corner),
+                    color = bg,
+                    contentColor = fg,
+                ) {
+                    Column(
+                        Modifier.padding(horizontal = Space.S, vertical = Space.S),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(m.icon, null, Modifier.size(24.dp))
+                        VGap(Space.XS)
+                        Text(displayName(m.title), style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (showHints()) {
+                            Text(m.subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+
+    // Hit length: how long the lights stay on after a bass hit (flash modes).
+    val hitMs by c.engine.musicHitMs.collectAsStateWithLifecycle()
+    SectionHeader("Hit length", supporting = "${hitMs.toInt()} ms")
+    Slider(
+        value = hitMs, onValueChange = { c.setMusicHitMs((it / 10).roundToInt() * 10f) },
+        valueRange = 60f..800f,
+    )
+    SupportingText("How long the lights stay on after a bass hit (Bass flash, Bounce, Bass + hats).")
+
+    SectionHeader("Sensitivity", supporting = "${(sens * 100).toInt()}%")
+    Slider(value = sens, onValueChange = { c.setMusicSensitivity(it) })
+    SupportingText("Higher = reacts to softer beats too.")
+    SectionHeader("Sync delay", supporting = "$delayMs ms")
+    Slider(
+        value = delayMs.toFloat(), onValueChange = { c.setMusicDelay((it / 10).toInt() * 10) },
+        valueRange = 0f..500f,
+    )
+    SupportingText(
+        "Lights ahead of the music? Bluetooth radios play late: slide right until the flash lands on the kick (often 150–300 ms).",
+    )
+    VGap(Space.L)
+}
+
+/** Horizontal level bar; the dot lights up briefly on every detected hit. */
+@Composable
+private fun Meter(label: String, value: Float, color: Color, hits: Long) {
+    var lastHits by remember { mutableStateOf(hits) }
+    var flashUntil by remember { mutableStateOf(0L) }
+    if (hits != lastHits) {
+        lastHits = hits
+        flashUntil = System.currentTimeMillis() + 120
+    }
+    val lit = System.currentTimeMillis() < flashUntil
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = H4.Muted, modifier = Modifier.width(56.dp))
+        Box(
+            Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Box(
+                Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight()
+                    .clip(RoundedCornerShape(Corner.XS)).background(color),
+            )
+        }
+        Gap(8.dp)
+        Box(Modifier.size(10.dp).clip(CircleShape).background(if (lit) color else MaterialTheme.colorScheme.outlineVariant))
+    }
+}

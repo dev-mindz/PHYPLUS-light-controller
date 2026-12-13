@@ -51,7 +51,7 @@ import com.h4control.ui.BeamColors
 import com.h4control.ui.CustomEffectEditor
 import com.h4control.ui.DebugScreen
 import com.h4control.ui.DefaultAccent
-import com.h4control.ui.EffectsSheet
+import com.h4control.ui.sheet.EffectsSheet
 import com.h4control.ui.H4
 import com.h4control.ui.H4Theme
 import com.h4control.ui.LocalShowHints

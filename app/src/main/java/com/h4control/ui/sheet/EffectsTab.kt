@@ -1,0 +1,323 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.h4control.ui.sheet
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.effects.CustomEffect
+import com.h4control.effects.Effect
+import com.h4control.effects.EffectMode
+import com.h4control.effects.PreviewFrame
+import com.h4control.ui.BeamSegmented
+import com.h4control.ui.BeamStepper
+import com.h4control.ui.Corner
+import com.h4control.ui.H4
+import com.h4control.ui.MainViewModel
+import com.h4control.ui.SectionHeader
+import com.h4control.ui.Space
+import com.h4control.ui.SupportingText
+import com.h4control.ui.Sym
+import com.h4control.ui.VGap
+import com.h4control.ui.card
+import com.h4control.ui.displayName
+import com.h4control.ui.icon
+import com.h4control.ui.showHints
+
+/**
+ * Effect settings, right under the preview in both orientations (no card of their own, like the
+ * pads toggles): colour toggles, flashes per burst, per light / synced and the effect speed.
+ */
+@Composable
+internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
+    val mode by vm.mode.collectAsStateWithLifecycle()
+    val count by vm.flashCount.collectAsStateWithLifecycle()
+    val invert by vm.invert.collectAsStateWithLifecycle()
+    val alternate by vm.alternate.collectAsStateWithLifecycle()
+    // Same button height as the pads toggles (ControlHeight).
+    ColorToggles(vm, multicolor)
+    val hint = listOfNotNull(
+        "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
+        "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
+        "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
+    )
+    hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
+    VGap(Space.M)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        BeamStepper("$count", count > 1, count < 10, { vm.setFlashCount(count - 1) }, { vm.setFlashCount(count + 1) })
+    }
+    VGap(Space.M)
+    BeamSegmented(
+        listOf("Per light", "Synced"),
+        if (mode == EffectMode.INDEPENDENT) 0 else 1,
+        Modifier.fillMaxWidth(),
+        height = ControlHeight,
+    ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
+    SpeedSlider(vm, top = Space.M)
+}
+
+@Composable
+internal fun EffectsTab(
+    vm: MainViewModel,
+    rows: Int,
+    cols: Int,
+    preview: Map<Int, PreviewFrame>,
+    running: Effect?,
+    hasLights: Boolean,
+    multicolor: Boolean,
+    customs: List<CustomEffect>,
+    onEditCustom: (String?) -> Unit,
+    /** True when the tiles are the first thing in their pane (landscape). */
+    first: Boolean = false,
+) {
+    val mode by vm.mode.collectAsStateWithLifecycle()
+    val count by vm.flashCount.collectAsStateWithLifecycle()
+    val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
+    SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed", top = if (first) 0.dp else Space.XL)
+
+    EFFECT_ORDER.chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
+            row.forEach { e ->
+                // Effects that look exactly like another one on this grid are greyed out.
+                val dup = vm.c.engine.duplicateOf(e, rows, cols, mode)
+                EffectTile(
+                    e.icon, displayName(e.title(count)),
+                    if (dup != null) "= ${displayName(dup.title(count))} on ${rows}x$cols" else e.subtitle(count),
+                    active = running == e, modifier = Modifier.weight(1f),
+                    enabled = dup == null,
+                    onStart = { vm.startEffect(e) }, onStop = { vm.stopEffect() },
+                )
+            }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+
+    // ---- user-made effects
+    SectionHeader("My effects", top = Space.L)
+    val tiles: List<CustomEffect?> = customs + listOf(null) // null = "+ NEW"
+    tiles.chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
+            row.forEach { ce ->
+                if (ce == null) {
+                    OutlinedCard(
+                        onClick = { onEditCustom(null) },
+                        modifier = Modifier.weight(1f).height(96.dp),
+                        shape = RoundedCornerShape(Corner.XLI),
+                        colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(
+                            Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(Sym.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                            VGap(Space.XS)
+                            Text("New effect", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                } else {
+                    Box(Modifier.weight(1f)) {
+                        EffectTile(
+                            Effect.CUSTOM.icon, ce.name, "${ce.steps.size} blocks",
+                            active = running == Effect.CUSTOM && runningTitle == ce.name,
+                            modifier = Modifier.fillMaxWidth(),
+                            onStart = { vm.startCustom(ce) }, onStop = { vm.stopEffect() },
+                        )
+                        IconButton(
+                            onClick = { onEditCustom(ce.id) },
+                            modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
+                        ) { Icon(Sym.MoreVert, "Edit effect", tint = H4.Muted, modifier = Modifier.size(18.dp)) }
+                    }
+                }
+            }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** Order of the built-in effect tiles (three per row). */
+private val EFFECT_ORDER = listOf(
+    Effect.WIG_WAG, Effect.TRIPLE_STROBE, Effect.STACK,
+    Effect.COLOR_SHIFT, Effect.RAPID_STROBE, Effect.PULSE,
+    Effect.GRID_SWEEP, Effect.CHECKERBOARD, Effect.HW_FLASH,
+    Effect.DEMO,
+)
+
+/** Finger down and still this long: the effect starts and runs while held (momentary). */
+private const val HOLD_START_MS = 180L
+
+/**
+ * Tap = toggle. Hold (≥ 300 ms) = momentary: the effect starts on touch and stops on release.
+ */
+@Composable
+private fun EffectTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    active: Boolean,
+    modifier: Modifier,
+    enabled: Boolean = true,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val isActive by rememberUpdatedState(active)
+    val start by rememberUpdatedState(onStart)
+    val stop by rememberUpdatedState(onStop)
+    val scrollBusy by rememberUpdatedState(LocalScrollBusy.current)
+    var pressed by remember { mutableStateOf(false) }
+    // M3 standard button group of toggle buttons: round at rest, squeezes while pressed, and the
+    // running effect turns square-ish with the accent fill.
+    val corner by animateDpAsState(
+        when { pressed -> Corner.M; active -> Corner.L; else -> Corner.XLI },
+        spring(stiffness = Spring.StiffnessMediumLow), label = "corner",
+    )
+    val scheme = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHigh, label = "bg")
+    val fg by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurface, label = "fg")
+    Column(
+        modifier
+            .height(96.dp)
+            .clip(RoundedCornerShape(corner))
+            .background(bg)
+            // Thomas' feature: an effect that looks exactly like another one on this grid (Sweep /
+            // Checker on 1x2) is greyed out as a hint, but stays tappable. Keep this.
+            .alpha(if (enabled || active) 1f else 0.35f)
+            // TalkBack: a toggle button with its state; double-tap = start / stop.
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = if (active) "On" else "Off"
+                onClick { if (isActive) stop() else start(); true }
+            }
+            // Greyed out (looks like another effect on this grid) is only a visual hint: still tappable.
+            // Keyed on Unit, not on `active`: a key change restarts the handler, and starting the
+            // effect while held used to kill the gesture mid-press (tile stuck square, the
+            // release never stopped the effect).
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    try {
+                        // The down is not consumed and nothing starts right away: if the finger moves
+                        // past the touch slop first, the list scrolls and the tile stays untouched.
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // A touch that stops a scrolling / flinging list is not a tap.
+                        if (scrollBusy()) return@awaitEachGesture
+                        pressed = true
+                        val wasActive = isActive
+                        var scrolled = false
+                        val quickUp = withTimeoutOrNull(HOLD_START_MS) {
+                            var upChange: PointerInputChange? = null
+                            while (true) {
+                                val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (ch.changedToUp()) { upChange = ch; break }
+                                if (ch.isConsumed || (ch.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                    scrolled = true
+                                    break
+                                }
+                            }
+                            upChange
+                        }
+                        if (scrolled) {
+                            pressed = false
+                            return@awaitEachGesture
+                        }
+                        if (quickUp != null) { // a plain tap: toggle
+                            quickUp.consume()
+                            pressed = false
+                            if (wasActive) stop() else {
+                                start()
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            return@awaitEachGesture
+                        }
+                        // Held still: momentary mode, on while the finger stays down.
+                        if (!wasActive) {
+                            start()
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        val up = waitForUpOrCancellation()
+                        up?.consume()
+                        pressed = false
+                        val heldMs = (up?.uptimeMillis ?: (down.uptimeMillis + 1_000)) - down.uptimeMillis
+                        when {
+                            up == null -> if (!wasActive) stop() // the list took over: undo the hold
+                            wasActive -> stop()          // tap or hold on a running effect → off
+                            heldMs >= 300 -> stop()      // momentary: released after a hold → off
+                            else -> Unit                 // short tap → stays on
+                        }
+                    } finally {
+                        pressed = false
+                    }
+                }
+            }
+            .padding(horizontal = Space.S, vertical = Space.S),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, Modifier.size(24.dp), tint = fg)
+        VGap(Space.XS)
+        Text(
+            title, color = fg, style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        if (showHints()) {
+            Text(
+                subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

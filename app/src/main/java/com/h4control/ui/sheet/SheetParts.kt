@@ -1,0 +1,259 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.h4control.ui.sheet
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.effects.Effect
+import com.h4control.effects.Morse
+import com.h4control.effects.PreviewFrame
+import com.h4control.ui.BeamToggleGroup
+import com.h4control.ui.Gap
+import com.h4control.ui.GroupToggle
+import com.h4control.ui.H4
+import com.h4control.ui.MainViewModel
+import com.h4control.ui.MiniGrid
+import com.h4control.ui.SectionHeader
+import com.h4control.ui.Space
+import com.h4control.ui.Sym
+import com.h4control.ui.card
+import com.h4control.ui.displayName
+import com.h4control.ui.icon
+import java.util.Locale
+
+/** Fixed height of the preview card, the same on every tab. */
+private val PreviewHeight = 88.dp
+
+/**
+ * Height of the setting buttons under the preview (toggles, per light / synced, sound source,
+ * start music): the M3 small button size (40 dp; the touch target stays 48 dp), the same on
+ * Effects, Pads and Music in both orientations.
+ */
+internal val ControlHeight = 40.dp
+
+/** Live preview: one dot per light, laid out like the real grid. Pinned above the scrolling part. */
+@Composable
+internal fun EffectPreviewCard(
+    vm: MainViewModel,
+    rows: Int,
+    cols: Int,
+    preview: Map<Int, PreviewFrame>,
+    running: Effect?,
+    hasLights: Boolean,
+    morseTab: Boolean = false,
+    padsTab: Boolean = false,
+) {
+    val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
+    val morseCursor by vm.c.engine.morseCursor.collectAsStateWithLifecycle()
+    val morseText by vm.c.engine.morseText.collectAsStateWithLifecycle()
+    if (running == Effect.MORSE && morseText.isNotEmpty()) {
+        // Morse: the preview card shows what is being sent, the current letter lit up.
+        PreviewShell(rows, cols, preview) {
+            Text("Sending", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // M3 three-line pattern (overline, headline, supporting line), inside the same 88 dp card:
+            // 16 + 24 + 20 dp of text fits the 64 dp the card has inside.
+            // Long text: it slides along so the letter being sent stays the third one shown.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace)
+                val measurer = rememberTextMeasurer()
+                val fits = remember(morseText, style, constraints.maxWidth) {
+                    measurer.measure(morseText, style, maxLines = 1).size.width <= constraints.maxWidth
+                }
+                val start = if (fits || morseCursor < 0) 0 else (morseCursor - 2).coerceAtLeast(0)
+                Text(
+                    buildAnnotatedString {
+                        for (i in start until morseText.length) {
+                            val ch = morseText[i]
+                            if (i == morseCursor) {
+                                withStyle(SpanStyle(color = H4.Accent, fontWeight = FontWeight.Black, textDecoration = TextDecoration.Underline)) { append(ch) }
+                            } else {
+                                withStyle(SpanStyle(color = if (morseCursor in 0 until i) H4.Muted else H4.Text)) { append(ch) }
+                            }
+                        }
+                    },
+                    style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false,
+                )
+            }
+            // The code of the letter being sent, on its own line under the text.
+            val code = morseText.getOrNull(morseCursor)?.let { Morse.TABLE[it] }
+            Text(
+                code?.map { if (it == '-') "−" else "·" }?.joinToString(" ") ?: " ",
+                color = H4.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black,
+                letterSpacing = 2.sp, maxLines = 1,
+            )
+        }
+        return
+    }
+    PreviewShell(rows, cols, preview) {
+        Text("Preview", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val pads by vm.padMode.collectAsStateWithLifecycle()
+        val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
+        val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
+        val lightsOff = dark.isNotEmpty()
+        Text(
+            when {
+                // Only on the Pads tab: leaving it fades the pads out, the label switches at once.
+                pads && padsTab -> if (padsStrobe) "Pads · strobe" else "Pads"
+                running != null && !pads -> runningTitle?.let(::displayName) ?: displayName(running.title)
+                padsTab -> "Press a pad"
+                // What the lamps do: short, it fits next to Stop in landscape.
+                morseTab -> if (lightsOff) "Lights off" else "Lights on"
+                else -> "Tap an effect"
+            },
+            color = if ((running != null && !pads) || (pads && padsTab)) H4.Accent else H4.Muted,
+            style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        if (!hasLights) Text("No lights assigned: preview only", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
+    }
+}
+
+/**
+ * The light preview card at the top of every tab: same size, dots and padding everywhere
+ * (effects, pads and Morse show the effect name; music shows the bass / hi-hat meters).
+ */
+@Composable
+internal fun PreviewShell(
+    rows: Int,
+    cols: Int,
+    preview: Map<Int, PreviewFrame>,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().height(PreviewHeight).card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(horizontal = Space.L, vertical = Space.M),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
+        Gap(Space.L)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, content = content)
+    }
+}
+
+/** Multicolor / Alternate / Invert of the effects tab. */
+@Composable
+internal fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = ControlHeight) {
+    val invert by vm.invert.collectAsStateWithLifecycle()
+    val alternate by vm.alternate.collectAsStateWithLifecycle()
+    BeamToggleGroup(listOf(
+        multicolorToggle(multicolor) { vm.setMulticolor(it) },
+        iconToggle("Alternate", alternate, Sym.SyncAlt) { vm.setAlternate(it) },
+        iconToggle("Invert", invert, Sym.InvertColors) { vm.invert.value = it },
+    ), height = height)
+}
+
+/** Effect speed; shared by the effects and the pad strobe. */
+@Composable
+internal fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top: Dp = Space.L, strobe: Boolean = false) {
+    val speed by vm.speed.collectAsStateWithLifecycle()
+    // Strobe: one flash = on + off, so the numbers show the real flash rate (as Rapid strobe).
+    val period = if (strobe) vm.c.engine.strobeFlashMs(speed) * 2 else vm.c.engine.periodMs(speed)
+    SectionHeader(label, supporting = "${String.format(Locale.US, "%.1f", 1000.0 / period)} Hz · $period ms", top = top)
+    Slider(
+        value = speed,
+        onValueChange = { vm.speed.value = it },
+    )
+    SliderEnds("Slow", "Rave")
+}
+
+/** A button-group toggle with a Material icon. */
+internal fun iconToggle(label: String, on: Boolean, icon: ImageVector, onChange: (Boolean) -> Unit) =
+    GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(18.dp)) }, onChange = onChange)
+
+/** Big start / stop action: filled when it starts something, tonal while it runs. */
+@Composable
+internal fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, height: Dp = 56.dp, onClick: () -> Unit) {
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(if (running) Sym.Stop else Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+        Gap(ButtonDefaults.IconSpacing)
+        Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+    if (running) {
+        FilledTonalButton(onClick = onClick, modifier = modifier.height(height), content = content)
+    } else {
+        Button(onClick = onClick, modifier = modifier.height(height), content = content)
+    }
+}
+
+/**
+ * On/off toggle that sits next to a 56 dp action button: same height and full shape, outlined when
+ * off and tonal-filled with a check when on (the Material 3 toggle-button pattern).
+ */
+@Composable
+internal fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(if (on) Sym.Check else Sym.Repeat, null, Modifier.size(ButtonDefaults.IconSize))
+        Gap(ButtonDefaults.IconSpacing)
+        Text("Repeat", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+    val m = modifier.height(56.dp).semantics { stateDescription = if (on) "On" else "Off" }
+    if (on) {
+        FilledTonalButton(onClick = { onChange(false) }, modifier = m, content = content)
+    } else {
+        OutlinedButton(onClick = { onChange(true) }, modifier = m, content = content)
+    }
+}
+
+/** "Slow … Fast" labels under a slider. */
+@Composable
+internal fun SliderEnds(start: String, end: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(start, style = MaterialTheme.typography.labelMedium, color = H4.Muted)
+        Spacer(Modifier.weight(1f))
+        Text(end, style = MaterialTheme.typography.labelMedium, color = H4.Muted)
+    }
+}
+
+/** Multicolor toggle: a half white / half yellow dot, the two lamp colours. */
+internal fun multicolorToggle(on: Boolean, onChange: (Boolean) -> Unit) =
+    GroupToggle("Multicolor", on, icon = {
+        Box(
+            Modifier.size(14.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Lamp)),
+        )
+    }, onChange = onChange)

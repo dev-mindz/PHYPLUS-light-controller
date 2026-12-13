@@ -17,7 +17,11 @@ val appVersionCode = (findProperty("versionCodeOverride") as String?)?.toInt()
 
 android {
     namespace = "com.h4control"
-    compileSdk = 37
+    // 37.2: Compose 1.13 (pulled in by Activity 1.13 / Lifecycle 2.11) needs at least 37.1.
+    // Only the APIs the code can see; runtime behaviour follows targetSdk.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.h4control"

@@ -25,8 +25,9 @@ class LampEffects(
     private val scope: CoroutineScope,
     private val output: EffectOutput,
     private val log: (String) -> Unit = {},
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    val lead = EffectsEngine(scope, output)
+    val lead = EffectsEngine(scope, output, clock)
 
     private val detached = MutableStateFlow<List<EffectsEngine>>(emptyList())
 
@@ -125,7 +126,7 @@ class LampEffects(
     private fun detach(leaving: List<EffectTarget>): Boolean {
         val p = lead.plan ?: return false
         if (leaving.isEmpty() || lead.padMode.value) return false
-        val e = EffectsEngine(scope, output)
+        val e = EffectsEngine(scope, output, clock)
         e.copySettingsFrom(lead)
         e.start(p.effect, leaving, p.rows, p.cols, p.custom)
         detached.update { it + e }

@@ -363,22 +363,19 @@ class LightController(context: Context) {
      * @param final false while dragging (throttled, not persisted), true on release/tap.
      * @param base lamp whose other values (brightness) every lamp takes over; null = each keeps its own.
      */
-    fun setColor(indices: Collection<Int>, color: Float, final: Boolean = true, base: Int? = null) {
-        val states = indices.associateWith { (base?.let(::stateOf) ?: stateOf(it)).copy(color = color.coerceIn(0f, 100f)) }
-        if (final) {
-            commit(states)
-        } else {
-            _live.update { it + states }
-            liveSignal.trySend(Unit)
-        }
-    }
+    fun setColor(indices: Collection<Int>, color: Float, final: Boolean = true, base: Int? = null) =
+        setStates(indices, final, base) { it.copy(color = color.coerceIn(0f, 100f)) }
 
     /**
      * @param final false while dragging (throttled, not persisted), true on release/tap.
      * @param base lamp whose other values (colour) every lamp takes over; null = each keeps its own.
      */
-    fun setBrightness(indices: Collection<Int>, brightness: Float, final: Boolean, base: Int? = null) {
-        val states = indices.associateWith { (base?.let(::stateOf) ?: stateOf(it)).copy(brightness = brightness.coerceIn(1f, 100f)) }
+    fun setBrightness(indices: Collection<Int>, brightness: Float, final: Boolean, base: Int? = null) =
+        setStates(indices, final, base) { it.copy(brightness = brightness.coerceIn(1f, 100f)) }
+
+    /** [change] applied to each lamp's state (or to lamp [base]'s); saved when [final], else live only. */
+    private inline fun setStates(indices: Collection<Int>, final: Boolean, base: Int?, change: (SlotState) -> SlotState) {
+        val states = indices.associateWith { change(base?.let(::stateOf) ?: stateOf(it)) }
         if (final) {
             commit(states)
         } else {

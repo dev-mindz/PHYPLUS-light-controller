@@ -9,9 +9,7 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
-import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
-import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Build
 import kotlinx.coroutines.CompletableDeferred
@@ -49,7 +47,6 @@ class BulbDiagnoser(private val context: Context, private val scope: CoroutineSc
     private val _state = MutableStateFlow(DiagState())
     val state: StateFlow<DiagState> = _state
 
-    private var scanTimeout: Job? = null
     private var job: Job? = null
 
     private val adapter get() =
@@ -62,14 +59,12 @@ class BulbDiagnoser(private val context: Context, private val scope: CoroutineSc
 
     // ---------------------------------------------------------------- scan
 
-    private val scanCallback = object : ScanCallback() {
-        override fun onScanResult(callbackType: Int, result: ScanResult) = add(result)
-        override fun onBatchScanResults(results: MutableList<ScanResult>) = results.forEach(::add)
-        override fun onScanFailed(errorCode: Int) {
-            BleLog.err(null, "diagnose scan failed, error $errorCode")
-            _state.update { it.copy(scanning = false) }
-        }
-    }
+    private val scanner = BleScanner(
+        context, scope, "diagnose scan",
+        isScanning = { _state.value.scanning },
+        setScanning = { on -> _state.update { it.copy(scanning = on) } },
+        onResult = ::add,
+    )
 
     private fun add(r: ScanResult) {
         val rec = r.scanRecord
@@ -104,33 +99,10 @@ class BulbDiagnoser(private val context: Context, private val scope: CoroutineSc
         }
     }
 
-    fun startScan() {
-        val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner ?: return
-        stopScan()
-        _state.update { it.copy(devices = emptyList(), report = null) }
-        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        try {
-            scanner.startScan(emptyList(), settings, scanCallback)
-        } catch (_: SecurityException) {
-            return
-        }
-        _state.update { it.copy(scanning = true) }
-        scanTimeout = scope.launch {
-            delay(20_000)
-            stopScan()
-        }
-    }
+    /** Every device, no filter: the bulb to diagnose may advertise nothing we know. */
+    fun startScan() = scanner.start(emptyList()) { _state.update { it.copy(devices = emptyList(), report = null) } }
 
-    fun stopScan() {
-        scanTimeout?.cancel()
-        scanTimeout = null
-        if (!_state.value.scanning) return
-        try {
-            adapter?.bluetoothLeScanner?.stopScan(scanCallback)
-        } catch (_: Exception) {
-        }
-        _state.update { it.copy(scanning = false) }
-    }
+    fun stopScan() = scanner.stop()
 
     fun sortBySignal() = _state.update { s -> s.copy(devices = s.devices.sortedByDescending { it.advert.rssi }) }
 

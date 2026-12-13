@@ -2,21 +2,17 @@ package com.h4control.ble
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
-import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
-import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.ParcelUuid
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 data class ScannedDevice(
@@ -58,8 +54,6 @@ class LightBus(
 
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning
-
-    private var scanTimeout: Job? = null
 
     private val adapter get() =
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
@@ -168,14 +162,7 @@ class LightBus(
 
     // ---------------------------------------------------------------- scanning
 
-    private val scanCallback = object : ScanCallback() {
-        override fun onScanResult(callbackType: Int, result: ScanResult) = add(result)
-        override fun onBatchScanResults(results: MutableList<ScanResult>) = results.forEach(::add)
-        override fun onScanFailed(errorCode: Int) {
-            BleLog.err(null, "scan failed, error $errorCode")
-            _scanning.value = false
-        }
-    }
+    private val scanner = BleScanner(context, scope, "scan", { _scanning.value }, { _scanning.value = it }, ::add)
 
     private fun add(r: ScanResult) {
         val uuids = r.scanRecord?.serviceUuids.orEmpty()
@@ -221,9 +208,6 @@ class LightBus(
      */
     fun startScan(filtered: Boolean) {
         if (demo) return
-        val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner ?: return
-        stopScan()
-        _scanResults.value = emptyList()
         val filters = if (filtered) {
             listOf(
                 ScanFilter.Builder().setServiceUuid(ParcelUuid(Protocol.SERVICE_UUID)).build(),
@@ -232,29 +216,10 @@ class LightBus(
                 ScanFilter.Builder().setManufacturerData(KingtoProtocol.MANUFACTURER_ID, ByteArray(0)).build(),
             )
         } else emptyList()
-        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        try {
-            scanner.startScan(filters, settings, scanCallback)
-            _scanning.value = true
-        } catch (_: SecurityException) {
-            return
-        }
-        scanTimeout = scope.launch {
-            delay(20_000)
-            stopScan()
-        }
+        scanner.start(filters) { _scanResults.value = emptyList() }
     }
 
-    fun stopScan() {
-        scanTimeout?.cancel()
-        scanTimeout = null
-        if (!_scanning.value) return
-        try {
-            adapter?.bluetoothLeScanner?.stopScan(scanCallback)
-        } catch (_: Exception) {
-        }
-        _scanning.value = false
-    }
+    fun stopScan() = scanner.stop()
 }
 
 const val DEFAULT_KINGTO_PIN = "1234"

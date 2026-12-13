@@ -77,7 +77,14 @@ private const val YELLOW = 0f
 /** Effect speed at start: 0.625 = 240 ms per on/off cycle. */
 const val DEFAULT_SPEED = 0.625f
 
-class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOutput) {
+/**
+ * @param clock wall-clock time in ms; tests pass a virtual clock so recorded frames are exact.
+ */
+class EffectsEngine(
+    private val scope: CoroutineScope,
+    private val out: EffectOutput,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
     private val _running = MutableStateFlow<Effect?>(null)
     val running: StateFlow<Effect?> = _running
 
@@ -304,7 +311,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 if (targets.isEmpty()) return@withLock
                 activeTargets = targets
                 blendMs = blendFor(effect)
-                blendStart = System.currentTimeMillis()
+                blendStart = clock()
                 _running.value = effect
                 _runningTitle.value = custom?.name
                     ?: when (effect) {
@@ -474,7 +481,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         lastLevel[t.index] = brightness
         var outB = brightness
         if (blendMs > 0) {
-            val k = ((System.currentTimeMillis() - blendStart) / blendMs.toFloat()).coerceIn(0f, 1f)
+            val k = ((clock() - blendStart) / blendMs.toFloat()).coerceIn(0f, 1f)
             if (k < 1f) {
                 val e = k * k * (3 - 2 * k)
                 baseline[t.index]?.let { b0 ->
@@ -710,9 +717,9 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
                 // 1) colours and brightness, smoothly: white → yellow while fading 100 → 20 → 100 %.
                 _runningTitle.value = "DEMO · COLORS"
                 val sweepMs = 6_000L
-                val start = System.currentTimeMillis()
+                val start = clock()
                 while (true) {
-                    val k = ((System.currentTimeMillis() - start) / sweepMs.toFloat()).coerceAtMost(1f)
+                    val k = ((clock() - start) / sweepMs.toFloat()).coerceAtMost(1f)
                     demoColor = 100f - 100f * k
                     demoBright = 100f
                     val level = (60.0 + 40.0 * cos(2 * PI * k)).toFloat() // 100 → 20 → 100 %
@@ -761,7 +768,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         var lastBass = first.bassHits
         var lastHat = first.hatHits
         var mode = musicMode.value
-        var prev = System.currentTimeMillis()
+        var prev = clock()
 
         fun colourFor(x: EffectTarget, fixed: Float? = null): Float = when {
             fixed != null -> fixed
@@ -792,7 +799,7 @@ class EffectsEngine(private val scope: CoroutineScope, private val out: EffectOu
         t.forEach { put(it, it.color, 0f) }
         while (true) {
             val f = feed()
-            val now = System.currentTimeMillis()
+            val now = clock()
             val dt = (now - prev).coerceIn(1, 200).toFloat()
             prev = now
             if (musicMode.value != mode) {

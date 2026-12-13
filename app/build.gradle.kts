@@ -98,6 +98,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     testImplementation("junit:junit:4.13.2")
+    // Virtual time for FrameRecordingTest (the refactoring safety net).
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 
     // Screenshots for the README (ScreenshotTest, only with -Pscreenshots): the real app on Robolectric.
     testImplementation(composeBom)

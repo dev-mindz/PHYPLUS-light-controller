@@ -50,7 +50,7 @@ class LampEffects(
     @OptIn(ExperimentalCoroutinesApi::class)
     val shown: StateFlow<Pair<Effect, String?>?> = detached.flatMapLatest { list ->
         val engines = listOf(lead) + list
-        combine(engines.flatMap { listOf(it.running, it.runningTitle) }) { v ->
+        combine(engines.flatMap { listOf<StateFlow<Any?>>(it.running, it.runningTitle) }) { v ->
             engines.indices.firstNotNullOfOrNull { i -> (v[2 * i] as Effect?)?.let { it to v[2 * i + 1] as String? } }
         }
     }.stateIn(scope, SharingStarted.Eagerly, null)

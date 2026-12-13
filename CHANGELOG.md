@@ -5,6 +5,9 @@
   paths replaced by imports, small shared helpers (enum lookup, Kingto default PIN, kelvin), the
   app's screens as an enum. New safety-net tests: every frame every effect sends (869 recorded
   cases) and the exact text presets and custom effects are saved as.
+- Internal: the largest source files are split up (effects engine, controller, settings, lamp
+  connection, effects sheet, setup / main / debug screens); PHYPLUS and Kingto lamps each have their
+  own protocol driver. No visible changes.
 
 ## 0.21
 - Main screen: changing colour or brightness glides the lamps there in 0.2 s instead of a hard

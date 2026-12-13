@@ -129,17 +129,22 @@ minSdk 26 (Android 8), target/compile SDK 35.
 |---|---|
 | `ble/Protocol.kt` | Frames + CRC-8 (poly `0xC9`, init `0x99`), decoder for the log |
 | `ble/LightConnection.kt` | One GATT link: connect, CCCD, ACK flow control (max 2 frames in flight), "latest wins" colour frames, auto-reconnect |
+| `ble/PhyplusDriver.kt`, `ble/KingtoDriver.kt` | What differs per lamp family (behind `LampDriver`): characteristics, handshake, colour frames, notifications |
 | `ble/LightBus.kt` | All links + scanner, Blink, synced firmware flash |
 | `ble/BleLog.kt` | Ring-buffer log and per-lamp statistics |
 | `data/SettingsRepository.kt` | DataStore: grid, MAC → slot, names, colour/brightness, presets, custom effects |
-| `effects/EffectsEngine.kt` | All effects, pads and music mode (coroutines) |
+| `data/Models.kt`, `data/Preset.kt` | Slots, app config, and the text format presets are saved as |
+| `effects/EffectsEngine.kt` | All effects, pads and Morse (coroutines); music, custom and demo loops in `MusicLoop.kt`, `CustomLoop.kt`, `DemoLoop.kt` |
+| `effects/Grid.kt` | Lamp geometry: left / right, sweep order, wave offsets, effects that look alike on small grids |
 | `effects/CustomEffect.kt` | Model and storage format of custom effects |
 | `audio/AudioAnalyzer.kt` | Bass / hi-hat / level + beat detection with auto gain (pure Kotlin, unit-tested) |
 | `audio/MusicInput.kt` | Audio input: Visualizer (phone output) or AudioRecord (mic) |
 | `service/LightService.kt` | Foreground service (`connectedDevice` + `microphone`) while an effect runs |
-| `LightController.kt` | Glue: state, 50 ms slider throttle, restore/panic, debug tools |
+| `LightController.kt` | Glue: state, 50 ms slider throttle, restore/panic |
+| `PresetManager.kt`, `EffectPrefs.kt`, `DebugTools.kt` | Presets; saved Music / Morse / speed settings; raw console, rate test, log header |
 | `TestRunner.kt` | Test sequence on the debug screen |
-| `ui/` | Main screen, effects/pads/music sheet, effect editor, setup, debug screen |
+| `ui/` | Main screen, effect editor, setup, debug screen (one file per tab) |
+| `ui/sheet/` | Effects sheet: one file per tab (Effects, Pads, Music, Morse) plus shared parts |
 
 Tests (`app/src/test/`): `ProtocolTest` (frames against the constants in the original app) and
 `AudioAnalyzerTest` (kick/hi-hat detection on synthetic audio).

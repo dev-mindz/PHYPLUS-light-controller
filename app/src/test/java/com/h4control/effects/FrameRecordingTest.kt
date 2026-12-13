@@ -309,7 +309,7 @@ class FrameRecordingTest {
     /** Per-lamp effects (LampEffects): deselect, morse on one lamp, sync, release, stop. */
     private fun lampEffectsCases() {
         case("LAMPS/scenario") {
-            val fx = LampEffects(scope, output(this), { log("log $it") }, clock)
+            val fx = LampEffects(scope, output(this), clock) { log("log $it") }
             val lead = fx.lead
             val all = grid(2, 2)
             lead.start(Effect.RAPID_STROBE, all, 2, 2, handOver = fx.prepareLead(all))

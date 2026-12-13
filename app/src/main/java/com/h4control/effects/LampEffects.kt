@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
 class LampEffects(
     private val scope: CoroutineScope,
     private val output: EffectOutput,
-    private val log: (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
+    private val log: (String) -> Unit = {},
 ) {
     val lead = EffectsEngine(scope, output, clock)
 

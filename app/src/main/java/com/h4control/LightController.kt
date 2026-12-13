@@ -140,7 +140,7 @@ class LightController(context: Context) {
     // ------------------------------------------------------------ music mode
 
     val music = MusicInput()
-    private val prefs = EffectPrefs(app)
+    internal val prefs = EffectPrefs(app)
 
     // ------------------------------------------------------------ morse
 

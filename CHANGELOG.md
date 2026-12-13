@@ -8,6 +8,9 @@
 - Internal: the largest source files are split up (effects engine, controller, settings, lamp
   connection, effects sheet, setup / main / debug screens); PHYPLUS and Kingto lamps each have their
   own protocol driver. No visible changes.
+- Internal: the Music, Morse and effect-speed settings moved from three SharedPreferences files
+  into a DataStore, like the rest of the settings. The first start of this version carries the
+  saved values over and deletes the old files.
 
 ## 0.21
 - Main screen: changing colour or brightness glides the lamps there in 0.2 s instead of a hard

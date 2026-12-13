@@ -141,7 +141,7 @@ minSdk 26 (Android 8), target/compile SDK 35.
 | `audio/MusicInput.kt` | Audio input: Visualizer (phone output) or AudioRecord (mic) |
 | `service/LightService.kt` | Foreground service (`connectedDevice` + `microphone`) while an effect runs |
 | `LightController.kt` | Glue: state, 50 ms slider throttle, restore/panic |
-| `PresetManager.kt`, `EffectPrefs.kt`, `DebugTools.kt` | Presets; saved Music / Morse / speed settings; raw console, rate test, log header |
+| `PresetManager.kt`, `EffectPrefs.kt`, `DebugTools.kt` | Presets; saved Music / Morse / speed settings (own DataStore); raw console, rate test, log header |
 | `TestRunner.kt` | Test sequence on the debug screen |
 | `ui/` | Main screen, effect editor, setup, debug screen (one file per tab) |
 | `ui/sheet/` | Effects sheet: one file per tab (Effects, Pads, Music, Morse) plus shared parts |

@@ -91,6 +91,9 @@ class ScreenshotTest {
         runCatching { runBlocking { c.engine.stop(fade = false) } }
         // This test's own Application controller is unused by the screen: stop it.
         val own = ApplicationProvider.getApplicationContext<H4App>().controller
+        // Music/Morse/speed settings live in a DataStore that outlives the test: start the next
+        // test from the defaults, as it did with SharedPreferences.
+        runBlocking { own.prefs.clear() }
         if (own !== c) own.scope.cancel()
     }
 

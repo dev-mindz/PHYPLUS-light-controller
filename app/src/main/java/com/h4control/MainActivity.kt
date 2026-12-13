@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +54,7 @@ import com.h4control.ui.H4
 import com.h4control.ui.H4Theme
 import com.h4control.ui.LocalShowHints
 import com.h4control.ui.MainScreen
+import com.h4control.ui.MaxContentWidth
 import com.h4control.ui.MainViewModel
 import com.h4control.ui.SetupScreen
 import com.h4control.ui.SlideOverScreen
@@ -147,10 +146,7 @@ class MainActivity : ComponentActivity() {
                         Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding(),
                         contentAlignment = Alignment.TopCenter,
                     ) {
-                        // Landscape uses two panes, so it may grow to the M3 maximum of 1040 dp.
-                        val screen = LocalConfiguration.current
-                        val wide = screen.screenWidthDp > screen.screenHeightDp
-                        Box(Modifier.widthIn(max = if (wide) 1040.dp else 640.dp).fillMaxSize()) { App() }
+                        MaxContentWidth { App() }
                     }
                 }
             }

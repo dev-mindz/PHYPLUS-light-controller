@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -26,9 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -74,7 +71,6 @@ fun SlideOverScreen(onClosed: () -> Unit, content: @Composable (close: () -> Uni
             }
         }
 
-        val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
         AnimatedVisibility(
             visibleState = state,
             enter = slideInHorizontally(tween(400)) { it / 5 } + fadeIn(tween(250, delayMillis = 100)),
@@ -95,7 +91,7 @@ fun SlideOverScreen(onClosed: () -> Unit, content: @Composable (close: () -> Uni
                     .windowInsetsPadding(WindowInsets.safeDrawing),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                Box(Modifier.widthIn(max = if (wide) 1040.dp else 640.dp).fillMaxSize()) { content(close) }
+                MaxContentWidth { content(close) }
             }
         }
     }

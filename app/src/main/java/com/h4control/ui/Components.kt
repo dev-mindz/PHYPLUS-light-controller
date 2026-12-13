@@ -1,7 +1,9 @@
 package com.h4control.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -174,6 +176,18 @@ fun ConnectedGroupFace(
                 CompositionLocalProvider(LocalContentColor provides fg) { item(i, checked) }
             }
         }
+    }
+}
+
+/**
+ * Keeps [content] at a readable phone-like width, centred at the top: at most 640 dp, or the M3
+ * maximum of 1040 dp when the space is wider than tall (landscape uses two panes). Measured from
+ * the space itself, so it is right from the first frame, also inside a dialog window.
+ */
+@Composable
+fun MaxContentWidth(content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = if (maxWidth > maxHeight) 1040.dp else 640.dp).fillMaxSize()) { content() }
     }
 }
 

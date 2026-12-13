@@ -3,10 +3,8 @@ package com.h4control.effects
 import com.h4control.audio.MusicFrame
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.pow
 import kotlinx.coroutines.CoroutineScope
@@ -19,67 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
-
-/** In title/subtitle, "#" is replaced by the flash count set on the effects page. */
-enum class Effect(val title: String, val subtitle: String, val builtIn: Boolean = true) {
-    WIG_WAG("WIG-WAG", "Left / right flash"),
-    TRIPLE_STROBE("#x STROBE", "#x left, #x right"),
-    STACK("STACK", "#x on, then #x off"),
-    GRID_SWEEP("SWEEP", "Knight Rider"),
-    CHECKERBOARD("CHECKER", "Diagonal flash"),
-    PULSE("PULSE", "Breathing"),
-    COLOR_SHIFT("COLOR SHIFT", "White to yellow fade"),
-    RAPID_STROBE("RAPID STROBE", "All lights"),
-    HW_FLASH("HW FLASH", "Built-in firmware"),
-    DEMO("DEMO", "Showcase of everything"),
-    CUSTOM("CUSTOM", "Your own blocks", builtIn = false),
-    MUSIC("MUSIC", "Follows the beat", builtIn = false),
-    MORSE("MORSE", "Flashes a text in Morse code", builtIn = false);
-
-    fun title(count: Int) = title.replace("#", count.toString())
-    fun subtitle(count: Int) = subtitle.replace("#", count.toString())
-}
-
-enum class EffectMode { INDEPENDENT, SYNCHRONIZED }
-
-/** What music mode does with the sound. */
-enum class MusicMode(val title: String, val subtitle: String) {
-    BASS_FLASH("BASS FLASH", "All flash on the kick"),
-    BASS_PULSE("BASS PULSE", "Brightness = bass"),
-    BOUNCE("BOUNCE", "Kick: left, right, …"),
-    BASS_HATS("BASS + HATS", "Kick yellow, hi-hat white"),
-    SPLIT("SPLIT", "Left bass, right hi-hats"),
-    METER("LEVEL METER", "More volume, more lights"),
-}
-
-data class EffectTarget(val index: Int, val row: Int, val col: Int)
-
-/** What the engine drives. Brightness 0 means "off". */
-interface EffectOutput {
-    fun frame(index: Int, color: Float, brightness: Float)
-    /** Firmware flash on / off for the lamps at these slot indices. */
-    suspend fun hwFlash(indices: List<Int>, on: Boolean)
-
-    /** The lamp's current solid colour (read every frame, so it can change mid-effect). */
-    fun colorOf(index: Int): Float
-
-    /** The lamp's own brightness setting: effects never go brighter than this. */
-    fun brightnessOf(index: Int): Float
-
-    /** What the lamp shows without an effect (0 when the lights are switched off on the main screen). */
-    fun restBrightnessOf(index: Int): Float = brightnessOf(index)
-}
-
-data class PreviewFrame(val color: Float, val brightness: Float)
-
-const val DEFAULT_HIT_MS = 180f
-
-private const val WHITE = 100f
-private const val YELLOW = 0f
-
-/** Effect speed at start: 0.625 = 240 ms per on/off cycle. */
-const val DEFAULT_SPEED = 0.625f
 
 /**
  * @param clock wall-clock time in ms; tests pass a virtual clock so recorded frames are exact.
@@ -87,7 +24,7 @@ const val DEFAULT_SPEED = 0.625f
 class EffectsEngine(
     private val scope: CoroutineScope,
     private val out: EffectOutput,
-    private val clock: () -> Long = System::currentTimeMillis,
+    internal val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val _running = MutableStateFlow<Effect?>(null)
     val running: StateFlow<Effect?> = _running
@@ -108,8 +45,9 @@ class EffectsEngine(
      * e.g. 3× yellow left, 3× yellow right, 3× white left, 3× white right.
      */
     val alternate = MutableStateFlow(false)
-    @Volatile private var round = 0
-    private fun nextRound() { round++ }
+    @Volatile internal var round = 0
+        private set
+    internal fun nextRound() { round++ }
 
     /** Flashes per burst for #x STROBE and STACK. */
     val flashCount = MutableStateFlow(3)
@@ -153,14 +91,15 @@ class EffectsEngine(
 
     /** How long a bass hit keeps the lights on (decay time of the flash, ms). */
     val musicHitMs = MutableStateFlow(DEFAULT_HIT_MS)
-    @Volatile private var musicFeed: (() -> MusicFrame)? = null
+    @Volatile internal var musicFeed: (() -> MusicFrame)? = null
+        private set
 
     fun startMusic(feed: () -> MusicFrame, targets: List<EffectTarget>, rows: Int, cols: Int, handOver: Boolean = false) {
         musicFeed = feed
         start(Effect.MUSIC, targets, rows, cols, handOver = handOver)
     }
 
-    private fun musicTitle() = "MUSIC · ${musicMode.value.title}"
+    internal fun musicTitle() = "MUSIC · ${musicMode.value.title}"
 
     // ------------------------------------------------------------------- morse
 
@@ -205,7 +144,7 @@ class EffectsEngine(
         }
     }
 
-    private val _runningTitle = MutableStateFlow<String?>(null)
+    internal val _runningTitle = MutableStateFlow<String?>(null)
     /** Name of what is running, e.g. "5x STROBE" or a custom effect's name. */
     val runningTitle: StateFlow<String?> = _runningTitle
 
@@ -221,12 +160,12 @@ class EffectsEngine(
     private val flip = HashMap<Int, Boolean>()
 
     // DEMO mode overrides the lamps' own colour / brightness while it runs.
-    @Volatile private var demoColor: Float? = null
-    @Volatile private var demoBright: Float? = null
+    @Volatile internal var demoColor: Float? = null
+    @Volatile internal var demoBright: Float? = null
     private fun colorOf(i: Int) = demoColor ?: out.colorOf(i)
     private fun brightnessOf(i: Int) = demoBright ?: out.brightnessOf(i)
 
-    private val EffectTarget.color: Float get() = colorOf(index)
+    internal val EffectTarget.color: Float get() = colorOf(index)
 
     /** Full on/off cycle length in ms for the current speed (1500 ms … 80 ms, exponential). */
     fun periodMs(s: Float = speed.value): Long = (1500.0 * (80.0 / 1500.0).pow(s.toDouble())).toLong()
@@ -463,7 +402,7 @@ class EffectsEngine(
      * @param level 0–100 % *of the lamp's own brightness* (50 % lamp + level 100 = 50 % out).
      */
     @Synchronized
-    private fun emit(
+    internal fun emit(
         t: EffectTarget,
         color: Float,
         levelIn: Float,
@@ -499,10 +438,10 @@ class EffectsEngine(
         out.frame(t.index, c, outB)
     }
 
-    private fun show(list: List<EffectTarget>, on: Boolean, color: Float? = null, brightness: Float = 100f) =
+    internal fun show(list: List<EffectTarget>, on: Boolean, color: Float? = null, brightness: Float = 100f) =
         list.forEach { emit(it, color ?: it.color, if (on) brightness else 0f) }
 
-    private suspend fun run(effect: Effect, t: List<EffectTarget>, rows: Int, cols: Int) {
+    internal suspend fun run(effect: Effect, t: List<EffectTarget>, rows: Int, cols: Int) {
         val sync = mode.value == EffectMode.SYNCHRONIZED
         fun side(x: EffectTarget): Int = if (sync) 0 else physicalSide(x.row, x.col, rows, cols)
         val a = t.filter { side(it) == 0 }
@@ -638,267 +577,13 @@ class EffectsEngine(
 
     // ------------------------------------------------------------------- lamp order
 
-    /**
-     * Every lamp once, in a path through the grid that moves left to right: column by column,
-     * down the first column, up the next (snake). 1xN and Nx1 grids are simply left to right.
-     */
-    fun sweepPath(t: List<EffectTarget>, rows: Int, cols: Int): List<EffectTarget> =
-        if (cols <= 1) t.sortedBy { it.row }
-        else t.sortedWith(compareBy<EffectTarget> { it.col }.thenBy { if (it.col % 2 == 0) it.row else -it.row })
+    /** Every lamp once, in sweep order (see [sweepOrder]). */
+    fun sweepPath(t: List<EffectTarget>, rows: Int, cols: Int): List<EffectTarget> = sweepOrder(t, rows, cols)
 
-    /** Phase offset per lamp for wave effects: spread evenly over one cycle along [sweepPath]. */
-    fun waveOffsets(t: List<EffectTarget>, rows: Int, cols: Int, sync: Boolean): Map<Int, Double> {
-        val path = sweepPath(t, rows, cols)
-        return path.withIndex().associate { (k, x) ->
-            x.index to if (sync || path.size <= 1) 0.0 else 2 * PI * k / path.size
-        }
-    }
+    /** Phase offset per lamp for wave effects (see [waveOffsetsOf]). */
+    fun waveOffsets(t: List<EffectTarget>, rows: Int, cols: Int, sync: Boolean): Map<Int, Double> =
+        waveOffsetsOf(t, rows, cols, sync)
 
-    // ------------------------------------------------------------------- duplicates
-
-    /**
-     * On small grids some effects produce exactly the same on/off pattern (e.g. on 1x2 SWEEP and
-     * CHECKER are both "left, right, left, …" like WIG-WAG). Returns the earlier effect this one
-     * duplicates for this grid and mode, or null when it looks different.
-     */
-    fun duplicateOf(e: Effect, rows: Int, cols: Int, m: EffectMode = mode.value): Effect? {
-        val candidates = listOf(Effect.WIG_WAG, Effect.GRID_SWEEP, Effect.CHECKERBOARD)
-        if (e !in candidates) return null
-        val mine = pattern(e, rows, cols, m) ?: return null
-        return candidates.takeWhile { it != e }.firstOrNull { other -> pattern(other, rows, cols, m)?.let { sameCycle(it, mine) } == true }
-    }
-
-    /** One cycle of lit-lamp sets, one entry per half-period step (as run() plays them). */
-    private fun pattern(e: Effect, rows: Int, cols: Int, m: EffectMode): List<Set<Int>>? {
-        val sync = m == EffectMode.SYNCHRONIZED
-        val all = (0 until rows * cols).toSet()
-        fun row(i: Int) = i / cols
-        fun col(i: Int) = i % cols
-        fun side(i: Int) = if (sync) 0 else physicalSide(row(i), col(i), rows, cols)
-        return when (e) {
-            Effect.WIG_WAG -> listOf(all.filter { side(it) == 0 }.toSet(), all.filter { side(it) == 1 }.toSet())
-            Effect.CHECKERBOARD ->
-                if (sync) listOf(all, emptySet())
-                else listOf(all.filter { (row(it) + col(it)) % 2 == 0 }.toSet(), all.filter { (row(it) + col(it)) % 2 != 0 }.toSet())
-            Effect.GRID_SWEEP -> {
-                val path = sweepPath(all.map { EffectTarget(it, row(it), col(it)) }, rows, cols).map { setOf(it.index) }
-                val n = path.size
-                if (n <= 1) listOf(path.firstOrNull() ?: all, emptySet())
-                else bounceOrder(n).map { path[it] }
-            }
-            else -> null
-        }
-    }
-
-    /** Same sequence, possibly starting at another step. */
-    private fun sameCycle(a: List<Set<Int>>, b: List<Set<Int>>): Boolean =
-        a.size == b.size && a.indices.any { k -> a.indices.all { i -> a[(i + k) % a.size] == b[i] } }
-
-    // ------------------------------------------------------------------- demo
-
-    /**
-     * Showcase: a smooth sweep through every colour and brightness, then each effect for a few
-     * seconds, each in another colour / brightness. Loops until stopped.
-     */
-    private suspend fun runDemo(t: List<EffectTarget>, rows: Int, cols: Int) {
-        val looks = listOf(WHITE to 100f, 50f to 70f, YELLOW to 100f, WHITE to 45f, YELLOW to 60f, 50f to 100f)
-        val order = listOf(
-            Effect.WIG_WAG, Effect.TRIPLE_STROBE, Effect.STACK, Effect.GRID_SWEEP,
-            Effect.CHECKERBOARD, Effect.PULSE, Effect.COLOR_SHIFT, Effect.RAPID_STROBE,
-        )
-        try {
-            while (true) {
-                // 1) colours and brightness, smoothly: white → yellow while fading 100 → 20 → 100 %.
-                _runningTitle.value = "DEMO · COLORS"
-                val sweepMs = 6_000L
-                val start = clock()
-                while (true) {
-                    val k = ((clock() - start) / sweepMs.toFloat()).coerceAtMost(1f)
-                    demoColor = 100f - 100f * k
-                    demoBright = 100f
-                    val level = (60.0 + 40.0 * cos(2 * PI * k)).toFloat() // 100 → 20 → 100 %
-                    t.forEach { emit(it, it.color, level, allowMulti = false, invertible = false) }
-                    if (k >= 1f) break
-                    delay(40)
-                }
-                // 2) every effect for a few seconds, each with its own look.
-                order.filter { duplicateOf(it, rows, cols) == null }.forEachIndexed { i, e ->
-                    val (c, b) = looks[i % looks.size]
-                    demoColor = c
-                    demoBright = b
-                    _runningTitle.value = "DEMO · ${e.title(flashCount.value)}"
-                    show(t, false)
-                    withTimeoutOrNull(if (e == Effect.PULSE || e == Effect.COLOR_SHIFT) 7_000L else 5_000L) {
-                        run(e, t, rows, cols)
-                    }
-                }
-            }
-        } finally {
-            demoColor = null
-            demoBright = null
-        }
-    }
-
-    // ------------------------------------------------------------------- music
-
-    private suspend fun runMusic(t: List<EffectTarget>, rows: Int, cols: Int) {
-        val feed = musicFeed ?: awaitCancellation()
-        // Physical left / right, like custom effects.
-        fun sideOf(x: EffectTarget): Int = physicalSide(x.row, x.col, rows, cols)
-        val left = t.filter { sideOf(it) == 0 }
-        val right = t.filter { sideOf(it) == 1 }.ifEmpty { left }
-        val meterOrder = t.sortedWith(compareBy({ it.col }, { it.row }))
-
-        val env = HashMap<Int, Float>()       // flash level 0…1 per lamp
-        val tau = HashMap<Int, Float>()       // its decay time in ms
-        val hitColor = HashMap<Int, Float>()  // colour of the current flash
-        val sent = HashMap<Int, Pair<Float, Float>>()
-        val flipM = HashMap<Int, Boolean>()
-        var bounce = 0
-        val first = feed()
-        var lastBass = first.bassHits
-        var lastHat = first.hatHits
-        var mode = musicMode.value
-        var prev = clock()
-
-        fun colourFor(x: EffectTarget, fixed: Float? = null): Float = when {
-            fixed != null -> fixed
-            musicMulticolor.value -> {
-                val f = !(flipM[x.index] ?: true); flipM[x.index] = f
-                if (f) YELLOW else WHITE
-            }
-            musicAlternate.value -> if (round % 2 == 0) YELLOW else WHITE
-            else -> x.color
-        }
-        fun hit(list: List<EffectTarget>, strength: Float, decayMs: Float, fixed: Float? = null) = list.forEach {
-            env[it.index] = strength
-            tau[it.index] = decayMs
-            hitColor[it.index] = colourFor(it, fixed)
-        }
-        // Steady colour for the continuous modes: swaps on the kick with MULTICOLOR / ALTERNATE.
-        val steady = HashMap<Int, Float>()
-        fun put(x: EffectTarget, color: Float, level: Float) {
-            val l = if (level < 3f) 0f else level.coerceAtMost(100f)
-            val p = sent[x.index]
-            if (p != null && abs(p.first - color) < 0.5f && abs(p.second - l) < 2f &&
-                !(l == 0f && p.second != 0f)
-            ) return
-            sent[x.index] = color to l
-            emit(x, color, l, allowMulti = false)
-        }
-
-        t.forEach { put(it, it.color, 0f) }
-        while (true) {
-            val f = feed()
-            val now = clock()
-            val dt = (now - prev).coerceIn(1, 200).toFloat()
-            prev = now
-            if (musicMode.value != mode) {
-                mode = musicMode.value
-                env.clear(); steady.clear()
-                _runningTitle.value = musicTitle()
-            }
-            val bassHit = f.bassHits != lastBass
-            val hatHit = f.hatHits != lastHat
-            lastBass = f.bassHits
-            lastHat = f.hatHits
-            if (bassHit) nextRound()
-
-            when (mode) {
-                // Hit length slider: scales every bass flash (the defaults were 170 / 220 / 200 ms).
-                MusicMode.BASS_FLASH -> if (bassHit) hit(t, 1f, musicHitMs.value * 0.95f)
-                MusicMode.BOUNCE -> if (bassHit) {
-                    hit(if (bounce % 2 == 0) left else right, 1f, musicHitMs.value * 1.2f)
-                    bounce++
-                }
-                MusicMode.BASS_HATS -> {
-                    if (bassHit) hit(t, 1f, musicHitMs.value * 1.1f, YELLOW)
-                    else if (hatHit) t.filter { (env[it.index] ?: 0f) < 0.35f }.let { hit(it, 0.8f, 60f, WHITE) }
-                }
-                else -> if (bassHit && (musicMulticolor.value || musicAlternate.value)) t.forEach { steady[it.index] = colourFor(it) }
-            }
-
-            // Decay the flashes.
-            env.keys.toList().forEach { k ->
-                env[k] = env.getValue(k) * exp(-dt / (tau[k] ?: 150f))
-            }
-
-            when (mode) {
-                MusicMode.BASS_FLASH, MusicMode.BOUNCE, MusicMode.BASS_HATS -> t.forEach {
-                    put(it, hitColor[it.index] ?: it.color, (env[it.index] ?: 0f) * 100f)
-                }
-                MusicMode.BASS_PULSE -> {
-                    val lvl = (f.bass.coerceIn(0f, 1f)).pow(1.4f) * 100f
-                    t.forEach { put(it, steady[it.index] ?: it.color, lvl) }
-                }
-                MusicMode.SPLIT -> {
-                    val bl = f.bass.coerceIn(0f, 1f).pow(1.3f) * 100f
-                    val hl = f.hats.coerceIn(0f, 1f).pow(1.3f) * 100f
-                    val sameLamp = left == right
-                    t.forEach {
-                        val isLeft = sideOf(it) == 0
-                        val lvl = if (sameLamp) maxOf(bl, hl) else if (isLeft) bl else hl
-                        val c = steady[it.index] ?: if (musicMulticolor.value) (if (isLeft) YELLOW else WHITE) else it.color
-                        put(it, c, lvl)
-                    }
-                }
-                MusicMode.METER -> {
-                    val n = meterOrder.size
-                    val v = f.level.coerceIn(0f, 1f) * n
-                    meterOrder.forEachIndexed { i, x -> put(x, steady[x.index] ?: x.color, (v - i).coerceIn(0f, 1f) * 100f) }
-                }
-            }
-            delay(25)
-        }
-    }
-
-    // ------------------------------------------------------------------- custom effects
-
-    private suspend fun runCustom(ce: CustomEffect, t: List<EffectTarget>, rows: Int, cols: Int) {
-        // LEFT / RIGHT are physical sides here, independent of PER LIGHT / SYNCED.
-        fun sideOf(x: EffectTarget): Int = physicalSide(x.row, x.col, rows, cols)
-        fun sel(tg: Target): List<EffectTarget> = when (tg) {
-            Target.All -> t
-            Target.Left -> t.filter { sideOf(it) == 0 }
-            Target.Right -> t.filter { sideOf(it) == 1 }
-            is Target.Slot -> t.filter { it.index == tg.index }
-        }
-        val colour = HashMap<Int, Float>()
-        val on = HashMap<Int, Boolean>()
-        fun put(list: List<EffectTarget>, state: Boolean) = list.forEach {
-            on[it.index] = state
-            emit(it, colour[it.index] ?: it.color, if (state) 100f else 0f)
-        }
-        val half = { (periodMs() / 2).coerceAtLeast(30) }
-
-        put(t, false)
-        if (ce.steps.isEmpty()) awaitCancellation()
-        while (true) {
-            var spent = 0L
-            for (s in ce.steps) {
-                val g = sel(s.target)
-                when (s.type) {
-                    StepType.FLASH -> repeat(s.value.coerceIn(1, 50)) {
-                        val h = half()
-                        put(g, true); delay(h)
-                        put(g, false); delay(h)
-                        spent += 2 * h
-                    }
-                    StepType.ON -> put(g, true)
-                    StepType.OFF -> put(g, false)
-                    StepType.WAIT -> {
-                        val ms = s.value.coerceIn(10, 60_000).toLong()
-                        delay(ms)
-                        spent += ms
-                    }
-                    StepType.COLOR -> g.forEach {
-                        if (s.value < 0) colour.remove(it.index) else colour[it.index] = s.value.toFloat()
-                        if (on[it.index] == true) emit(it, colour[it.index] ?: it.color, 100f)
-                    }
-                }
-            }
-            nextRound()
-            if (spent < 50) delay(100) // a loop without flashes or waits must not spin
-        }
-    }
+    /** The earlier effect [e] looks exactly like on this grid and mode, or null (see [duplicateEffectOf]). */
+    fun duplicateOf(e: Effect, rows: Int, cols: Int, m: EffectMode = mode.value): Effect? = duplicateEffectOf(e, rows, cols, m)
 }

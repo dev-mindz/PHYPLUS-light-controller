@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,24 +16,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,26 +43,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.h4control.ble.DEFAULT_KINGTO_PIN
 import com.h4control.ble.LampKind
 import com.h4control.ble.LinkState
 import com.h4control.data.MAX_DIM
@@ -394,7 +379,7 @@ private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) =
     )
 
 @Composable
-private fun BlinkButton(state: String?, onClick: () -> Unit) {
+internal fun BlinkButton(state: String?, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         enabled = state == null,
@@ -420,180 +405,4 @@ private fun Badge(text: String, color: Color) {
         Modifier.clip(CircleShape).background(color.copy(alpha = 0.15f))
             .padding(horizontal = Space.L, vertical = Space.S + 2.dp),
     ) { Text(text, color = color, style = MaterialTheme.typography.labelLarge) }
-}
-
-@Composable
-private fun MappingTile(
-    slot: Slot,
-    deviceName: String?,
-    link: LinkState?,
-    targeted: Boolean,
-    compact: Boolean,
-    blinkState: String?,
-    modifier: Modifier,
-    onClick: () -> Unit,
-    onEdit: () -> Unit,
-    onBlink: () -> Unit,
-) {
-    val h = if (compact) 64.dp else 80.dp
-    if (slot.mac == null) {
-        Row(
-            modifier
-                .height(h)
-                .clip(RoundedCornerShape(Corner.L))
-                .background(if (targeted) H4.Accent.copy(alpha = 0.08f) else Color.Transparent)
-                .drawBehind {
-                    drawRoundRect(
-                        color = if (targeted) H4.Accent else H4.Muted.copy(alpha = 0.6f),
-                        cornerRadius = CornerRadius(Corner.L.toPx()),
-                        style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))),
-                    )
-                }
-                .clickable(onClick = onClick)
-                .padding(start = Space.L),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                // One line, cut in the middle: device names like "KLightPlus117A2B" are one long word
-                // and lamps often differ only at the end. The full name is in the rename dialog.
-                Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    color = H4.Text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                Text(if (targeted) "Pick a device below" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
-                    style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            IconButton(onClick = onEdit) { Icon(Sym.Edit, "Rename", tint = H4.Muted) }
-        }
-    } else {
-        Row(
-            modifier
-                .height(h)
-                .card(fill = if (targeted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(onClick = onClick)
-                .padding(start = Space.L, end = Space.XS),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Dot(when (link) {
-                LinkState.READY -> H4.Green
-                LinkState.CONNECTING -> H4.Warn
-                else -> H4.Red
-            })
-            Gap(Space.M)
-            Column(Modifier.weight(1f)) {
-                // One line, cut in the middle: device names like "KLightPlus117A2B" are one long word
-                // and lamps often differ only at the end. The full name is in the rename dialog.
-                Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    color = H4.Text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                Text(
-                    when (blinkState) {
-                        "connecting" -> "connecting…"
-                        "blinking" -> "blinking…"
-                        "failed" -> "blink failed"
-                        else -> deviceName ?: ("…" + slot.mac!!.takeLast(5))
-                    },
-                    color = if (blinkState != null) H4.Accent else H4.Muted, style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
-                )
-            }
-            // No lamp / blink icon here (Thomas): the list is obviously lamps and the name needs the room.
-            // Blink stays in the lamp's edit dialog.
-            IconButton(onClick = onEdit) {
-                Icon(Sym.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-}
-
-/** Rename / reassign / unassign one light. Used from the main grid (long-press) and setup. */
-@Composable
-fun TileEditDialog(
-    slot: Slot,
-    deviceName: String?,
-    blinkState: String?,
-    onBlink: () -> Unit,
-    onRename: (String?) -> Unit,
-    onReassign: () -> Unit,
-    onUnassign: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    // Starts with the current name, so it can be edited instead of retyped.
-    var name by remember(slot.index) { mutableStateOf(slot.name) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Light: ${slot.name}") },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(24) },
-                    label = { Text("Name") },
-                    singleLine = true,
-                )
-                Spacer(Modifier.height(10.dp))
-                if (slot.mac == null) {
-                    Text("No device assigned", style = MaterialTheme.typography.bodyMedium, color = H4.Muted)
-                } else {
-                    Text("Device: ${deviceName ?: "(name unknown)"}", style = MaterialTheme.typography.bodyLarge)
-                    Text(slot.mac, style = MaterialTheme.typography.bodySmall, color = H4.Muted)
-                    Spacer(Modifier.height(8.dp))
-                    BlinkButton(blinkState, onBlink)
-                }
-                Row(Modifier.padding(top = 8.dp)) {
-                    TextButton(onClick = onReassign) { Text(if (slot.mac == null) "Assign device" else "Reassign") }
-                    if (slot.mac != null) TextButton(onClick = onUnassign) { Text("Unassign", color = H4.Red) }
-                }
-            }
-        },
-        confirmButton = {
-            // Unchanged default name stays a default (it follows the grid position); blank = default.
-            TextButton(onClick = {
-                onRename(name.trim().takeUnless { it.isBlank() || (!slot.customName && it == slot.name) })
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
-}
-
-/** Enter the 4-digit code of a Kingto lamp that was locked (e.g. with the LightsUp or DRIVELIGHT app). */
-@Composable
-private fun KingtoPinDialog(
-    current: String?,
-    rejected: Boolean,
-    onSave: (String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var pin by remember { mutableStateOf(current ?: "") }
-    val valid = pin.isEmpty() || (pin.length == 4 && pin.all { it.isDigit() })
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Lamp PIN") },
-        text = {
-            Column {
-                Text(
-                    "Kingto lamps can be locked with a 4-digit code. If yours is locked, enter its code here. " +
-                        "Leave empty for the default code $DEFAULT_KINGTO_PIN.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (rejected) {
-                    Spacer(Modifier.height(6.dp))
-                    Text("The lamp rejected the current code.", color = H4.Red, style = MaterialTheme.typography.bodyMedium)
-                }
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = { v -> pin = v.filter { it.isDigit() }.take(4) },
-                    placeholder = { Text(DEFAULT_KINGTO_PIN) },
-                    label = { Text("PIN (4 digits)") },
-                    singleLine = true,
-                    isError = !valid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(pin.ifEmpty { null }) }, enabled = valid) {
-                Text("Save & send")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
 }

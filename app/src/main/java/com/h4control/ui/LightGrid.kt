@@ -1,0 +1,159 @@
+package com.h4control.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.h4control.ble.LinkState
+import com.h4control.data.Slot
+import com.h4control.data.SlotState
+import com.h4control.effects.PreviewFrame
+import kotlin.math.roundToInt
+
+@Composable
+fun LightGrid(
+    rows: Int,
+    cols: Int,
+    slots: List<Slot>,
+    stateOf: (Int) -> SlotState,
+    preview: Map<Int, PreviewFrame>,
+    isOn: (Int) -> Boolean,
+    linkOf: (String?) -> LinkState?,
+    selected: Set<Int>,
+    enabled: Boolean,
+    onTap: (Int) -> Unit,
+    onLongPress: (Slot) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val gap = Space.Gutter
+        val tileW = (maxWidth - gap * (cols - 1)) / cols
+        // Fill the free height, but never taller than 1.4x the tile width.
+        val tileH = ((maxHeight - gap * (rows - 1)) / rows).coerceAtMost(tileW * 1.4f)
+        Column(
+            Modifier.fillMaxWidth().align(Alignment.Center),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            for (r in 0 until rows) {
+                Row(Modifier.fillMaxWidth().height(tileH), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (c in 0 until cols) {
+                        val slot = slots.getOrNull(r * cols + c) ?: continue
+                        val st = stateOf(slot.index)
+                        val pv = preview[slot.index]
+                        LightTile(
+                            slot = slot,
+                            color = pv?.color ?: st.color,
+                            brightness = pv?.brightness ?: if (isOn(slot.index)) st.brightness else 0f,
+                            link = linkOf(slot.mac),
+                            previewing = pv != null,
+                            selected = slot.index in selected,
+                            beamsRight = cols == 1 || c >= cols / 2.0,
+                            enabled = enabled,
+                            compact = rows * cols > 4,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            onTap = { onTap(slot.index) },
+                            onLongPress = { onLongPress(slot) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LightTile(
+    slot: Slot,
+    color: Float,
+    brightness: Float,
+    link: LinkState?,
+    previewing: Boolean,
+    selected: Boolean,
+    beamsRight: Boolean,
+    enabled: Boolean,
+    compact: Boolean,
+    modifier: Modifier,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val assigned = slot.mac != null
+    val tint = lampColor(color)
+    val level = (brightness / 100f).coerceIn(0f, 1f)
+    val on = level > 0f && (assigned || previewing)
+    Box(
+        modifier
+            // Selected = tonal accent fill (no outline), the same "on" language as the button groups.
+            // Flat M3 fill, no glow: the lamp icon shows the colour and brightness.
+            .card(
+                radius = Corner.XL,
+                // Selected = tonal fill in the lamp's own light colour (not the accent).
+                fill = if (selected) lerp(scheme.surfaceContainerHigh, tint, if (on) 0.18f + 0.17f * level else 0.12f)
+                else scheme.surfaceContainerHigh,
+            )
+            .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress)
+            .padding(Space.M),
+    ) {
+        val dot = when {
+            !assigned -> scheme.outlineVariant
+            link == LinkState.READY -> H4.Green
+            link == LinkState.CONNECTING -> H4.Warn
+            else -> scheme.error
+        }
+        // Fixed height: the dot must not jump when the % label appears / disappears.
+        Row(Modifier.height(24.dp).padding(start = Space.XS), verticalAlignment = Alignment.CenterVertically) {
+            Dot(dot, 8.dp)
+            Gap(Space.S)
+            Text(if (on) "${brightness.roundToInt()}%" else "", style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+        }
+        IconButton(
+            onClick = onLongPress,
+            enabled = enabled,
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.S, y = (-Space.S)).size(40.dp),
+        ) {
+            Icon(Sym.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        }
+        // Centred in the tile; the equal top / bottom room keeps it clear of the status row above.
+        Column(
+            Modifier.align(Alignment.Center).padding(vertical = Space.L),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark.
+            Icon(
+                if (on) Sym.Lightbulb else Sym.LightOff, null,
+                tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
+                modifier = Modifier.size(if (compact) 28.dp else 40.dp),
+            )
+            VGap(Space.S)
+            Text(
+                slot.name,
+                style = if (compact) type.titleSmall else type.titleMedium,
+                color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (!assigned) Text("Not assigned", style = type.labelSmall, color = scheme.onSurfaceVariant)
+        }
+    }
+}

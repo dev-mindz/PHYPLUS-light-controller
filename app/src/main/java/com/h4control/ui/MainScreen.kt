@@ -3,10 +3,8 @@ package com.h4control.ui
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -22,13 +20,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -38,12 +34,10 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -73,7 +67,6 @@ import com.h4control.ble.LinkState
 import com.h4control.ble.kelvinOf
 import com.h4control.data.Slot
 import com.h4control.data.SlotState
-import com.h4control.effects.PreviewFrame
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -442,133 +435,6 @@ private fun PowerButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun LightGrid(
-    rows: Int,
-    cols: Int,
-    slots: List<Slot>,
-    stateOf: (Int) -> SlotState,
-    preview: Map<Int, PreviewFrame>,
-    isOn: (Int) -> Boolean,
-    linkOf: (String?) -> LinkState?,
-    selected: Set<Int>,
-    enabled: Boolean,
-    onTap: (Int) -> Unit,
-    onLongPress: (Slot) -> Unit,
-) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val gap = Space.Gutter
-        val tileW = (maxWidth - gap * (cols - 1)) / cols
-        // Fill the free height, but never taller than 1.4x the tile width.
-        val tileH = ((maxHeight - gap * (rows - 1)) / rows).coerceAtMost(tileW * 1.4f)
-        Column(
-            Modifier.fillMaxWidth().align(Alignment.Center),
-            verticalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            for (r in 0 until rows) {
-                Row(Modifier.fillMaxWidth().height(tileH), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    for (c in 0 until cols) {
-                        val slot = slots.getOrNull(r * cols + c) ?: continue
-                        val st = stateOf(slot.index)
-                        val pv = preview[slot.index]
-                        LightTile(
-                            slot = slot,
-                            color = pv?.color ?: st.color,
-                            brightness = pv?.brightness ?: if (isOn(slot.index)) st.brightness else 0f,
-                            link = linkOf(slot.mac),
-                            previewing = pv != null,
-                            selected = slot.index in selected,
-                            beamsRight = cols == 1 || c >= cols / 2.0,
-                            enabled = enabled,
-                            compact = rows * cols > 4,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            onTap = { onTap(slot.index) },
-                            onLongPress = { onLongPress(slot) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun LightTile(
-    slot: Slot,
-    color: Float,
-    brightness: Float,
-    link: LinkState?,
-    previewing: Boolean,
-    selected: Boolean,
-    beamsRight: Boolean,
-    enabled: Boolean,
-    compact: Boolean,
-    modifier: Modifier,
-    onTap: () -> Unit,
-    onLongPress: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val type = MaterialTheme.typography
-    val assigned = slot.mac != null
-    val tint = lampColor(color)
-    val level = (brightness / 100f).coerceIn(0f, 1f)
-    val on = level > 0f && (assigned || previewing)
-    Box(
-        modifier
-            // Selected = tonal accent fill (no outline), the same "on" language as the button groups.
-            // Flat M3 fill, no glow: the lamp icon shows the colour and brightness.
-            .card(
-                radius = Corner.XL,
-                // Selected = tonal fill in the lamp's own light colour (not the accent).
-                fill = if (selected) lerp(scheme.surfaceContainerHigh, tint, if (on) 0.18f + 0.17f * level else 0.12f)
-                else scheme.surfaceContainerHigh,
-            )
-            .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress)
-            .padding(Space.M),
-    ) {
-        val dot = when {
-            !assigned -> scheme.outlineVariant
-            link == LinkState.READY -> H4.Green
-            link == LinkState.CONNECTING -> H4.Warn
-            else -> scheme.error
-        }
-        // Fixed height: the dot must not jump when the % label appears / disappears.
-        Row(Modifier.height(24.dp).padding(start = Space.XS), verticalAlignment = Alignment.CenterVertically) {
-            Dot(dot, 8.dp)
-            Gap(Space.S)
-            Text(if (on) "${brightness.roundToInt()}%" else "", style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
-        }
-        IconButton(
-            onClick = onLongPress,
-            enabled = enabled,
-            modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.S, y = (-Space.S)).size(40.dp),
-        ) {
-            Icon(Sym.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-        }
-        // Centred in the tile; the equal top / bottom room keeps it clear of the status row above.
-        Column(
-            Modifier.align(Alignment.Center).padding(vertical = Space.L),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark.
-            Icon(
-                if (on) Sym.Lightbulb else Sym.LightOff, null,
-                tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
-                modifier = Modifier.size(if (compact) 28.dp else 40.dp),
-            )
-            VGap(Space.S)
-            Text(
-                slot.name,
-                style = if (compact) type.titleSmall else type.titleMedium,
-                color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (!assigned) Text("Not assigned", style = type.labelSmall, color = scheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
 private fun CurrentCard(title: String, label: String, tint: Color, level: Float) {
     val scheme = MaterialTheme.colorScheme
     Box(
@@ -594,22 +460,6 @@ private fun CurrentCard(title: String, label: String, tint: Color, level: Float)
                 overflow = TextOverflow.Ellipsis)
         }
     }
-}
-
-/** One-time Material 3 card that lists the hidden gestures; "Got it" hides it for good. */
-@Composable
-private fun GestureTips(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Gestures") },
-        text = {
-            Text(
-                "Hold colour or brightness to slide · hold a preset to save · triple-tap the background " +
-                    "for panic reset · hold the lock 3 s to lock",
-            )
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
-    )
 }
 
 /** Longest pause between the taps of the triple-tap panic reset. */

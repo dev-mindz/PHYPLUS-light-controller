@@ -84,11 +84,11 @@ class ScreenshotTest {
     fun tearDown() {
         // The settings store and the theme state live for the whole test process: reset the accent
         // so a custom one cannot leak into the next test's screenshots.
-        if (::c.isInitialized) runCatching { runBlocking { c.setAccent(null).join() } }
+        if (::c.isInitialized) { val _ = runCatching { runBlocking { c.setAccent(null).join() } } }
         scenario?.close()
         BeamColors.accent = DefaultAccent
         // Stop this test's background work so it cannot fail the next test.
-        runCatching { runBlocking { c.engine.stop(fade = false) } }
+        val _ = runCatching { runBlocking { c.engine.stop(fade = false) } }
         // This test's own Application controller is unused by the screen: stop it.
         val own = ApplicationProvider.getApplicationContext<H4App>().controller
         // Music/Morse/speed settings live in a DataStore that outlives the test: start the next
@@ -173,10 +173,10 @@ class ScreenshotTest {
         // On a phone the Effects tab opens at the top. Robolectric can open it scrolled a bit, so
         // bring the first tile row into view (a scroll, never a drag that could close the sheet).
         if (tab == null) {
-            runCatching { compose.onNodeWithText("Wig-wag", ignoreCase = true).performScrollTo() }
+            val _ = runCatching { compose.onNodeWithText("Wig-wag", ignoreCase = true).performScrollTo() }
             settle()
             // The settings (top of the list in portrait, left pane in landscape) start at the top too.
-            runCatching { compose.onAllNodesWithText("Multicolor").onFirst().performScrollTo() }
+            val _ = runCatching { compose.onAllNodesWithText("Multicolor").onFirst().performScrollTo() }
             settle()
         }
     }

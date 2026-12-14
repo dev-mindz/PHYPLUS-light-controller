@@ -175,7 +175,7 @@ class BulbDiagnoser(private val context: Context, private val scope: CoroutineSc
                 val d = withTimeoutOrNull(15_000) { p.services.await() }
                 if (d == null) error("service discovery timeout")
                 if (d != 0) error("service discovery failed, ${BleLog.gattStatus(d)}")
-                val list = gatt!!.services.orEmpty()
+                val list = gatt.services.orEmpty()
                 val total = list.sumOf { it.characteristics.size }
                 var n = 0
                 services = list.map { s ->
@@ -184,7 +184,7 @@ class BulbDiagnoser(private val context: Context, private val scope: CoroutineSc
                         s.characteristics.map { ch ->
                             n++
                             step("Reading $n / $total: ${BulbFingerprint.shortName(ch.uuid)}")
-                            dumpCharacteristic(gatt!!, p, ch)
+                            dumpCharacteristic(gatt, p, ch)
                         },
                     )
                 }

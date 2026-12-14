@@ -79,7 +79,7 @@ fun PresetRow(
             val neutral = scheme.surfaceContainerHighest
             // Solid preset: its own light. Effect preset: the live frame, so it blinks with the lamps.
             val lit: Color? = when {
-                !shown || p == null -> null
+                !shown -> null
                 p.power == false -> null
                 liveFrame != null && p.effect != null ->
                     lerp(neutral, lampColor(liveFrame.color), (liveFrame.brightness / 100f).coerceIn(0f, 1f))

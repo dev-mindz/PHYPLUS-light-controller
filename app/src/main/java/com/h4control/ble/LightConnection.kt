@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -167,6 +168,7 @@ class LightConnection(
     }
 
     /** Suspend until nothing is queued or in flight (or [timeoutMs] passes). */
+    @OptIn(ExperimentalCoroutinesApi::class) // Channel.isEmpty
     suspend fun awaitIdle(timeoutMs: Long = 400) {
         withTimeoutOrNull(timeoutMs) {
             while (!control.isEmpty || pendingColor.get() != null || (acksSeen && inFlight.get() > 0)) delay(5)

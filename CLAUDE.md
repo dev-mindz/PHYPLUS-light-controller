@@ -72,7 +72,8 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
   line to `docs/agent-wiki/log.md` (skill `llm-wiki`). `wiki/` is the public GitHub wiki, not this.
 - Vendored skills in `.claude/skills/`: `material-3`, `llm-wiki` and a selection of mattpocock
   skills (`grill-with-docs`, `grilling`, `domain-modeling`, `codebase-design`, `diagnosing-bugs`,
-  `tdd`, `pr`, `retro`; see `MATTPOCOCK-SOURCE.md`). The owner chose NOT to use gstack or pstack.
+  `tdd`, `pr`, `retro`; see `MATTPOCOCK-SOURCE.md`), and the `ponytail` core skill (smallest
+  complete change; no hooks). The owner chose NOT to use gstack, pstack or elephant-goldfish-model.
 
 ## Build environment (cloud session)
 - Needs Android SDK platform 35 + build-tools 35 (`sdkmanager`, host `dl.google.com`) and

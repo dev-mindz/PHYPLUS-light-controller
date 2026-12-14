@@ -3,6 +3,8 @@ package com.h4control.effects
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -18,21 +20,24 @@ class GridOrderTest {
 
     private val grid2x2 = listOf(EffectTarget(0, 0, 0), EffectTarget(1, 0, 1), EffectTarget(2, 1, 0), EffectTarget(3, 1, 1))
 
-    private fun engine(frames: MutableList<Frame>, scope: CoroutineScope) =
+    private fun engine(frames: MutableList<Frame>, scope: CoroutineScope, clock: () -> Long = System::currentTimeMillis) =
         EffectsEngine(scope, object : EffectOutput {
             override fun frame(index: Int, color: Float, brightness: Float) { frames += Frame(index, color, brightness) }
             override suspend fun hwFlash(indices: List<Int>, on: Boolean) {}
             override fun colorOf(index: Int) = 0f
             override fun brightnessOf(index: Int) = 100f
-        })
+        }, clock)
 
     private fun record(effect: Effect, targets: List<EffectTarget>, rows: Int, cols: Int, ms: Long = 2_000): List<Frame> = runBlocking {
         val frames = Collections.synchronizedList(mutableListOf<Frame>())
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val e = engine(frames, scope)
+        // Virtual time: the frames do not depend on how busy the test machine is.
+        val sched = TestCoroutineScheduler()
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(sched))
+        val e = engine(frames, scope) { sched.currentTime }
         e.speed.value = 0.9f
         e.start(effect, targets, rows, cols)
-        delay(ms)
+        sched.advanceTimeBy(ms)
+        sched.runCurrent()
         scope.cancel()
         frames.toList()
     }

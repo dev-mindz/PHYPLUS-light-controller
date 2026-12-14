@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import com.h4control.ui.BeamSlider
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Row
@@ -21,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -110,7 +110,7 @@ internal fun LightsOffButton(vm: MainViewModel) {
 internal fun MorseSpeed(vm: MainViewModel) {
     val wpm by vm.c.engine.morseWpm.collectAsStateWithLifecycle()
     SectionHeader("Speed", supporting = "$wpm WPM · dot ${Morse.unitMs(wpm)} ms", top = Space.M)
-    Slider(
+    BeamSlider(
         value = wpm.toFloat(),
         onValueChange = { vm.c.setMorseWpm(it.roundToInt()) },
         valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),

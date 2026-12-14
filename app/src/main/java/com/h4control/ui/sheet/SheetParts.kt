@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import com.h4control.ui.BeamSlider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -194,7 +194,7 @@ internal fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top:
     // Strobe: one flash = on + off, so the numbers show the real flash rate (as Rapid strobe).
     val period = if (strobe) vm.c.engine.strobeFlashMs(speed) * 2 else vm.c.engine.periodMs(speed)
     SectionHeader(label, supporting = "${String.format(Locale.US, "%.1f", 1000.0 / period)} Hz · $period ms", top = top)
-    Slider(
+    BeamSlider(
         value = speed,
         onValueChange = { vm.speed.value = it },
     )

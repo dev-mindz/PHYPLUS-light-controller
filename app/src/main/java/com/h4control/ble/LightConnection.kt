@@ -224,6 +224,9 @@ class LightConnection(
 
         val c = CompletableDeferred<Boolean>().also { connected = it }
         val d = CompletableDeferred<Unit>().also { disconnected = it }
+        // Deprecated in API 37; its replacement (connectGatt with BluetoothGattConnectionSettings) only
+        // exists on Android 17+, so every older phone needs this call anyway.
+        @Suppress("DEPRECATION")
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
         when (withTimeoutOrNull(12_000) { c.await() }) {
             true -> BleLog.conn(mac, "connected in ${System.currentTimeMillis() - t0}ms")

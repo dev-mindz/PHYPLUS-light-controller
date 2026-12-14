@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import com.h4control.ui.BeamSlider
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -23,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -195,17 +195,17 @@ internal fun MusicTab(
     // Hit length: how long the lights stay on after a bass hit (flash modes).
     val hitMs by c.engine.musicHitMs.collectAsStateWithLifecycle()
     SectionHeader("Hit length", supporting = "${hitMs.toInt()} ms")
-    Slider(
+    BeamSlider(
         value = hitMs, onValueChange = { c.setMusicHitMs((it / 10).roundToInt() * 10f) },
         valueRange = 60f..800f,
     )
     SupportingText("How long the lights stay on after a bass hit (Bass flash, Bounce, Bass + hats).")
 
     SectionHeader("Sensitivity", supporting = "${(sens * 100).toInt()}%")
-    Slider(value = sens, onValueChange = { c.setMusicSensitivity(it) })
+    BeamSlider(value = sens, onValueChange = { c.setMusicSensitivity(it) })
     SupportingText("Higher = reacts to softer beats too.")
     SectionHeader("Sync delay", supporting = "$delayMs ms")
-    Slider(
+    BeamSlider(
         value = delayMs.toFloat(), onValueChange = { c.setMusicDelay((it / 10).toInt() * 10) },
         valueRange = 0f..500f,
     )

@@ -1,5 +1,10 @@
 package com.h4control.ui
 
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -254,4 +259,21 @@ private fun StepButton(onClick: () -> Unit, enabled: Boolean, onSurface: Boolean
     } else {
         OutlinedIconButton(onClick = onClick, enabled = enabled, content = content)
     }
+}
+
+/**
+ * M3 slider driven by an outside value, like the old `Slider(value, onValueChange)` overload
+ * (deprecated in Material 3): the state is kept per range and follows [value] on every composition.
+ */
+@Composable
+fun BeamSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    colors: SliderColors = SliderDefaults.colors(),
+) {
+    val state = remember(valueRange) { SliderState(value = value, trackRange = valueRange) }
+    state.value = value
+    Slider(state = state, onValueChange = onValueChange, modifier = modifier, colors = colors)
 }

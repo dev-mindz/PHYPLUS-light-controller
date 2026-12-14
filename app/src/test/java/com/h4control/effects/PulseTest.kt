@@ -1,10 +1,10 @@
 package com.h4control.effects
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,16 +16,19 @@ class PulseTest {
 
     private fun record(brightness: Float, mode: EffectMode): List<Frame> = runBlocking {
         val frames = Collections.synchronizedList(mutableListOf<Frame>())
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        // Virtual time: the frames do not depend on how busy the test machine is.
+        val sched = TestCoroutineScheduler()
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(sched))
         val engine = EffectsEngine(scope, object : EffectOutput {
             override fun frame(index: Int, color: Float, brightness: Float) { frames += Frame(index, color, brightness) }
             override suspend fun hwFlash(indices: List<Int>, on: Boolean) {}
             override fun colorOf(index: Int) = 0f
             override fun brightnessOf(index: Int) = brightness
-        })
+        }, clock = { sched.currentTime })
         engine.mode.value = mode
         engine.start(Effect.PULSE, listOf(EffectTarget(0, 0, 0), EffectTarget(1, 0, 1)), 1, 2)
-        delay(3_000)
+        sched.advanceTimeBy(3_000)
+        sched.runCurrent()
         scope.cancel()
         frames.toList()
     }

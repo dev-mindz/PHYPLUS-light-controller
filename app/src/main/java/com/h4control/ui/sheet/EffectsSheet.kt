@@ -34,7 +34,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -106,7 +107,10 @@ fun EffectsSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded), // opens fully, no half stop
+        ),
         scrimColor = Color.Black.copy(alpha = 0.25f), // keep the grid visible as live preview
         sheetMaxWidth = 1040.dp, // landscape: room for the two-pane layout
         // The handle is drawn inside the content, not as the sheet's dragHandle: M3 makes that slot

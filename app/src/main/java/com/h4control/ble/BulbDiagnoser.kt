@@ -165,6 +165,9 @@ class BulbDiagnoser(private val context: Context, private val scope: CoroutineSc
             try {
                 val device: BluetoothDevice = adapter!!.getRemoteDevice(mac)
                 BleLog.conn(mac, "diagnose: connecting (read-only)")
+                // Deprecated in API 37; its replacement (connectGatt with BluetoothGattConnectionSettings) only
+                // exists on Android 17+, so every older phone needs this call anyway.
+                @Suppress("DEPRECATION")
                 gatt = device.connectGatt(context, false, cb, BluetoothDevice.TRANSPORT_LE)
                 val c = withTimeoutOrNull(15_000) { p.connect.await() }
                 if (c == null) error("connect timeout (15 s); is the bulb powered and not connected to another phone?")

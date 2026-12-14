@@ -170,9 +170,10 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
   together; `main` only gets a tested `dev` and is what the Releases page publishes. Every push to a
   feature branch or `dev` publishes a signed test APK named "BeamCtl Pre" (`BeamCtl-pre-v*.apk`) as a
   pre-release `preview-<branch>` (`.github/workflows/preview.yml`); it installs as an update over the app.
-- The signing key is **not** in this repository. CI reads it from the repository secret `KEYSTORE_BASE64`
-  (the `.jks` file, base64-encoded; optional `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
-  For a local signed build put it at `keystore/h4control.jks` (git-ignored).
+- The signing key is **not** in this repository. CI reads it from the repository secrets `KEYSTORE_BASE64`
+  (the `.jks` file, base64-encoded) and `KEYSTORE_PASSWORD` (required), plus optional `KEY_ALIAS` and
+  `KEY_PASSWORD`. For a local signed build put the key at `keystore/h4control.jks` (git-ignored) and set
+  the same env vars. The build file has no default passwords.
 - Building without the key works too: the APK is then signed with your debug key. It runs fine, but it
   cannot update an official release (Android requires the same key); uninstall first.
 

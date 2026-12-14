@@ -39,17 +39,19 @@ android {
     }
 
     // Release signing. The key is NOT in this repo: put it at keystore/h4control.jks locally
-    // (git-ignored) or let CI write it there from the KEYSTORE_BASE64 secret. Passwords can be
-    // overridden with env vars. Without the key, release builds fall back to the debug key
-    // (fine for trying the app, but such an APK cannot update the official release).
+    // (git-ignored) or let CI write it there from the KEYSTORE_BASE64 secret. The passwords come only
+    // from env vars (KEYSTORE_PASSWORD, optional KEY_ALIAS / KEY_PASSWORD); there are no defaults here.
+    // Without the key, release builds fall back to the debug key (fine for trying the app, but such
+    // an APK cannot update the official release). Key present without a password: a clear error below.
     val releaseKey = rootProject.file("keystore/h4control.jks")
+    val storePw = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotEmpty() }
     signingConfigs {
-        if (releaseKey.exists()) {
+        if (releaseKey.exists() && storePw != null) {
             create("h4") {
                 storeFile = releaseKey
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "android"
-                keyAlias = System.getenv("KEY_ALIAS") ?: "androiddebugkey"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
+                storePassword = storePw
+                keyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotEmpty() } ?: "androiddebugkey"
+                keyPassword = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotEmpty() } ?: storePw
             }
         }
     }
@@ -132,4 +134,17 @@ dependencies {
 // Kotlin 2.2+: compilerOptions replaces the old android { kotlinOptions { } } block.
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
+// The release key is present but its password is not set: fail the release packaging with a clear
+// message instead of silently signing with the debug key.
+if (rootProject.file("keystore/h4control.jks").exists() && System.getenv("KEYSTORE_PASSWORD").isNullOrEmpty()) {
+    tasks.matching { it.name.startsWith("package") && it.name.endsWith("Release") }.configureEach {
+        doFirst {
+            throw GradleException(
+                "keystore/h4control.jks is present but KEYSTORE_PASSWORD is not set. Set the env vars " +
+                    "KEYSTORE_PASSWORD (and KEY_PASSWORD if different), or remove the key to build debug-signed.",
+            )
+        }
+    }
 }

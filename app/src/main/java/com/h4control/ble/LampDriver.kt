@@ -36,8 +36,8 @@ internal interface LampDriver {
     /** First frames after connecting; may return a job that runs as long as the link (keep-alive). */
     fun startHandshake(scope: CoroutineScope): Job?
 
-    /** Send a colour / brightness state. */
-    suspend fun writeColor(col: ColorCmd)
+    /** Send a colour / brightness state; false when a frame could not be written. */
+    suspend fun writeColor(col: ColorCmd): Boolean
 
     /** Called before every write. */
     suspend fun beforeWrite() {}

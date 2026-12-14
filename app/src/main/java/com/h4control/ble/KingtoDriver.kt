@@ -86,18 +86,19 @@ internal class KingtoDriver(private val link: LampLink, private val pin: () -> S
     }
 
     /** Brightness 0 = power off; anything else = power on (if needed) + dim frame. */
-    override suspend fun writeColor(col: ColorCmd) {
+    override suspend fun writeColor(col: ColorCmd): Boolean {
         if (col.brightness <= 0f) {
             if (powered != false && link.write(KingtoProtocol.POWER_OFF)) powered = false
-            return
+            return powered == false
         }
         if (powered != true && link.write(KingtoProtocol.POWER_ON)) powered = true
         val mode = if (flash) KingtoProtocol.flashModeFor(col.color) else KingtoProtocol.MODE_STEADY
         val dim = KingtoProtocol.dim(col.color, col.brightness, mode)
         // The lamp keeps its dim setting while switched off (the LightsUp app strobes with power
         // frames only), so a strobe that does not change colour costs one frame per step.
-        if (lastDim?.contentEquals(dim) == true) return
-        if (link.write(dim)) lastDim = dim
+        if (lastDim?.contentEquals(dim) == true) return powered == true
+        if (link.write(dim)) lastDim = dim else return false
+        return powered == true
     }
 
     override suspend fun beforeWrite() {

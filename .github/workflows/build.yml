@@ -16,4 +16,4 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests and release build (debug-signed, no secret needed)
-        run: ./gradlew testReleaseUnitTest assembleRelease
+        run: ./gradlew testReleaseUnitTest assembleRelease bundleRelease

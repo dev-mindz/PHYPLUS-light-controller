@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Play Store: the app targets Android 16 (API 36), as Google Play requires; it still runs on
+  Android 8 and newer. Releases also publish an app bundle (.aab) for the Play Store next to the APK.
+- Bluetooth: a colour frame the phone's Bluetooth stack could not send is tried again (unless a
+  newer one is waiting), so a lamp no longer stays on the old state after a busy moment, e.g. right
+  after Stop.
 - App id is now `com.devmindz.beamctl` (was `com.h4control`), ready for the Play Store. It installs as
   a NEW app next to the old BeamCtl: settings and lamps are not carried over, so uninstall the old
   one after setting up the new one. Obtainium users: remove BeamCtl in Obtainium and add it again.

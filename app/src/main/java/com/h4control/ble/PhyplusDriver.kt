@@ -28,9 +28,8 @@ internal class PhyplusDriver(private val link: LampLink) : LampDriver {
         return null
     }
 
-    override suspend fun writeColor(col: ColorCmd) {
+    override suspend fun writeColor(col: ColorCmd): Boolean =
         link.write(Protocol.setColor(link.isMax, col.color, col.brightness, col.offByte))
-    }
 
     override fun onNotify(value: ByteArray) {
         val hex = value.joinToString("") { "%02x".format(it) }

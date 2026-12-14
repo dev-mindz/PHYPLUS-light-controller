@@ -330,7 +330,12 @@ class LightConnection(
             val col = pendingColor.getAndSet(null)
             if (col != null) {
                 lastColor = col
-                driver.writeColor(col)
+                if (!driver.writeColor(col)) {
+                    // Not sent (stack busy): try again, unless a newer state is queued by now.
+                    // Without this a failed final frame (e.g. after Stop) left the lamp on the old state.
+                    pendingColor.compareAndSet(null, col)
+                    delay(COLOR_RETRY_MS)
+                }
                 continue
             }
             wake.receive()
@@ -485,6 +490,7 @@ class LightConnection(
         private const val OP_INTERVAL_MS = 10L
         private const val ACK_WINDOW = 2
         private const val ACK_TIMEOUT_MS = 400L
+        private const val COLOR_RETRY_MS = 50L
         private val GAP_SERVICE = UUID.fromString("00001800-0000-1000-8000-00805f9b34fb")
         private val DEVICE_NAME = UUID.fromString("00002a00-0000-1000-8000-00805f9b34fb")
     }

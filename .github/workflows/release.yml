@@ -59,7 +59,9 @@ jobs:
           [ -n "$KEYSTORE_PASSWORD" ] || unset KEYSTORE_PASSWORD
           [ -n "$KEY_ALIAS" ] || unset KEY_ALIAS
           [ -n "$KEY_PASSWORD" ] || unset KEY_PASSWORD
-          ./gradlew testReleaseUnitTest assembleRelease
+          ./gradlew testReleaseUnitTest assembleRelease bundleRelease
+          # Google Play takes an app bundle (.aab), not an APK.
+          cp app/build/outputs/bundle/release/app-release.aab "app/build/outputs/beamctl/release/BeamCtl-v$(grep '^versionName=' version.properties | cut -d= -f2).aab"
 
       - name: Release notes from CHANGELOG
         if: steps.v.outputs.skip != 'true'
@@ -77,6 +79,7 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           gh release create "$TAG" app/build/outputs/beamctl/release/BeamCtl-${TAG}.apk \
+            app/build/outputs/beamctl/release/BeamCtl-${TAG}.aab \
             --target "$GITHUB_SHA" --title "BeamCtl ${TAG}" --notes-file notes.md
 
       # Preview pre-releases of branches that are now part of main are outdated: remove them.

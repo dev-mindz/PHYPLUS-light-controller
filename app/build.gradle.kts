@@ -33,7 +33,7 @@ android {
         buildConfigField("String", "APP_NAME", "\"$appLabel\"")
         buildConfigField("boolean", "PRERELEASE", prerelease.toString())
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
     }

@@ -1,8 +1,9 @@
 # Instructions for Claude
 
 BeamCtl: Android app (Kotlin/Compose) for LED headlight bulbs with the PHYPLUS BLE chip (H1, H3,
-H4, H7, H8 … sold as KLightPlus / SPM LED / KVD). The code package stays `com.h4control` and the
-applicationId must never change (installed apps could not update). Protocol: `docs/BLE_PROTOCOL.md`.
+H4, H7, H8 … sold as KLightPlus / SPM LED / KVD). The code package stays `com.h4control`; the
+applicationId is `com.devmindz.beamctl` (changed once on the owner's request, 2026-12-14) and must not
+change again (installed apps could not update). Protocol: `docs/BLE_PROTOCOL.md`.
 The owner talks Dutch; reply in Dutch in chat. Everything in the repo (app UI text, code,
 comments, README, CHANGELOG, docs, commit messages) is in English.
 

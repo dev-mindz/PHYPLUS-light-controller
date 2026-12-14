@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- App id is now `com.devmindz.beamctl` (was `com.h4control`), ready for the Play Store. It installs as
+  a NEW app next to the old BeamCtl: settings and lamps are not carried over, so uninstall the old
+  one after setting up the new one. Obtainium users: remove BeamCtl in Obtainium and add it again.
 - Internal: code cleanup, no visible changes. Dead code from the old design removed, full package
   paths replaced by imports, small shared helpers (enum lookup, Kingto default PIN, kelvin), the
   app's screens as an enum. New safety-net tests: every frame every effect sends (869 recorded

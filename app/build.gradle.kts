@@ -24,7 +24,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.h4control"
+        // Changed from com.h4control (owner's decision, 2026-12-14, before the Play Store v1.0):
+        // a new app install, the old app does not update into this one. Code package stays com.h4control.
+        applicationId = "com.devmindz.beamctl"
         // Branch previews (-Pprerelease=true) are called "BeamCtl Pre", so they can't be mistaken
         // for a release. Same applicationId: a preview still installs as an update over the app.
         resValue("string", "app_name", appLabel)

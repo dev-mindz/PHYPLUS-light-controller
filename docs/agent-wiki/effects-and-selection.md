@@ -1,0 +1,29 @@
+# Effects and selection: owner's rules
+
+These are the owner's decisions. Do not change them without asking. Tests that pin them:
+`LampEffectsTest`, `MusicTogglesTest`, `StopResponsiveTest`, `MorseStopTest`, `GridOrderTest`.
+
+## Selection
+- Effects, custom effects, music and Morse drive only the main-screen selection
+  (`LightController.selection`; empty selection = all lamps). Pads always drive all lamps, and
+  only take over on press.
+- Power button switches only the selected lamps (per-lamp off set); disabled with nothing selected.
+- Colour/brightness: all selected lamps take the value of the FIRST-selected lamp. With nothing
+  selected the sliders show the last selected lamp.
+- A deselected lamp keeps its running effect (detached engine in `LampEffects`). Reselecting it
+  sends nothing; the next app action goes to all selected lamps.
+- Sync chip appears when selected lamps differ: lamps selected later take light + effect of the
+  first-selected lamp.
+
+## Stop and panic
+- Stop ends all effects and stays on the current tab; UI updates instantly.
+- Panic = TRIPLE tap: always stops everything and resends solid to all lamps.
+- Morse stop: no fade-up. Morse has its own "Lights off" option.
+
+## Effect grid
+- Order: wig-wag / 3x / stack, color shift / rapid / pulse, sweep / checker / HW flash, demo.
+- NEVER REMOVE: an effect that does the same as another on the current grid + mode
+  (`duplicateOf`, e.g. Sweep/Checker on 1x2, also in Synced) is drawn at 0.35 alpha but stays
+  tappable. (It was wrongly removed once.)
+- Sweep = snake over single lamps (2x2: 0,2,3,1); Pulse / Color shift = wave over all lamps.
+- Effects, Music and Pads have separate toggles. Pads strobe = Rapid strobe rhythm.

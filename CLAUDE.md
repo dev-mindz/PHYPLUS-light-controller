@@ -66,6 +66,14 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
   MediaProjection / AudioPlaybackCapture: Spotify blocks it and the cast prompt blocks screen recording.
 - Keep the feature list in `README.md` current.
 
+## Agent wiki and skills
+- Start every task by reading `docs/agent-wiki/index.md` and the pages that bear on it. After a
+  change to code, behaviour or an owner decision, update the wiki in the same commit and append a
+  line to `docs/agent-wiki/log.md` (skill `llm-wiki`). `wiki/` is the public GitHub wiki, not this.
+- Vendored skills in `.claude/skills/`: `material-3`, `llm-wiki` and a selection of mattpocock
+  skills (`grill-with-docs`, `grilling`, `domain-modeling`, `codebase-design`, `diagnosing-bugs`,
+  `tdd`, `pr`, `retro`; see `MATTPOCOCK-SOURCE.md`). The owner chose NOT to use gstack or pstack.
+
 ## Build environment (cloud session)
 - Needs Android SDK platform 35 + build-tools 35 (`sdkmanager`, host `dl.google.com`) and
   `local.properties` with `sdk.dir=...`.

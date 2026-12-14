@@ -116,12 +116,12 @@ Effects and music keep running with the screen off (foreground service with STOP
 ## Build
 
 ```
-export ANDROID_HOME=/path/to/android-sdk   # platform 35 + build-tools 35
+export ANDROID_HOME=/path/to/android-sdk   # platform 37.2 + build-tools 36, JDK 17+
 ./gradlew testReleaseUnitTest assembleRelease
-# → app/build/outputs/apk/release/BeamCtl-v<versionName>.apk (signed with keystore/h4control.jks)
+# → app/build/outputs/beamctl/release/BeamCtl-v<versionName>.apk (signed with keystore/h4control.jks)
 ```
 
-minSdk 26 (Android 8), target/compile SDK 35.
+minSdk 26 (Android 8), target SDK 35, compile SDK 37.2.
 
 ## Structure (`app/src/main/java/com/h4control/`)
 

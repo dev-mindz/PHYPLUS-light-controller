@@ -2,7 +2,10 @@ package com.h4control
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -32,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +63,6 @@ import com.h4control.ui.MainViewModel
 import com.h4control.ui.SetupScreen
 import com.h4control.ui.SlideOverScreen
 import com.h4control.ui.TileEditDialog
-import kotlinx.coroutines.delay
 
 /** The full screens; the effects sheet and the editor slide in over [MAIN]. */
 private enum class Screen { MAIN, SETUP, DEBUG }
@@ -134,11 +137,20 @@ class MainActivity : ComponentActivity() {
                 BeamColors.accent = themeCfg.accent?.let { Color(it) } ?: DefaultAccent
             }
             H4Theme {
-                LaunchedEffect(Unit) {
-                    while (true) {
-                        btOn = vm.c.bus.bluetoothEnabled
-                        delay(2_000)
+                // Bluetooth on/off for the banner: the system says when the adapter state changes
+                // (also while the app is in the background), so no polling is needed.
+                DisposableEffect(Unit) {
+                    val receiver = object : BroadcastReceiver() {
+                        override fun onReceive(context: Context, intent: Intent) {
+                            btOn = vm.c.bus.bluetoothEnabled
+                        }
                     }
+                    ContextCompat.registerReceiver(
+                        this@MainActivity, receiver,
+                        IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED,
+                    )
+                    btOn = vm.c.bus.bluetoothEnabled
+                    onDispose { unregisterReceiver(receiver) }
                 }
                 CompositionLocalProvider(LocalShowHints provides themeCfg.debug) {
                     // Tablets / landscape: content keeps a readable phone-like width, centred (M3 max width).

@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.util.Properties
 
 plugins {
@@ -8,10 +9,19 @@ plugins {
 val prerelease = (findProperty("prerelease") as String?) == "true"
 val appLabel = if (prerelease) "BeamCtl Pre" else "BeamCtl"
 val versionProps = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+// Preview builds of a work branch pass -PversionNameOverride / -PversionCodeOverride
+// (e.g. 0.18.3 / 1803); main builds use version.properties.
+val appVersionName = (findProperty("versionNameOverride") as String?) ?: versionProps.getProperty("versionName")
+val appVersionCode = (findProperty("versionCodeOverride") as String?)?.toInt()
+    ?: versionProps.getProperty("versionCode").toInt()
 
 android {
     namespace = "com.h4control"
-    compileSdk = 37
+    // 37.2: Compose 1.13 (pulled in by Activity 1.13 / Lifecycle 2.11) needs at least 37.1.
+    // Only the APIs the code can see; runtime behaviour follows targetSdk.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.h4control"
@@ -22,12 +32,8 @@ android {
         buildConfigField("boolean", "PRERELEASE", prerelease.toString())
         minSdk = 26
         targetSdk = 35
-        // Preview builds of a work branch pass -PversionNameOverride / -PversionCodeOverride
-        // (e.g. 0.18.3 / 1803); main builds use version.properties.
-        versionCode = (findProperty("versionCodeOverride") as String?)?.toInt()
-            ?: versionProps.getProperty("versionCode").toInt()
-        versionName = (findProperty("versionNameOverride") as String?)
-            ?: versionProps.getProperty("versionName")
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     // Release signing. The key is NOT in this repo: put it at keystore/h4control.jks locally
@@ -77,11 +83,22 @@ android {
         buildConfig = true
         resValues = true
     }
-    applicationVariants.all {
-        outputs.all {
-            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "${if (prerelease) "BeamCtl-pre" else "BeamCtl"}-v$versionName.apk"
+}
+
+// The APK with its release name (BeamCtl-v0.21.apk, BeamCtl-pre-v0.21.3.apk) goes to
+// app/build/outputs/beamctl/<variant>/. AGP's variant API has no public way to rename its own
+// output (app-release.apk), so assemble also copies it from the APK artifact.
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val apkName = "${if (prerelease) "BeamCtl-pre" else "BeamCtl"}-v$appVersionName.apk"
+        val copyApk = tasks.register<Copy>("copy${name}Apk") {
+            from(variant.artifacts.get(SingleArtifact.APK))
+            include("*.apk")
+            into(layout.buildDirectory.dir("outputs/beamctl/${variant.name}"))
+            rename { apkName }
         }
+        tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(copyApk) }
     }
 }
 
@@ -91,23 +108,23 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.core:core:1.19.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     testImplementation("junit:junit:4.13.2")
     // Virtual time for FrameRecordingTest (the refactoring safety net).
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 
     // Screenshots for the README (ScreenshotTest, only with -Pscreenshots): the real app on Robolectric.
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("androidx.test:core-ktx:1.6.1")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
+    testImplementation("androidx.test:core-ktx:1.7.0")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.82.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.82.0")
 }
 
 // Kotlin 2.2+: compilerOptions replaces the old android { kotlinOptions { } } block.

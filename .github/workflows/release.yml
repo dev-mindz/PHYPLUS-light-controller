@@ -76,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
         run: |
-          gh release create "$TAG" app/build/outputs/apk/release/BeamCtl-${TAG}.apk \
+          gh release create "$TAG" app/build/outputs/beamctl/release/BeamCtl-${TAG}.apk \
             --target "$GITHUB_SHA" --title "BeamCtl ${TAG}" --notes-file notes.md
 
       # Preview pre-releases of branches that are now part of main are outdated: remove them.

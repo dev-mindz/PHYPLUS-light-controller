@@ -11,6 +11,12 @@
 - Internal: the Music, Morse and effect-speed settings moved from three SharedPreferences files
   into a DataStore, like the rest of the settings. The first start of this version carries the
   saved values over and deletes the old files.
+- Bluetooth: the "Bluetooth is off" banner follows the system's Bluetooth on/off message instead
+  of checking every 2 seconds.
+- Build: Android Gradle plugin 9.5.3 with the new DSL and variant API, Gradle 9.8.2, Kotlin 2.5.0.
+  The APK is now at app/build/outputs/beamctl/release/ (same file name as before).
+- Libraries: AndroidX Activity 1.13.0, Core 1.19.1, Lifecycle 2.11.1, DataStore 1.3.0,
+  coroutines 1.11.0; tests on Robolectric 4.18.1 and Roborazzi 1.82.0.
 
 ## 0.21
 - Main screen: changing colour or brightness glides the lamps there in 0.2 s instead of a hard

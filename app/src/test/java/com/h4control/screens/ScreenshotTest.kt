@@ -378,6 +378,7 @@ class ScreenshotTest {
         compose.onNodeWithText("Tools").performClick()
         shot("debug-tools")
         compose.onNodeWithText("Test").performClick()
+        settle() // let the Tools chip finish going back to unselected (Compose 1.13 caught it halfway)
         shot("debug-test")
         // Settings survive between tests in this JVM: leave debug mode off for the others.
         runBlocking { c.setDebug(false).join() }

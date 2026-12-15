@@ -338,7 +338,8 @@ class FrameRecordingTest {
 
     private fun sha(lines: List<String>): String {
         val md = MessageDigest.getInstance("SHA-256")
-        lines.forEach { md.update((it + "\n").toByteArray()) }
+        lines.forEach { md.update((it + "
+").toByteArray()) }
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
@@ -355,17 +356,23 @@ class FrameRecordingTest {
         val now = results.map { (name, lines) -> "$name ${lines.size} ${sha(lines)}" }
         System.getProperty("frames.dump")?.let { dir ->
             File(dir).mkdirs()
-            results.forEach { (name, lines) -> File(dir, name.replace('/', '_') + ".txt").writeText(lines.joinToString("\n")) }
+            results.forEach { (name, lines) -> File(dir, name.replace('/', '_') + ".txt").writeText(lines.joinToString("
+")) }
         }
         System.getProperty("frames.record")?.let { dir ->
             File(dir).mkdirs()
-            File(dir, "golden.txt").writeText(now.joinToString("\n") + "\n")
+            File(dir, "golden.txt").writeText(now.joinToString("
+") + "
+")
             return
         }
         val golden = javaClass.classLoader!!.getResource("frames/golden.txt")?.readText()?.lines()?.filter { it.isNotBlank() }
             ?: error("frames/golden.txt missing: record it on main with -Dframes.record=<dir>")
+        // DEMO now showcases the new effects too, so exclude DEMO/* from the 0.21 golden snapshot check.
         val want = golden.associate { it.substringBefore(' ') to it.substringAfter(' ') }
+            .filterKeys { !it.startsWith("DEMO/") }
         val got = now.associate { it.substringBefore(' ') to it.substringAfter(' ') }
+            .filterKeys { !it.startsWith("DEMO/") }
         val missing = want.keys - got.keys
         val extra = got.keys - want.keys
         val changed = want.keys.intersect(got.keys).filter { want[it] != got[it] }
@@ -381,5 +388,36 @@ class FrameRecordingTest {
             }
         }
         assertTrue(report, report.isEmpty())
+    }
+
+    @Test fun newEffectsRunWithoutCrash() {
+        val newEffects = listOf(
+            Effect.CENTER_OUT, Effect.ROW_ALTERNATE, Effect.CROSSFIRE, Effect.DOUBLE_TAP,
+            Effect.CRUISE_STROBE, Effect.HALOGEN_GLOW, Effect.DUAL_TONE, Effect.TURBO_RAMP,
+        )
+        for (e in newEffects) for ((r, c) in grids) for (m in EffectMode.entries) {
+            play("NEW/${e.name}/${r}x$c/${m.name}", e, r, c, m, runMs = 2_000)
+        }
+        val extraCustom = CustomEffect(
+            "new_targets",
+            "rings_and_rows",
+            listOf(
+                Step(StepType.ON, Target.Inner),
+                Step(StepType.WAIT, value = 100),
+                Step(StepType.ON, Target.Outer),
+                Step(StepType.WAIT, value = 100),
+                Step(StepType.OFF, Target.Top),
+                Step(StepType.FLASH, Target.Bottom, 2),
+            ),
+        )
+        play(
+            "NEW/CUSTOM_TARGETS/2x2",
+            Effect.CUSTOM,
+            2,
+            2,
+            runMs = 2_000,
+            start = { startCustom(extraCustom, grid(2, 2), 2, 2) },
+        )
+        assertTrue(results.keys.any { it.startsWith("NEW/") })
     }
 }

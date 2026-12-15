@@ -17,6 +17,10 @@ sealed class Target {
     data object All : Target()
     data object Left : Target()
     data object Right : Target()
+    data object Inner : Target()
+    data object Outer : Target()
+    data object Top : Target()
+    data object Bottom : Target()
     data class Slot(val index: Int) : Target()
 }
 
@@ -47,7 +51,7 @@ val WAIT_CHOICES = listOf(50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500
 
 /**
  * Text format, one effect per line:  id <TAB> name <TAB> step,step,…
- * step = TYPE:TARGET:VALUE, target = A | L | R | S<index>.
+ * step = TYPE:TARGET:VALUE, target = A | L | R | I | O | T | B | S<index>.
  */
 object CustomCodec {
     fun encode(list: List<CustomEffect>): String = list.joinToString("\n") { e ->
@@ -75,12 +79,20 @@ object CustomCodec {
         Target.All -> "A"
         Target.Left -> "L"
         Target.Right -> "R"
+        Target.Inner -> "I"
+        Target.Outer -> "O"
+        Target.Top -> "T"
+        Target.Bottom -> "B"
         is Target.Slot -> "S${t.index}"
     }
 
     private fun parseTarget(s: String?): Target = when {
         s == "L" -> Target.Left
         s == "R" -> Target.Right
+        s == "I" -> Target.Inner
+        s == "O" -> Target.Outer
+        s == "T" -> Target.Top
+        s == "B" -> Target.Bottom
         s != null && s.startsWith("S") -> s.drop(1).toIntOrNull()?.let { Target.Slot(it) } ?: Target.All
         else -> Target.All
     }

@@ -4,12 +4,16 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 
 internal suspend fun EffectsEngine.runCustom(ce: CustomEffect, t: List<EffectTarget>, rows: Int, cols: Int) {
-    // LEFT / RIGHT are physical sides here, independent of PER LIGHT / SYNCED.
+    // LEFT / RIGHT / INNER / OUTER / TOP / BOTTOM are physical positions, independent of PER LIGHT / SYNCED.
     fun sideOf(x: EffectTarget): Int = physicalSide(x.row, x.col, rows, cols)
     fun sel(tg: Target): List<EffectTarget> = when (tg) {
         Target.All -> t
         Target.Left -> t.filter { sideOf(it) == 0 }
         Target.Right -> t.filter { sideOf(it) == 1 }
+        Target.Inner -> centerOutRings(t, cols, sync = false).firstOrNull().orEmpty()
+        Target.Outer -> centerOutRings(t, cols, sync = false).drop(1).flatten()
+        Target.Top -> t.filter { it.row < (rows + 1) / 2 }
+        Target.Bottom -> t.filter { it.row >= (rows + 1) / 2 }
         is Target.Slot -> t.filter { it.index == tg.index }
     }
     val colour = HashMap<Int, Float>()

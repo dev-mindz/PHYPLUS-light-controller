@@ -189,13 +189,9 @@ internal fun EffectsTab(
     }
 }
 
-/** Order of the built-in effect tiles (three per row). */
-private val EFFECT_ORDER = listOf(
-    Effect.WIG_WAG, Effect.TRIPLE_STROBE, Effect.STACK,
-    Effect.COLOR_SHIFT, Effect.RAPID_STROBE, Effect.PULSE,
-    Effect.GRID_SWEEP, Effect.CHECKERBOARD, Effect.HW_FLASH,
-    Effect.DEMO,
-)
+/** Order of the built-in effect tiles (three per row), automatically including all builtIn effects with Demo last. */
+private val EFFECT_ORDER: List<Effect> =
+    Effect.entries.filter { it.builtIn && it != Effect.DEMO } + Effect.DEMO
 
 /** Finger down and still this long: the effect starts and runs while held (momentary). */
 private const val HOLD_START_MS = 180L

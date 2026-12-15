@@ -15,8 +15,16 @@ val Effect.icon: ImageVector
         Effect.STACK -> Sym.Layers
         Effect.GRID_SWEEP -> Sym.LinearScale
         Effect.CHECKERBOARD -> Sym.GridOn
+        Effect.CENTER_OUT -> Sym.OpenInFull
+        Effect.ROW_ALTERNATE -> Sym.SwapVert
+        Effect.CROSSFIRE -> Sym.Close
+        Effect.DOUBLE_TAP -> Sym.DoubleArrow
+        Effect.CRUISE_STROBE -> Sym.Flare
+        Effect.HALOGEN_GLOW -> Sym.WbIncandescent
+        Effect.DUAL_TONE -> Sym.Contrast
+        Effect.TURBO_RAMP -> Sym.Speed
         Effect.PULSE -> Sym.Waves
-        Effect.COLOR_SHIFT -> Sym.Contrast
+        Effect.COLOR_SHIFT -> Sym.Tonality
         Effect.RAPID_STROBE -> Sym.Bolt
         Effect.HW_FLASH -> Sym.Memory
         Effect.DEMO -> Sym.AutoAwesome

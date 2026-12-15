@@ -2,7 +2,6 @@ package com.h4control.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -212,7 +211,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             icon = { Icon(Sym.Delete, null) },
-            title = { Text("Delete \"${original?.name}\"?") },
+            title = { Text("Delete "${original?.name}"?") },
             text = { Text("This effect and the presets that use it will no longer play it.") },
             confirmButton = {
                 TextButton(onClick = { vm.c.deleteCustom(id); confirmDelete = false; close() }) {
@@ -242,6 +241,10 @@ private fun targetLabel(t: Target, slots: List<Slot>): String = when (t) {
     // With two lamps each half is one lamp: show its name (the custom one if set in Settings).
     Target.Left -> slots.takeIf { it.size == 2 }?.get(0)?.name ?: "Left"
     Target.Right -> slots.takeIf { it.size == 2 }?.get(1)?.name ?: "Right"
+    Target.Inner -> "Inner"
+    Target.Outer -> "Outer"
+    Target.Top -> "Top"
+    Target.Bottom -> "Bottom"
     is Target.Slot -> slots.getOrNull(t.index)?.name ?: "Lamp ${t.index + 1}"
 }
 
@@ -282,10 +285,23 @@ private fun BlockCard(
             Column(Modifier.padding(end = Space.M)) {
                 if (step.type != StepType.WAIT) {
                     VGap(Space.M)
+                    val groupTargets = buildList {
+                        add(Target.All)
+                        add(Target.Left)
+                        add(Target.Right)
+                        if (slots.size >= 3 || step.target == Target.Inner || step.target == Target.Outer) {
+                            add(Target.Inner)
+                            add(Target.Outer)
+                        }
+                        if (slots.size >= 4 || step.target == Target.Top || step.target == Target.Bottom) {
+                            add(Target.Top)
+                            add(Target.Bottom)
+                        }
+                    }
                     // Single lamps only when the grid has more than the two halves (or the block uses one).
                     val lamps = if (slots.size > 2 || step.target is Target.Slot) slots.map { Target.Slot(it.index) } else emptyList()
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                        (listOf(Target.All, Target.Left, Target.Right) + lamps).forEach { t ->
+                        (groupTargets + lamps).forEach { t ->
                             ChoiceChip(targetLabel(t, slots), step.target == t) { onChange(step.copy(target = t)) }
                         }
                     }

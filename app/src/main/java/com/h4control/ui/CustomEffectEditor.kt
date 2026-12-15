@@ -211,7 +211,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             icon = { Icon(Sym.Delete, null) },
-            title = { Text("Delete "${original?.name}"?") },
+            title = { Text("Delete \"${original?.name}\"?") },
             text = { Text("This effect and the presets that use it will no longer play it.") },
             confirmButton = {
                 TextButton(onClick = { vm.c.deleteCustom(id); confirmDelete = false; close() }) {

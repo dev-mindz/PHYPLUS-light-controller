@@ -338,8 +338,7 @@ class FrameRecordingTest {
 
     private fun sha(lines: List<String>): String {
         val md = MessageDigest.getInstance("SHA-256")
-        lines.forEach { md.update((it + "
-").toByteArray()) }
+        lines.forEach { md.update((it + "\n").toByteArray()) }
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
@@ -356,14 +355,11 @@ class FrameRecordingTest {
         val now = results.map { (name, lines) -> "$name ${lines.size} ${sha(lines)}" }
         System.getProperty("frames.dump")?.let { dir ->
             File(dir).mkdirs()
-            results.forEach { (name, lines) -> File(dir, name.replace('/', '_') + ".txt").writeText(lines.joinToString("
-")) }
+            results.forEach { (name, lines) -> File(dir, name.replace('/', '_') + ".txt").writeText(lines.joinToString("\n")) }
         }
         System.getProperty("frames.record")?.let { dir ->
             File(dir).mkdirs()
-            File(dir, "golden.txt").writeText(now.joinToString("
-") + "
-")
+            File(dir, "golden.txt").writeText(now.joinToString("\n") + "\n")
             return
         }
         val golden = javaClass.classLoader!!.getResource("frames/golden.txt")?.readText()?.lines()?.filter { it.isNotBlank() }

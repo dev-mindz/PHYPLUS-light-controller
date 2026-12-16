@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Settings: under the Debug mode switch, buttons to open the Debug screen and its Test sequence
+  directly (both switch debug mode on). The Debug switch no longer jumps away when the help texts
+  above it appear. Tapping the version line (now with "Source" under it) opens the source code on
+  GitHub.
 - Effects: eight new built-in effects: Center out (inner / outer lamps), Top / bottom (headlights /
   fogs), Crossfire (diagonal X), Double tap (heartbeat twin flash), Cruise strobe (marker glow with a
   flash in the other colour), Halogen glow (warm filament fade), Dual tone (white / yellow split) and
@@ -9,7 +13,7 @@
 - Effects: picking an effect switches Multicolor / Alternate / Invert to what it is built around
   (Cruise strobe and Dual tone switch Multicolor on, the others switch them off). Hold a toggle to
   lock it: a lock icon shows and it cannot be switched at all (not by a tap, an effect, a music mode
-  or a preset; a tap only buzzes) until you hold it again.
+  or a preset; a tap only buzzes and says which toggle is locked) until you hold it again.
 - Music: the same for the music modes and the Music tab's own toggles. Bass + hats switches
   Multicolor on (kick yellow, hi-hat white); with Multicolor off it now uses Alternate or the
   lamps' own colour instead of always yellow / white.

@@ -52,6 +52,7 @@ import com.h4control.effects.Effect
 import com.h4control.ui.BeamColors
 import com.h4control.ui.CustomEffectEditor
 import com.h4control.ui.DebugScreen
+import com.h4control.ui.DebugTab
 import com.h4control.ui.DefaultAccent
 import com.h4control.ui.sheet.EffectsSheet
 import com.h4control.ui.H4
@@ -177,6 +178,7 @@ class MainActivity : ComponentActivity() {
         var effectsOpen by rememberSaveable { mutableStateOf(false) }
         var editIndex by rememberSaveable { mutableStateOf<Int?>(null) }
         var debugOpen by rememberSaveable { mutableStateOf(false) }
+        var debugTab by rememberSaveable { mutableStateOf(DebugTab.LOG) }
         // "" = new custom effect, an id = edit that one, null = editor closed
         var customEdit by rememberSaveable { mutableStateOf<String?>(null) }
         val cfg by vm.config.collectAsStateWithLifecycle()
@@ -218,17 +220,18 @@ class MainActivity : ComponentActivity() {
             label = "screen",
         ) { target ->
             when (target) {
-                Screen.DEBUG -> DebugScreen(vm) { debugOpen = false }
+                Screen.DEBUG -> DebugScreen(vm, debugTab) { debugOpen = false }
                 Screen.SETUP -> SetupScreen(
                     vm, setupFocus,
                     onDone = { setupOpen = false; setupFocus = null },
                     onEdit = { editIndex = it.index },
+                    onOpenDebug = { debugTab = it; debugOpen = true },
                 )
                 Screen.MAIN -> MainScreen(
                     vm, banner,
                     onOpenSetup = { setupFocus = it; setupOpen = true },
                     onOpenEffects = { effectsOpen = true },
-                    onOpenDebug = { debugOpen = true },
+                    onOpenDebug = { debugTab = DebugTab.LOG; debugOpen = true },
                     onEditTile = { if (!vm.locked.value) editIndex = it.index },
                     onPanic = {
                         vm.c.panic()

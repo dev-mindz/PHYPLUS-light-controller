@@ -94,7 +94,7 @@ abstract class EffectSpec(
 }
 
 /** One of the three colour toggles. */
-enum class ColorToggle { MULTICOLOR, ALTERNATE, INVERT }
+enum class ColorToggle(val label: String) { MULTICOLOR("Multicolor"), ALTERNATE("Alternate"), INVERT("Invert") }
 
 /**
  * One Multicolor / Alternate / Invert bar (the Effects tab and the Music tab each have one) with

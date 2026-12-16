@@ -3,6 +3,7 @@ package com.h4control.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -62,7 +64,13 @@ import com.h4control.data.MAX_DIM
 import com.h4control.data.Slot
 
 @Composable
-fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: (Slot) -> Unit) {
+fun SetupScreen(
+    vm: MainViewModel,
+    focusSlot: Int?,
+    onDone: () -> Unit,
+    onEdit: (Slot) -> Unit,
+    onOpenDebug: (DebugTab) -> Unit = {},
+) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     val links by vm.links.collectAsStateWithLifecycle()
     val results by vm.scanResults.collectAsStateWithLifecycle()
@@ -77,6 +85,10 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
         mutableStateOf((cfg.rows to cfg.cols) !in listOf(1 to 2, 2 to 2, 1 to 4))
     }
     var hint by remember { mutableStateOf<String?>(null) }
+    // The scroll that holds the Debug switch (whole page in portrait, right pane in landscape).
+    val appScroll = rememberScrollState()
+    var debugRowY by remember { mutableStateOf(0f) }
+    var debugAnchor by remember { mutableStateOf<Float?>(null) }
 
     LaunchedEffect(showAll) { vm.startScan(showAll) }
     DisposableEffect(Unit) { onDispose { vm.stopScan() } }
@@ -307,7 +319,17 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
             BeamSegmented(listOf("0x00 (off)", "0x01 (min)"), selected = cfg.offByte.coerceIn(0, 1)) { vm.c.setOffByte(it) }
 
             VGap(Space.XL)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Switching debug mode on shows the help texts above this row again; the scroll moves
+            // with them so the switch stays under the finger instead of jumping away.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.onGloballyPositioned { c ->
+                    val y = c.boundsInRoot().top
+                    debugAnchor?.let { before -> appScroll.dispatchRawDelta(y - before) }
+                    debugAnchor = null
+                    debugRowY = y
+                },
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text("Debug mode", style = type.titleSmall, color = scheme.onSurface)
                     SupportingText(
@@ -318,17 +340,41 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                 }
                 Gap(Space.L)
                 Switch(
-                    checked = cfg.debug, onCheckedChange = { vm.c.setDebug(it) },
+                    checked = cfg.debug, onCheckedChange = { debugAnchor = debugRowY; vm.c.setDebug(it) },
                 )
+            }
+            // Straight to the Debug screen or its test sequence (report); both switch debug mode on.
+            VGap(Space.M)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                OutlinedButton(onClick = { vm.c.setDebug(true); onOpenDebug(DebugTab.LOG) }, Modifier.weight(1f)) {
+                    Icon(Sym.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
+                    Gap(ButtonDefaults.IconSpacing)
+                    Text("Debug screen", maxLines = 1)
+                }
+                OutlinedButton(onClick = { vm.c.setDebug(true); onOpenDebug(DebugTab.TEST) }, Modifier.weight(1f)) {
+                    Icon(Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+                    Gap(ButtonDefaults.IconSpacing)
+                    Text("Test sequence", maxLines = 1)
+                }
             }
 
             // No Done button: the top bar back arrow and system back leave Settings (M3).
             VGap(Space.XXL)
-            Text(
-                "${com.h4control.BuildConfig.APP_NAME} v${com.h4control.BuildConfig.VERSION_NAME} (build ${com.h4control.BuildConfig.VERSION_CODE})",
-                style = type.labelMedium, color = scheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Space.M),
-            )
+            // Version and a Source line in the same style; tapping either opens the repository.
+            val uri = LocalUriHandler.current
+            Column(
+                Modifier.align(Alignment.CenterHorizontally).padding(top = Space.M)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = "Open the source code") { uri.openUri(SOURCE_URL) }
+                    .padding(horizontal = Space.M, vertical = Space.S),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    "${com.h4control.BuildConfig.APP_NAME} v${com.h4control.BuildConfig.VERSION_NAME} (build ${com.h4control.BuildConfig.VERSION_CODE})",
+                    style = type.labelMedium, color = scheme.onSurfaceVariant,
+                )
+                Text("Source", style = type.labelMedium, color = scheme.onSurfaceVariant)
+            }
             VGap(Space.XL)
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -338,13 +384,13 @@ fun SetupScreen(vm: MainViewModel, focusSlot: Int?, onDone: () -> Unit, onEdit: 
                 Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                     Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), content = lampsPane)
                     // Both panes look the same: plain surface, each scrolls on its own.
-                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(appScroll)) {
                         appPane()
                     }
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen),
+                    Modifier.fillMaxSize().verticalScroll(appScroll).padding(horizontal = Space.Screen),
                 ) {
                     lampsPane()
                     VGap(Space.XL)
@@ -406,3 +452,6 @@ private fun Badge(text: String, color: Color) {
             .padding(horizontal = Space.L, vertical = Space.S + 2.dp),
     ) { Text(text, color = color, style = MaterialTheme.typography.labelLarge) }
 }
+
+/** The public repository (main branch), opened from the version line at the bottom of Settings. */
+private const val SOURCE_URL = "https://github.com/dev-mindz/PHYPLUS-light-controller"

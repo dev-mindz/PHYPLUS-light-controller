@@ -22,9 +22,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.ble.BleLog
 
 @Composable
-fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
+fun DebugScreen(vm: MainViewModel, startTab: DebugTab = DebugTab.LOG, onBack: () -> Unit) {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(startTab.ordinal) }
     val diag by vm.c.diagnoser.state.collectAsStateWithLifecycle()
     // A diagnosis report is a detail page: one back arrow (top bar or system back) returns to the
     // device list, and the tabs hide until then.
@@ -56,3 +56,6 @@ fun DebugScreen(vm: MainViewModel, onBack: () -> Unit) {
     }
 }
 
+
+/** The tabs of the Debug screen, in order (Settings can open it on one of them). */
+enum class DebugTab { LOG, TOOLS, TEST, DIAGNOSE }

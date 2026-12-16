@@ -5,6 +5,10 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -70,6 +74,7 @@ fun LightGrid(
                             beamsRight = cols == 1 || c >= cols / 2.0,
                             enabled = enabled,
                             compact = rows * cols > 4,
+                            narrow = tileW < NarrowTile,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             onTap = { onTap(slot.index) },
                             onLongPress = { onLongPress(slot) },
@@ -93,6 +98,8 @@ private fun LightTile(
     beamsRight: Boolean,
     enabled: Boolean,
     compact: Boolean,
+    /** 3+ columns on a phone: less padding, no edit button (hold the tile), name shrinks to fit. */
+    narrow: Boolean,
     modifier: Modifier,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
@@ -114,7 +121,7 @@ private fun LightTile(
                 else scheme.surfaceContainerHigh,
             )
             .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress)
-            .padding(Space.M),
+            .padding(if (narrow) Space.S else Space.M),
     ) {
         val dot = when {
             !assigned -> scheme.outlineVariant
@@ -128,7 +135,7 @@ private fun LightTile(
             Gap(Space.S)
             Text(if (on) "${brightness.roundToInt()}%" else "", style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
         }
-        IconButton(
+        if (!narrow) IconButton(
             onClick = onLongPress,
             enabled = enabled,
             modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.S, y = (-Space.S)).size(40.dp),
@@ -147,13 +154,24 @@ private fun LightTile(
                 modifier = Modifier.size(if (compact) 28.dp else 40.dp),
             )
             VGap(Space.S)
-            Text(
-                slot.name,
-                style = if (compact) type.titleSmall else type.titleMedium,
-                color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant,
+            val nameStyle = (if (compact) type.titleSmall else type.titleMedium)
+                .copy(color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            if (narrow) {
+                // A narrow tile shrinks the name (down to 10 sp, over two lines) instead of cutting it.
+                BasicText(
+                    slot.name, style = nameStyle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = nameStyle.fontSize),
+                )
+            } else {
+                Text(slot.name, style = nameStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!assigned) Text(
+                if (narrow) "Not set" else "Not assigned", style = type.labelSmall, color = scheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (!assigned) Text("Not assigned", style = type.labelSmall, color = scheme.onSurfaceVariant)
         }
     }
 }
+
+/** Below this tile width (3+ columns on a phone) a lamp tile switches to its narrow layout. */
+private val NarrowTile = 104.dp

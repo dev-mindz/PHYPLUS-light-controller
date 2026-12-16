@@ -1,6 +1,11 @@
 package com.h4control.ui
 
 import androidx.compose.foundation.background
+import kotlin.math.roundToInt
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -101,7 +104,7 @@ private fun Swatch(
 ) {
     Box(
         Modifier
-            .size(44.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .border(if (selected) 3.dp else 1.dp, if (selected) H4.Text else H4.Border, CircleShape)
             .padding(if (selected) 5.dp else 0.dp)
@@ -118,7 +121,11 @@ private fun Swatch(
     }
 }
 
-/** Hue / saturation / brightness picker with a live preview of a filled button. */
+/**
+ * Hue / saturation / brightness picker (Material 3 dialog): a tonal preview card with the hex and a
+ * real filled button in the colour, then three sliders whose tracks show the colour range they
+ * pick from.
+ */
 @Composable
 private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: () -> Unit) {
     val hsv = remember {
@@ -127,35 +134,52 @@ private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: 
     var hue by remember { mutableFloatStateOf(hsv[0]) }
     var sat by remember { mutableFloatStateOf(hsv[1].coerceAtLeast(0.2f)) }
     var value by remember { mutableFloatStateOf(hsv[2].coerceAtLeast(0.5f)) }
-    val picked = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, value)))
+    fun hsvColor(h: Float, s: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
+    val picked = hsvColor(hue, sat, value)
     val hex = "#%06X".format(picked.toArgb() and 0xFFFFFF)
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(Corner.XL),
+        containerColor = scheme.surfaceContainerHigh,
         title = { Text("Custom accent colour") },
         text = {
             // M3: dialog content scrolls when it does not fit (landscape phones).
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(picked))
-                    Spacer(Modifier.size(12.dp))
-                    Text(hex, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.weight(1f))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.L))
+                        .background(scheme.surfaceContainerHighest).padding(Space.L),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(picked))
+                    Gap(Space.L)
+                    Column(Modifier.weight(1f)) {
+                        Text(hex, style = type.titleMedium, color = scheme.onSurface)
+                        Text("Preview", style = type.bodySmall, color = scheme.onSurfaceVariant)
+                    }
                     Button(
                         onClick = {},
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = picked, contentColor = contentColorOn(picked),
-                        ),
-                    ) { Text("Preview") }
+                        colors = ButtonDefaults.buttonColors(containerColor = picked, contentColor = contentColorOn(picked)),
+                    ) { Text("Button") }
                 }
-                Spacer(Modifier.height(16.dp))
-                PickerSlider("Hue", hue / 360f, picked, rainbow = true) { hue = it * 360f }
-                PickerSlider("Saturation", sat, picked) { sat = it.coerceAtLeast(0.05f) }
-                PickerSlider("Brightness", value, picked) { value = it.coerceAtLeast(0.35f) }
+                PickerSlider(
+                    "Hue", "${hue.roundToInt()}°", hue / 360f, picked,
+                    track = (0..6).map { hsvColor(it * 60f % 360f, 1f, 1f) },
+                    top = Space.L,
+                ) { hue = it * 360f }
+                PickerSlider(
+                    "Saturation", "${(sat * 100).roundToInt()} %", sat, picked,
+                    track = listOf(hsvColor(hue, 0f, value), hsvColor(hue, 1f, value)),
+                ) { sat = it.coerceAtLeast(0.05f) }
+                PickerSlider(
+                    "Brightness", "${(value * 100).roundToInt()} %", value, picked,
+                    track = listOf(hsvColor(hue, sat, 0.35f), hsvColor(hue, sat, 1f)),
+                ) { value = it.coerceAtLeast(0.35f) }
                 SupportingText(
                     "Very dark colours are limited so buttons stay readable on the dark background.",
-                    Modifier.padding(top = Space.XS),
+                    Modifier.padding(top = Space.S),
                 )
             }
         },
@@ -164,21 +188,33 @@ private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: 
     )
 }
 
+/** One picker slider: title + value, and a slider whose track is the [track] gradient. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickerSlider(label: String, value: Float, color: Color, rainbow: Boolean = false, onChange: (Float) -> Unit) {
-    Text(label, style = MaterialTheme.typography.labelLarge, color = H4.Muted, modifier = Modifier.padding(top = 6.dp))
-    if (rainbow) {
-        Box(
-            Modifier.fillMaxWidth().padding(top = 6.dp).height(6.dp).clip(CircleShape).background(
-                Brush.horizontalGradient(
-                    listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red),
-                ),
-            ),
-        )
-    }
-    BeamSlider(
-        value = value,
+private fun PickerSlider(
+    label: String,
+    shown: String,
+    value: Float,
+    color: Color,
+    track: List<Color>,
+    top: Dp = Space.M,
+    onChange: (Float) -> Unit,
+) {
+    SectionHeader(label, supporting = shown, top = top)
+    val state = remember { SliderState(value = value) }
+    state.value = value
+    Slider(
+        state = state,
         onValueChange = onChange,
-        colors = SliderDefaults.colors(thumbColor = color, activeTrackColor = color),
+        modifier = Modifier.semantics { contentDescription = label },
+        thumb = { _ ->
+            Box(
+                Modifier.size(28.dp).clip(CircleShape).background(Color.White).padding(3.dp)
+                    .clip(CircleShape).background(color),
+            )
+        },
+        track = { _ ->
+            Box(Modifier.fillMaxWidth().height(16.dp).clip(CircleShape).background(Brush.horizontalGradient(track)))
+        },
     )
 }

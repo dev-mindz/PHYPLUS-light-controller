@@ -17,7 +17,16 @@ Package `com.h4control` (never rename; applicationId must not change). Kotlin + 
 - `BulbDiagnoser` + `BulbReport`: Diagnose tab (scans every BLE device, no filter). `BleLog`: debug log.
 
 ## Effects (`effects/`)
-- `EffectsEngine`: `Effect` enum, grid order, `duplicateOf` (see effects-and-selection.md).
+- `Effect` enum (`EffectTypes.kt`) = the one effect list: stable names (saved in presets), tile and
+  DEMO order. Each entry holds an `EffectSpec` (`EffectSpec.kt`): title, subtitle, `Glyph`,
+  `ColorFlags` it is built around, `demoMs`, `blendInMs`, `usesFlashCount`, the animation `play()`
+  and the duplicate `pattern()`. Built-in specs: one file each in `effects/builtin/`. New effect =
+  new file + one enum line; nothing else (tiles, DEMO, duplicates, icons read the spec).
+  No Android in `effects/` (planned web app reuse).
+- `EffectsEngine`: runs a spec (`run` -> `spec.play(EffectRun)`), pads, Morse, emit/blend/fade.
+  `effectToggles` / `musicToggles` = `ColorToggleBar` (flags + locks, `follow(ColorFlags)`).
+- `Grid.kt`: sides, sweep order, `duplicateEffectOf` (via `spec.pattern`), `effectTiles` (tile order,
+  duplicates last).
 - `LampEffects`: detached per-lamp engines for deselected lamps.
 - `CustomEffect` (block editor macros), `Morse`, `SolidFade` (0.2 s main-screen glide).
 
@@ -26,7 +35,8 @@ Package `com.h4control` (never rename; applicationId must not change). Kotlin + 
 - `AudioAnalyzer` turns frames into hits (`AudioAnalyzerTest`).
 
 ## UI (`ui/`)
-- Screens: `MainScreen`, `EffectsSheet` (Effects / Music / Pads / Morse tabs), `SetupScreen`
+- Screens: `MainScreen`, `EffectsSheet` (tabs = `SHEET_TABS` in `ui/sheet/SheetTab.kt`, each tab an object
+  in its own file: preview, settings, body, scrolls, stop behaviour), `SetupScreen`
   (Settings: Lamps / Appearance / Advanced), `DebugScreen` + `DiagnoseTab`, `CustomEffectEditor`.
 - Design system: `Theme.kt` (accent -> M3 dark scheme), `Design.kt` (Space/Corner tokens,
   SectionHeader, GroupCard, LocalShowHints), `Components.kt` (BeamToggleGroup), `Symbols.kt`

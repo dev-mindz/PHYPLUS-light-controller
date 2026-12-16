@@ -76,9 +76,12 @@ internal suspend fun EffectsEngine.runMusic(t: List<EffectTarget>, rows: Int, co
                 hit(if (bounce % 2 == 0) left else right, 1f, musicHitMs.value * 1.2f)
                 bounce++
             }
+            // Its Multicolor (on when the mode is picked) = kick yellow, hi-hat white; without it
+            // both follow Alternate or the lamp's own colour.
             MusicMode.BASS_HATS -> {
-                if (bassHit) hit(t, 1f, musicHitMs.value * 1.1f, YELLOW)
-                else if (hatHit) t.filter { (env[it.index] ?: 0f) < 0.35f }.let { hit(it, 0.8f, 60f, WHITE) }
+                val two = musicMulticolor.value
+                if (bassHit) hit(t, 1f, musicHitMs.value * 1.1f, if (two) YELLOW else null)
+                else if (hatHit) t.filter { (env[it.index] ?: 0f) < 0.35f }.let { hit(it, 0.8f, 60f, if (two) WHITE else null) }
             }
             else -> if (bassHit && (musicMulticolor.value || musicAlternate.value)) t.forEach { steady[it.index] = colourFor(it) }
         }

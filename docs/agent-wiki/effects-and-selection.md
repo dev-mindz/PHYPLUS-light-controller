@@ -21,7 +21,12 @@ These are the owner's decisions. Do not change them without asking. Tests that p
 - Morse stop: no fade-up. Morse has its own "Lights off" option.
 
 ## Effect grid
-- Order: wig-wag / 3x / stack, color shift / rapid / pulse, sweep / checker / HW flash, demo.
+- Order = `Effect` enum order: wig-wag / 3x / stack, color shift / rapid / pulse, sweep / checker /
+  HW flash, then the 8 newer effects, DEMO last. Duplicates on the current grid + mode move to the
+  end (owner 2026-12-16).
+- Colour toggles (owner 2026-12-16): picking an effect / music mode sets Multicolor / Alternate /
+  Invert to its `ColorFlags`; hold a toggle = lock (keeps value). Effects with built-in two colours
+  express them AS Multicolor (Cruise strobe, Dual tone, music Bass + hats), never hard-coded.
 - NEVER REMOVE: an effect that does the same as another on the current grid + mode
   (`duplicateOf`, e.g. Sweep/Checker on 1x2, also in Synced) is drawn at 0.35 alpha but stays
   tappable. (It was wrongly removed once.)

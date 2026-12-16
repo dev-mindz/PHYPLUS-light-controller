@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
-import com.h4control.effects.Effect
 import com.h4control.effects.Morse
 import com.h4control.ui.Corner
 import com.h4control.ui.Gap
@@ -66,11 +65,6 @@ import com.h4control.ui.VGap
 import com.h4control.ui.card
 import com.h4control.ui.icon
 import com.h4control.ui.twoPane
-
-private const val TAB_EFFECTS = 0
-private const val TAB_PADS = 1
-private const val TAB_MUSIC = 2
-private const val TAB_MORSE = 3
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,14 +88,11 @@ fun EffectsSheet(
     // Opens on the tab of what is running, otherwise on the tab that was open last time.
     var tab by rememberSaveable {
         mutableStateOf(
-            when (vm.running.value) {
-                null -> vm.sheetTab.value
-                Effect.MUSIC -> TAB_MUSIC
-                Effect.MORSE -> TAB_MORSE
-                else -> if (vm.padMode.value) TAB_PADS else TAB_EFFECTS
-            }
+            vm.running.value?.let { r -> SHEET_TABS.indexOfFirst { it.owns(r, vm.padMode.value) }.takeIf { it >= 0 } }
+                ?: vm.sheetTab.value.coerceIn(0, SHEET_TABS.lastIndex)
         )
     }
+    val current = SHEET_TABS[tab]
     LaunchedEffect(tab) { vm.sheetTab.value = tab }
     val hasLights = cfg.slots.any { it.mac != null }
 
@@ -124,47 +115,28 @@ fun EffectsSheet(
                 selectedTabIndex = tab,
                 containerColor = Color.Transparent,
             ) {
-                listOf("Effects", "Pads", "Music", "Morse").forEachIndexed { i, label ->
+                SHEET_TABS.forEachIndexed { i, t ->
                     Tab(
                         selected = tab == i,
                         onClick = { tab = i },
-                        text = { Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1) },
+                        text = { Text(t.label, style = MaterialTheme.typography.titleSmall, maxLines = 1) },
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         // Rounded press / focus state instead of a square block.
                         modifier = Modifier.padding(horizontal = Space.XS).clip(RoundedCornerShape(Corner.L)),
                     )
                 }
             }
+            val ctx = SheetContext(vm, cfg, preview, running, hasLights, multicolor, onEditCustom, onStartMusic)
             // The same preview card, same size and place, on every tab. It never scrolls.
-            val previewCard: @Composable () -> Unit = {
-                if (tab == TAB_MUSIC) MusicPreviewCard(vm, cfg.rows, cfg.cols, preview, running)
-                else EffectPreviewCard(vm, cfg.rows, cfg.cols, preview, running, hasLights, morseTab = tab == TAB_MORSE, padsTab = tab == TAB_PADS)
-            }
+            val previewCard: @Composable () -> Unit = { current.Preview(ctx) }
             // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
-            val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
-                when (tab) {
-                    TAB_EFFECTS -> EffectSettings(vm, multicolor)
-                    TAB_PADS -> PadsToggles(vm, landscape)
-                    TAB_MUSIC -> MusicSource(vm, running, onStartMusic)
-                    else -> {
-                        SosButton(vm, running)
-                        LightsOffButton(vm)
-                        MorseSpeed(vm)
-                    }
-                }
-            }
-            val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
-                when (tab) {
-                    TAB_EFFECTS -> EffectsTab(vm, cfg.rows, cfg.cols, preview, running, hasLights, multicolor, cfg.customEffects, onEditCustom, first = landscape)
-                    TAB_PADS -> PadsTab(vm, cfg.rows, cfg.cols, cfg.slots, preview, multicolor, landscape)
-                    TAB_MUSIC -> MusicTab(vm, running, multicolor, first = landscape)
-                    else -> MorseTab(vm, running, first = landscape)
-                }
-            }
+            val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape -> with(current) { Settings(ctx, landscape) } }
+            val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape -> with(current) { Body(ctx, landscape) } }
+            // Stays on the current tab. On Pads the pads stay ready after the reset.
+            val onStop = { if (current.stopResetsPads) vm.c.resetPads() else vm.stopEffect() }
             val stop: @Composable () -> Unit = {
                 Button(
-                    // Stays on the current tab. On Pads the pads stay ready after the reset.
-                    onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
+                    onClick = onStop,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     colors = stopColors(busy),
                 ) {
@@ -176,7 +148,7 @@ fun EffectsSheet(
             // Landscape: a tall, narrow Stop with the icon above the label, the height of the preview card.
             val stopCompact: @Composable () -> Unit = {
                 Button(
-                    onClick = { if (tab == TAB_PADS) vm.c.resetPads() else vm.stopEffect() },
+                    onClick = onStop,
                     modifier = Modifier.width(88.dp).height(88.dp),
                     shape = MaterialTheme.shapes.large,
                     contentPadding = PaddingValues(Space.S),
@@ -214,13 +186,13 @@ fun EffectsSheet(
                             }
                         }
                         Column(Modifier.weight(0.6f).fillMaxHeight()) {
-                            TabBody(tab, listScroll) { main(true) }
+                            TabBody(current.scrolls, listScroll) { main(true) }
                         }
                     }
                 } else Column(Modifier.fillMaxSize()) {
                     VGap(Space.M)
                     previewCard()
-                    TabBody(tab, listScroll) {
+                    TabBody(current.scrolls, listScroll) {
                         side(false)
                         main(false)
                     }
@@ -238,8 +210,8 @@ fun EffectsSheet(
  * room that is left). Every tab has its own scroll position (kept across rotation).
  */
 @Composable
-private fun ColumnScope.TabBody(tab: Int, scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
-    if (tab == TAB_PADS) {
+private fun ColumnScope.TabBody(scrolls: Boolean, scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
+    if (!scrolls) {
         Column(Modifier.weight(1f)) {
             VGap(Space.M)
             content()

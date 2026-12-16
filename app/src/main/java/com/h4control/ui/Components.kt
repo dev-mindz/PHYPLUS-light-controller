@@ -56,6 +56,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 
 /**
  * Single choice from a few options, drawn as a Material 3 connected button group (the Expressive
@@ -84,6 +91,10 @@ class GroupToggle(
     val label: String,
     val checked: Boolean,
     val icon: (@Composable () -> Unit)? = null,
+    /** Shown with a lock instead of its icon (colour toggles: hold to lock). */
+    val locked: Boolean = false,
+    /** Hold the button: this instead of a toggle (null = a hold is a normal press). */
+    val onLongPress: (() -> Unit)? = null,
     val onChange: (Boolean) -> Unit,
 )
 
@@ -114,7 +125,8 @@ fun BeamToggleGroup(
                 checked = item.checked,
                 onCheckedChange = item.onChange,
                 // Longer labels get a little more room so nothing is cut.
-                modifier = Modifier.weight(if (equalWidth) 1f else item.label.length + 6f).fillMaxHeight(),
+                modifier = Modifier.weight(if (equalWidth) 1f else item.label.length + 6f).fillMaxHeight()
+                    .holdInstead(item.onLongPress, item.label),
                 shapes = when (i) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     items.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -123,7 +135,10 @@ fun BeamToggleGroup(
                 colors = colors,
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
-                item.icon?.let {
+                if (item.locked) {
+                    Icon(Sym.Lock, "locked", Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                } else item.icon?.let {
                     it()
                     Spacer(Modifier.width(6.dp))
                 }
@@ -277,3 +292,29 @@ fun BeamSlider(
     state.value = value
     Slider(state = state, onValueChange = onValueChange, modifier = modifier, colors = colors)
 }
+
+/**
+ * A hold (long press) on a button runs [onLongPress] and swallows the rest of that touch, so the
+ * button does not also toggle on release. A short tap stays a normal click. TalkBack offers the
+ * hold as a long-click action.
+ */
+private fun Modifier.holdInstead(onLongPress: (() -> Unit)?, label: String): Modifier =
+    if (onLongPress == null) this else this
+        .semantics { onLongClick("Lock or unlock $label") { onLongPress(); true } }
+        .pointerInput(onLongPress) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var released = false
+                withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    waitForUpOrCancellation(PointerEventPass.Initial)
+                    released = true
+                }
+                if (released) return@awaitEachGesture
+                onLongPress()
+                // Eat the rest of this touch: the button underneath sees a cancelled press.
+                do {
+                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                    ev.changes.forEach { it.consume() }
+                } while (ev.changes.any { it.pressed })
+            }
+        }

@@ -75,7 +75,10 @@ Full video (61 s, recorded in the app's demo mode): [`beamctl-showcase.mp4`](doc
   Cruise strobe, Halogen glow, Dual tone, Turbo ramp, Pulse, Color shift, Rapid strobe, firmware flash
   (HW flash), and DEMO: a showcase that loops through every colour, brightness and effect.
 - Per light or synced, adjustable flash count (1–10), speed.
-- MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT.
+- MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT. Picking an
+  effect sets them to what it is built around (Cruise strobe and Dual tone: Multicolor); hold a toggle
+  to lock it, then it keeps its value whatever you pick.
+- Effects that look exactly like another one on your grid are greyed out and move to the end.
 - Effects follow each lamp's live colour and brightness; smooth start and stop.
 - Effects run only on the lamps selected on the main screen; deselected lamps keep their own effect,
   so different lamps can run different effects. On bigger grids Sweep and Pulse move over every single lamp.
@@ -92,7 +95,8 @@ Full video (61 s, recorded in the app's demo mode): [`beamctl-showcase.mp4`](doc
   Android Visualizer) or MIC.
 - Modes: Bass flash, Bass pulse, Bounce, Bass + hats (kick yellow, hi-hat white), Split, Level meter.
 - Sensitivity and sync delay (0–500 ms, to match the Bluetooth latency of a car radio).
-- Its own MULTICOLOR / ALTERNATE / INVERT, separate from the effects (like the pads).
+- Its own MULTICOLOR / ALTERNATE / INVERT, separate from the effects (like the pads), with the same
+  follow-the-mode and hold-to-lock (Bass + hats: Multicolor = kick yellow, hi-hat white).
 
 **Morse code**
 - One-tap SOS button, or type your own text (letters, digits, common punctuation).
@@ -136,7 +140,8 @@ minSdk 26 (Android 8), target SDK 35, compile SDK 37.2.
 | `ble/BleLog.kt` | Ring-buffer log and per-lamp statistics |
 | `data/SettingsRepository.kt` | DataStore: grid, MAC → slot, names, colour/brightness, presets, custom effects |
 | `data/Models.kt`, `data/Preset.kt` | Slots, app config, and the text format presets are saved as |
-| `effects/EffectsEngine.kt` | All effects, pads and Morse (coroutines); music, custom and demo loops in `MusicLoop.kt`, `CustomLoop.kt`, `DemoLoop.kt` |
+| `effects/EffectsEngine.kt` | Runs effects, pads and Morse (coroutines); music and custom loops in `MusicLoop.kt`, `CustomLoop.kt` |
+| `effects/EffectTypes.kt`, `EffectSpec.kt`, `builtin/` | The `Effect` list (tile order) and one file per built-in effect (tile text, icon, colour flags, animation, duplicate pattern) |
 | `effects/Grid.kt` | Lamp geometry: left / right, sweep order, wave offsets, effects that look alike on small grids |
 | `effects/CustomEffect.kt` | Model and storage format of custom effects |
 | `audio/AudioAnalyzer.kt` | Bass / hi-hat / level + beat detection with auto gain (pure Kotlin, unit-tested) |
@@ -146,7 +151,7 @@ minSdk 26 (Android 8), target SDK 35, compile SDK 37.2.
 | `PresetManager.kt`, `EffectPrefs.kt`, `DebugTools.kt` | Presets; saved Music / Morse / speed settings (own DataStore); raw console, rate test, log header |
 | `TestRunner.kt` | Test sequence on the debug screen |
 | `ui/` | Main screen, effect editor, setup, debug screen (one file per tab) |
-| `ui/sheet/` | Effects sheet: one file per tab (Effects, Pads, Music, Morse) plus shared parts |
+| `ui/sheet/` | Effects sheet: one file per tab (Effects, Pads, Music, Morse), each a `SheetTab` listed in `SheetTab.kt`, plus shared parts |
 
 Tests (`app/src/test/`): `ProtocolTest` (frames against the constants in the original app) and
 `AudioAnalyzerTest` (kick/hi-hat detection on synthetic audio).

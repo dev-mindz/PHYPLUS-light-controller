@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import androidx.compose.foundation.layout.ColumnScope
 import com.h4control.ui.BeamSlider
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -39,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
@@ -47,7 +47,6 @@ import com.h4control.effects.Effect
 import com.h4control.effects.MusicMode
 import com.h4control.effects.PreviewFrame
 import com.h4control.ui.BeamSegmented
-import com.h4control.ui.BeamToggleGroup
 import com.h4control.ui.Corner
 import com.h4control.ui.Gap
 import com.h4control.ui.H4
@@ -55,26 +54,12 @@ import com.h4control.ui.MainViewModel
 import com.h4control.ui.SectionHeader
 import com.h4control.ui.Space
 import com.h4control.ui.SupportingText
-import com.h4control.ui.Sym
 import com.h4control.ui.VGap
 import com.h4control.ui.card
 import com.h4control.ui.displayName
 import com.h4control.ui.icon
 import com.h4control.ui.showHints
 import kotlin.math.roundToInt
-
-/** Music mode's own Multicolor / Alternate / Invert (independent of the effects tab, like the pads). */
-@Composable
-private fun MusicColorToggles(vm: MainViewModel, height: Dp = ControlHeight) {
-    val multicolor by vm.musicMulticolor.collectAsStateWithLifecycle()
-    val alternate by vm.musicAlternate.collectAsStateWithLifecycle()
-    val invert by vm.musicInvert.collectAsStateWithLifecycle()
-    BeamToggleGroup(listOf(
-        multicolorToggle(multicolor) { vm.setMusicMulticolor(it) },
-        iconToggle("Alternate", alternate, Sym.SyncAlt) { vm.setMusicAlternate(it) },
-        iconToggle("Invert", invert, Sym.InvertColors) { vm.musicInvert.value = it },
-    ), height = height)
-}
 
 /** Music preview: the light dots plus live bass / hi-hat meters, in the shared preview card. */
 @Composable
@@ -107,7 +92,8 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
     status?.takeIf { on }?.let {
         SupportingText(it, Modifier.padding(bottom = Space.S), color = MaterialTheme.colorScheme.error, always = true)
     }
-    MusicColorToggles(vm)
+    // Music mode's own Multicolor / Alternate / Invert (independent of the effects tab, like the pads).
+    ColorToggles(vm.c.engine.musicToggles) { t, on -> vm.setMusicToggle(t, on) }
     SupportingText(
         "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
             "Invert: lights stay on and the beat switches them off.",
@@ -166,7 +152,7 @@ internal fun MusicTab(
                 val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "fg")
                 Surface(
                     selected = sel,
-                    onClick = { c.setMusicMode(m) },
+                    onClick = { vm.pickMusicMode(m) },
                     modifier = Modifier.weight(1f).height(96.dp),
                     shape = RoundedCornerShape(corner),
                     color = bg,
@@ -238,4 +224,19 @@ private fun Meter(label: String, value: Float, color: Color, hits: Long) {
         Gap(8.dp)
         Box(Modifier.size(10.dp).clip(CircleShape).background(if (lit) color else MaterialTheme.colorScheme.outlineVariant))
     }
+}
+
+/** The Music tab: its own preview with meters, the sound source and toggles; then the modes. */
+internal object MusicSheetTab : SheetTab {
+    override val label = "Music"
+    override fun owns(running: Effect, padMode: Boolean) = running == Effect.MUSIC
+
+    @Composable
+    override fun Preview(s: SheetContext) = MusicPreviewCard(s.vm, s.cfg.rows, s.cfg.cols, s.preview, s.running)
+
+    @Composable
+    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) = MusicSource(s.vm, s.running, s.onStartMusic)
+
+    @Composable
+    override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = MusicTab(s.vm, s.running, s.multicolor, first = landscape)
 }

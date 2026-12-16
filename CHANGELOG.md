@@ -6,6 +6,20 @@
   flash in the other colour), Halogen glow (warm filament fade), Dual tone (white / yellow split) and
   Turbo ramp (accelerating strobe). DEMO shows them too.
 - Custom effects: new targets Inner, Outer (3+ lamps) and Top, Bottom (4+ lamps).
+- Effects: picking an effect switches Multicolor / Alternate / Invert to what it is built around
+  (Cruise strobe and Dual tone switch Multicolor on, the others switch them off). Hold a toggle to
+  lock it: a lock icon shows and it keeps its value whatever you pick; hold again to unlock.
+- Music: the same for the music modes and the Music tab's own toggles. Bass + hats switches
+  Multicolor on (kick yellow, hi-hat white); with Multicolor off it now uses Alternate or the
+  lamps' own colour instead of always yellow / white.
+- Cruise strobe: Multicolor no longer recolours the glow; it makes the flash the other colour. Dual
+  tone: Multicolor = the white / yellow split, Alternate = all lamps one colour per round.
+- Effects tab: effects that look exactly like another one on your grid (greyed out) move to the end
+  of the list; the order is otherwise as before, the new effects after HW flash and DEMO last.
+- Internal: every built-in effect is one file in effects/builtin/ (tile text, icon, colour flags,
+  animation, duplicate pattern) and the Effects tab, DEMO, duplicate check and icons all read the one
+  effect list; a new effect is one file plus one line. The effect code has no Android parts, so it
+  can move to the web app. The sheet's tabs are each their own object in their own file.
 - Play Store: the app targets Android 16 (API 36), as Google Play requires; it still runs on
   Android 8 and newer. Releases also publish an app bundle (.aab) for the Play Store next to the APK.
 - Bluetooth: a colour frame the phone's Bluetooth stack could not send is tried again (unless a

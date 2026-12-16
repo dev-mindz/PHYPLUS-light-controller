@@ -20,7 +20,8 @@ import java.util.Locale
  * Safety net for refactoring: plays every effect, mode, grid and option in virtual time and
  * records every frame the lamps get (time, lamp, colour, brightness and the BLE bytes for
  * PHYPLUS normal, PHYPLUS MAX and Kingto). The fingerprint of each recording must stay exactly
- * the same as the one recorded from main 0.21 (src/test/resources/frames/golden.txt).
+ * the same as the last approved recording (src/test/resources/frames/golden.txt; first made on
+ * main 0.21, re-recorded 2026-12-16 for the new effects and Bass + hats following Multicolor).
  *
  * - Record new references: -Dframes.record=<dir> (writes golden.txt there).
  * - Full recordings for a diff: -Dframes.dump=<dir> (one text file per case).
@@ -125,10 +126,8 @@ class FrameRecordingTest {
     )
     private fun optName(o: Set<String>) = if (o.isEmpty()) "plain" else o.sorted().joinToString("+")
 
-    private val builtIns = listOf(
-        Effect.WIG_WAG, Effect.TRIPLE_STROBE, Effect.STACK, Effect.GRID_SWEEP, Effect.CHECKERBOARD,
-        Effect.PULSE, Effect.COLOR_SHIFT, Effect.RAPID_STROBE, Effect.HW_FLASH,
-    )
+    /** Every effect tile except DEMO (recorded on its own below): a new effect is covered by itself. */
+    private val builtIns = Effect.entries.filter { it.builtIn && it != Effect.DEMO }
 
     private fun builtInCases() {
         for (e in builtIns) for ((r, c) in grids) for (m in EffectMode.entries) for (o in optionSets) {
@@ -342,12 +341,28 @@ class FrameRecordingTest {
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
+    /** The Inner / Outer / Top / Bottom targets of custom blocks. */
+    private fun customTargetCases() {
+        val ce = CustomEffect(
+            "targets", "rings_and_rows",
+            listOf(
+                Step(StepType.ON, Target.Inner), Step(StepType.WAIT, value = 100),
+                Step(StepType.ON, Target.Outer), Step(StepType.WAIT, value = 100),
+                Step(StepType.OFF, Target.Top), Step(StepType.FLASH, Target.Bottom, 2),
+            ),
+        )
+        for ((r, c) in grids) {
+            play("CUSTOM_TARGETS/${r}x$c", Effect.CUSTOM, r, c, runMs = 2_000, start = { startCustom(ce, grid(r, c), r, c) })
+        }
+    }
+
     @Test fun framesMatchMainReference() {
         builtInCases()
         demoCases()
         morseCases()
         musicCases()
         customCases()
+        customTargetCases()
         padCases()
         transitionCases()
         lampEffectsCases()
@@ -364,11 +379,8 @@ class FrameRecordingTest {
         }
         val golden = javaClass.classLoader!!.getResource("frames/golden.txt")?.readText()?.lines()?.filter { it.isNotBlank() }
             ?: error("frames/golden.txt missing: record it on main with -Dframes.record=<dir>")
-        // DEMO now showcases the new effects too, so exclude DEMO/* from the 0.21 golden snapshot check.
         val want = golden.associate { it.substringBefore(' ') to it.substringAfter(' ') }
-            .filterKeys { !it.startsWith("DEMO/") }
         val got = now.associate { it.substringBefore(' ') to it.substringAfter(' ') }
-            .filterKeys { !it.startsWith("DEMO/") }
         val missing = want.keys - got.keys
         val extra = got.keys - want.keys
         val changed = want.keys.intersect(got.keys).filter { want[it] != got[it] }
@@ -384,36 +396,5 @@ class FrameRecordingTest {
             }
         }
         assertTrue(report, report.isEmpty())
-    }
-
-    @Test fun newEffectsRunWithoutCrash() {
-        val newEffects = listOf(
-            Effect.CENTER_OUT, Effect.ROW_ALTERNATE, Effect.CROSSFIRE, Effect.DOUBLE_TAP,
-            Effect.CRUISE_STROBE, Effect.HALOGEN_GLOW, Effect.DUAL_TONE, Effect.TURBO_RAMP,
-        )
-        for (e in newEffects) for ((r, c) in grids) for (m in EffectMode.entries) {
-            play("NEW/${e.name}/${r}x$c/${m.name}", e, r, c, m, runMs = 2_000)
-        }
-        val extraCustom = CustomEffect(
-            "new_targets",
-            "rings_and_rows",
-            listOf(
-                Step(StepType.ON, Target.Inner),
-                Step(StepType.WAIT, value = 100),
-                Step(StepType.ON, Target.Outer),
-                Step(StepType.WAIT, value = 100),
-                Step(StepType.OFF, Target.Top),
-                Step(StepType.FLASH, Target.Bottom, 2),
-            ),
-        )
-        play(
-            "NEW/CUSTOM_TARGETS/2x2",
-            Effect.CUSTOM,
-            2,
-            2,
-            runMs = 2_000,
-            start = { startCustom(extraCustom, grid(2, 2), 2, 2) },
-        )
-        assertTrue(results.keys.any { it.startsWith("NEW/") })
     }
 }

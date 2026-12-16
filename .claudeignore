@@ -1,0 +1,15 @@
+# Folders Claude sessions must never search or read (token/context rule).
+# Note: Claude Code itself enforces this via permissions.deny in .claude/settings.json;
+# this file documents the same list for humans and other tools.
+build/
+**/build/
+.gradle/
+.idea/
+captures/
+**/captures/
+keystore/
+docs/media/
+*.apk
+*.aab
+*.jks
+*.mp4

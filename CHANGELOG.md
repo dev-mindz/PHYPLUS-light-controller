@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Developers: effect tester in `tools/effect-tester/`. Plays the app's own effect code in a web
+  page or as a text timeline on the command line, per grid and with the colour toggles, without
+  building the APK.
 - Settings: the custom accent colour dialog is restyled in Material 3: a preview card with the hex
   and a real button in the colour, sliders with their value and the colour range drawn in the track.
 - Main screen: with 3 or more columns, lamp tiles switch to a narrow layout (less padding, no edit

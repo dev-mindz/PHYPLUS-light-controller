@@ -114,11 +114,31 @@ class ColorToggleBar(
         ColorToggle.INVERT -> invert
     }
 
-    /** Switch [t] by hand. Multicolor and Alternate are one colour mode at a time. */
-    fun set(t: ColorToggle, on: Boolean) {
+    fun isLocked(t: ColorToggle) = t in locked.value
+
+    /**
+     * Switch [t] by hand. A locked toggle does not change (returns false): a lock really locks,
+     * until it is held again. Multicolor and Alternate are one colour mode at a time, so switching
+     * one on is refused too while the other is locked on.
+     */
+    fun set(t: ColorToggle, on: Boolean): Boolean {
+        if (isLocked(t)) return false
+        val other = when (t) {
+            ColorToggle.MULTICOLOR -> ColorToggle.ALTERNATE
+            ColorToggle.ALTERNATE -> ColorToggle.MULTICOLOR
+            ColorToggle.INVERT -> null
+        }
+        if (on && other != null && isLocked(other) && flow(other).value) return false
         flow(t).value = on
-        if (on && t == ColorToggle.MULTICOLOR) alternate.value = false
-        if (on && t == ColorToggle.ALTERNATE) multicolor.value = false
+        if (on && other != null) flow(other).value = false
+        return true
+    }
+
+    /** A preset's toggles: like [set], every locked toggle keeps its value. */
+    fun apply(f: ColorFlags) {
+        if (!isLocked(ColorToggle.INVERT)) invert.value = f.invert
+        if (!isLocked(ColorToggle.MULTICOLOR)) multicolor.value = f.multicolor && !(alternate.value && isLocked(ColorToggle.ALTERNATE))
+        if (!isLocked(ColorToggle.ALTERNATE)) alternate.value = f.alternate && !multicolor.value
     }
 
     fun toggleLock(t: ColorToggle) {
@@ -126,10 +146,5 @@ class ColorToggleBar(
     }
 
     /** An effect or music mode was picked: every unlocked toggle takes its value from [f]. */
-    fun follow(f: ColorFlags) {
-        val l = locked.value
-        if (ColorToggle.INVERT !in l) invert.value = f.invert
-        if (ColorToggle.MULTICOLOR !in l) multicolor.value = f.multicolor && !(alternate.value && ColorToggle.ALTERNATE in l)
-        if (ColorToggle.ALTERNATE !in l) alternate.value = f.alternate && !multicolor.value
-    }
+    fun follow(f: ColorFlags) = apply(f)
 }

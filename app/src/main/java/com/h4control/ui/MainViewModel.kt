@@ -124,12 +124,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Colour toggle switched by hand on the Effects tab (Music: [setMusicToggle]). */
-    fun setEffectToggle(t: ColorToggle, on: Boolean) {
-        c.engine.effectToggles.set(t, on)
+    /** @return false when the toggle is locked (nothing changed). */
+    fun setEffectToggle(t: ColorToggle, on: Boolean): Boolean {
+        if (!c.engine.effectToggles.set(t, on)) return false
         if (t != ColorToggle.INVERT) restartEffect() // Invert is read live
+        return true
     }
 
-    fun setMusicToggle(t: ColorToggle, on: Boolean) = c.engine.musicToggles.set(t, on)
+    fun setMusicToggle(t: ColorToggle, on: Boolean): Boolean = c.engine.musicToggles.set(t, on)
 
     fun stopEffect() = c.stopEffect()
 

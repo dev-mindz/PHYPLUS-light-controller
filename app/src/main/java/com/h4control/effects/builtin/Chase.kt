@@ -10,14 +10,12 @@ internal object Chase : LightEffect(
     order = 210,
 ) {
     override suspend fun Lights.play() {
-        // Synced: every lamp is one group, so they all blink together.
-        val steps = if (synced) listOf(lamps) else path.map { listOf(it) }
         forever {
-            for (step in steps) {
+            for (lamp in path) {
                 allOff()
-                on(step)
+                on(lamp)
                 wait(half)
-                if (steps.size == 1) { allOff(); wait(half) }
+                if (path.size == 1) { allOff(); wait(half) } // one lamp (or Synced): blink
             }
         }
     }

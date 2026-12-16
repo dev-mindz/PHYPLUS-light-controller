@@ -34,11 +34,12 @@ the top and col 0 the left.
   **never assume the grid is full** and never invent lamps. Only light what is in `lamps`.
 - `left` / `right`: the two halves, by column. A 1-column grid splits top / bottom. With an odd
   column count the middle column belongs to `left`.
-- **Synchronized mode** (`synced == true`): the user wants every lamp to do the same thing.
-  `left` then holds all lamps and `right` is empty, `path` is still every lamp, `rings` is one
-  group and every `waveOffset` is 0. If your effect is built on `left`/`right`, `rings` or
-  `waveOffset`, it handles Sync by itself. If it walks over single lamps, check `synced` and
-  treat all lamps as one step (see Chase).
+- **Per light / Synced**: the user picks one of the two modes. In **Synced** mode every lamp must
+  do exactly the same thing at the same time. **The app does this for you**: in Synced mode your
+  effect sees a single lamp on a 1×1 grid (`lamps` has one lamp, `right` is empty), and
+  everything you do to that lamp is copied to every real lamp. Write nothing special for it and
+  do not branch on `synced`. Just make sure your effect looks good on 1×1 (it blinks, pulses
+  or flashes in place), because that is what Synced looks like on every grid.
 - Your effect must look sensible on **every** size, including a single lamp (1×1), where
   `right` is empty. `lamps.random(random)` on one lamp is fine. A loop over an empty list does
   nothing, and that is fine too.
@@ -104,11 +105,11 @@ Rules for the file:
 
 | Name | Type | Meaning |
 |---|---|---|
-| `lamps` | `List<Lamp>` | The lamps to drive. `Lamp` has `index`, `row`, `col`. |
-| `rows`, `cols` | `Int` | Grid size. |
-| `synced` | `Boolean` | Synchronized mode (§2). |
+| `lamps` | `List<Lamp>` | The lamps to drive. `Lamp` has `index`, `row`, `col`. One lamp in Synced mode. |
+| `rows`, `cols` | `Int` | Grid size (1×1 in Synced mode). |
+| `synced` | `Boolean` | Synced mode (§2). Informational only: the app already handles it. |
 | `left`, `right` | `List<Lamp>` | The halves (§2). |
-| `side(lamp)` | `Int` | 0 = left, 1 = right (always 0 when synced). |
+| `side(lamp)` | `Int` | 0 = left, 1 = right. |
 | `row(r)`, `column(c)` | `List<Lamp>` | The lamps of one row / column (may be empty). |
 | `path` | `List<Lamp>` | Every lamp once, in a snake from left to right (down the 1st column, up the 2nd …). For runners and Knight Rider sweeps. |
 | `rings` | `List<List<Lamp>>` | Lamps grouped by distance from the vertical centre line, innermost first. |
@@ -186,12 +187,13 @@ effects never count as look-alikes.
 ## 9. Checks every effect must pass
 
 The build's tests play every effect on 1×1, 1×2, 2×1, 2×2, 1×4, 2×3 and 3×3, in normal and
-Synchronized mode, with each colour toggle, at slow / default / fast speed, and on a partial
+Synced mode, with each colour toggle, at slow / default / fast speed, and on a partial
 selection. An effect fails when it:
 
 - throws an error, or loops without `wait()` (the app would freeze);
 - never lights a lamp within 3 seconds;
 - drives a lamp outside `lamps`;
+- in Synced mode, makes one lamp do something different from the others;
 - changes one lamp faster than every 30 ms;
 - does not stop cleanly;
 - has a title that is not UPPER CASE, longer than 14 characters or the same as another title,
@@ -206,11 +208,11 @@ Knight Rider (bounces along `path`; becomes a look-alike of Wig-wag on 1×2, whi
 
 ```kotlin
 override suspend fun Lights.play() {
-    val steps = if (synced) listOf(lamps) else path.map { listOf(it) }
-    val order = steps.indices.toList() + (steps.size - 2 downTo 1).toList()
+    val order = path.indices.toList() + (path.size - 2 downTo 1).toList()
     forever {
         for (i in order) {
-            allOff(); on(steps[i]); wait(half)
+            allOff(); on(path[i]); wait(half)
+            if (path.size == 1) { allOff(); wait(half) }  // one lamp (or Synced): blink
         }
     }
 }
@@ -260,5 +262,5 @@ override suspend fun Lights.play() {
 3. Title UPPER CASE (≤ 14), subtitle ≤ 26, glyph from §8, `order` a plain number between 180 and 899.
 4. `play()` is a `forever { … }` with at least one `wait()` in every path through it.
 5. Only lamps from `lamps`, `left`, `right`, `row()`, `column()`, `path` and `rings` are lit.
-6. It works on 1×1, with `synced`, with every toggle and at every speed.
+6. It works on 1×1 (that is also how it looks in Synced mode), with every toggle and at every speed.
 7. No `java.*`, Android, threads, `delay`, system time or global state.

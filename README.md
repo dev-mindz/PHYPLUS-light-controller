@@ -71,14 +71,16 @@ Full video (61 s, recorded in the app's demo mode): [`beamctl-showcase.mp4`](doc
 - Per-lamp selection; power on/off for the selected lamps, lock (hold 3 s), triple-tap = panic reset to normal light.
 
 **Effects** (tap = on/off, hold = only while pressed)
-- Wig-wag, N× strobe, Stack, Sweep, Checker, Pulse, Color shift, Rapid strobe, firmware flash (HW flash),
-  and DEMO: a showcase that loops through every colour, brightness and effect.
+- Wig-wag, N× strobe, Stack, Sweep, Checker, Center out, Top / bottom, Crossfire, Double tap,
+  Cruise strobe, Halogen glow, Dual tone, Turbo ramp, Pulse, Color shift, Rapid strobe, firmware flash
+  (HW flash), and DEMO: a showcase that loops through every colour, brightness and effect.
 - Per light or synced, adjustable flash count (1–10), speed.
 - MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT.
 - Effects follow each lamp's live colour and brightness; smooth start and stop.
 - Effects run only on the lamps selected on the main screen; deselected lamps keep their own effect,
   so different lamps can run different effects. On bigger grids Sweep and Pulse move over every single lamp.
-- **Custom effects**: building blocks (FLASH / ON / OFF / WAIT / COLOR) for all, left, right or one lamp.
+- **Custom effects**: building blocks (FLASH / ON / OFF / WAIT / COLOR) for all, left, right, inner, outer,
+  top, bottom or one lamp.
   Saved on the phone and kept across updates.
 
 **Pads**

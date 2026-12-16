@@ -76,6 +76,7 @@ fun LightGrid(
                             compact = rows * cols > 4,
                             narrow = tileW < NarrowTile,
                             short = tileH < ShortTile,
+                            flat = tileH < FlatTile,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             onTap = { onTap(slot.index) },
                             onLongPress = { onLongPress(slot) },
@@ -102,6 +103,8 @@ private fun LightTile(
     /** 3+ columns on a phone: less padding, no edit button (hold the tile), name shrinks to fit. */
     narrow: Boolean,
     short: Boolean,
+    /** Very low (landscape with 2+ rows): bulb and name in one row. */
+    flat: Boolean,
     modifier: Modifier,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
@@ -143,6 +146,29 @@ private fun LightTile(
             modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.S, y = (-Space.S)).size(40.dp),
         ) {
             Icon(Sym.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        }
+        if (flat) {
+            // Too low for bulb above name (landscape, 2+ rows): bulb and name side by side,
+            // centred in the whole tile.
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = Space.S),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    if (on) Sym.Lightbulb else Sym.LightOff, null,
+                    tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
+                    modifier = Modifier.size(20.dp),
+                )
+                Gap(Space.XS)
+                BasicText(
+                    slot.name,
+                    style = type.titleSmall.copy(color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = type.titleSmall.fontSize),
+                )
+            }
+            return@Box
         }
         // Below the 24 dp status row, centred in the room that is left. Short tiles (2+ rows on a
         // phone) get a smaller bulb and a name that shrinks, so the name is never cut off.
@@ -189,3 +215,6 @@ private val NarrowTile = 136.dp
 
 /** Below this tile height (2+ rows on a phone) the bulb and name get smaller. */
 private val ShortTile = 132.dp
+
+/** Below this tile height there is no room for bulb above name: they sit side by side. */
+private val FlatTile = 88.dp

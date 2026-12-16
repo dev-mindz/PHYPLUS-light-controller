@@ -189,3 +189,8 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
 
 Independent project, not affiliated with the lamp manufacturers. The protocol notes describe how the lamps
 communicate, for interoperability; no code or assets from the original app are included.
+
+## License
+
+BeamCtl is licensed under the [GNU General Public License v3.0](LICENSE). The vendored agent skills in
+`.claude/skills/` keep their own MIT licenses.

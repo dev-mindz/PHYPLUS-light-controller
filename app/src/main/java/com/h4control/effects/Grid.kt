@@ -37,7 +37,7 @@ internal fun waveOffsetsOf(t: List<EffectTarget>, rows: Int, cols: Int, sync: Bo
 internal fun centerOutRings(t: List<EffectTarget>, cols: Int, sync: Boolean): List<List<EffectTarget>> {
     if (sync) return listOf(t)
     val centerCol = (cols - 1) / 2.0
-    return t.groupBy { abs(it.col - centerCol) }.toSortedMap().values.toList()
+    return t.groupBy { abs(it.col - centerCol) }.entries.sortedBy { it.key }.map { it.value }
 }
 
 /**

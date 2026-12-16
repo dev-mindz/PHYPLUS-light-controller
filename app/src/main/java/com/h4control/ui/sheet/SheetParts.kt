@@ -2,6 +2,8 @@
 
 package com.h4control.ui.sheet
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.h4control.effects.ColorToggleBar
@@ -196,14 +198,19 @@ internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet
         bar.toggleLock(t)
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
-    // A tap on a locked toggle changes nothing: only a "no" buzz.
+    val context = LocalContext.current
+    // A tap on a locked toggle changes nothing: a "no" buzz and a hint which lock is in the way
+    // (switching Multicolor on is also refused while Alternate is locked on, and the other way round).
     fun set(t: ColorToggle, on: Boolean) {
-        if (!onSet(t, on)) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        if (onSet(t, on)) return
+        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        val lock = if (t in locked) t else locked.firstOrNull { it != ColorToggle.INVERT } ?: t
+        Toast.makeText(context, "${lock.label} is locked. Hold it to unlock", Toast.LENGTH_SHORT).show()
     }
     BeamToggleGroup(listOf(
         multicolorToggle(multicolor, ColorToggle.MULTICOLOR in locked, lock(ColorToggle.MULTICOLOR)) { set(ColorToggle.MULTICOLOR, it) },
-        iconToggle("Alternate", alternate, Sym.SyncAlt, ColorToggle.ALTERNATE in locked, lock(ColorToggle.ALTERNATE)) { set(ColorToggle.ALTERNATE, it) },
-        iconToggle("Invert", invert, Sym.InvertColors, ColorToggle.INVERT in locked, lock(ColorToggle.INVERT)) { set(ColorToggle.INVERT, it) },
+        iconToggle(ColorToggle.ALTERNATE.label, alternate, Sym.SyncAlt, ColorToggle.ALTERNATE in locked, lock(ColorToggle.ALTERNATE)) { set(ColorToggle.ALTERNATE, it) },
+        iconToggle(ColorToggle.INVERT.label, invert, Sym.InvertColors, ColorToggle.INVERT in locked, lock(ColorToggle.INVERT)) { set(ColorToggle.INVERT, it) },
     ), height = height)
 }
 

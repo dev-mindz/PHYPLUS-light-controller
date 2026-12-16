@@ -22,6 +22,7 @@ import kotlin.math.roundToInt
 @JsExport
 fun timeline(name: String, o: SimOptions, levels: Boolean = false, compact: Boolean = true): String {
     val f = simulate(name, o)
+    val error = lastError()
     val n = o.rows * o.cols
     val color = DoubleArray(n) { o.color }
     val bright = DoubleArray(n)
@@ -47,6 +48,7 @@ fun timeline(name: String, o: SimOptions, levels: Boolean = false, compact: Bool
     if (o.flashes != 3) sb.append("  flashes ${o.flashes}")
     duplicateOf(name, o.rows, o.cols, o.sync).takeIf { it.isNotEmpty() }?.let { sb.append("  (same as $it on this grid)") }
     sb.append('\n')
+    if (error.isNotEmpty()) sb.append("  ERROR: the effect crashed: ").append(error).append('\n')
     // (state, duration) per line; the last one is cut off by the end of the run.
     val steps = lines.mapIndexed { k, (st, t) ->
         st to ((if (k + 1 < lines.size) lines[k + 1].second else o.durationMs.toDouble()) - t).roundToInt()

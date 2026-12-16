@@ -11,6 +11,7 @@ import com.h4control.effects.EffectTarget
 import com.h4control.effects.EffectsEngine
 import com.h4control.effects.duplicateEffectOf
 import com.h4control.effects.effectTiles
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -36,14 +37,16 @@ class EffectInfo(
     val invert: Boolean,
     val usesFlashCount: Boolean,
     val firmware: Boolean,
+    /** From the tester's inbox folder, not (yet) in the app. */
+    val inbox: Boolean,
 )
 
 /** Every built-in effect in tile order (DEMO last). */
 @JsExport
 fun effects(): Array<EffectInfo> = Effect.entries.filter { it.builtIn }.sortedBy { it == Effect.DEMO }.map {
     val s = it.spec
-    EffectInfo(it.name, s.title, s.subtitle, s.glyph.name, s.flags.multicolor, s.flags.alternate, s.flags.invert, s.usesFlashCount, s.firmware)
-}.toTypedArray()
+    EffectInfo(it.name, s.title, s.subtitle, s.glyph.name, s.flags.multicolor, s.flags.alternate, s.flags.invert, s.usesFlashCount, s.firmware, it.name in com.h4control.effects.INBOX_EFFECTS)
+}.sortedBy { !it.inbox }.toTypedArray()
 
 /**
  * The Effects tab for this grid: effect names in tile order (duplicates last), each followed by
@@ -126,7 +129,10 @@ class SimOptions(
 @JsExport
 fun simulate(name: String, o: SimOptions): DoubleArray {
     val sched = TestCoroutineScheduler()
-    val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(sched))
+    lastError = ""
+    com.h4control.effects.lastEffectFailure = null
+    val crash = CoroutineExceptionHandler { _, e -> if (lastError.isEmpty()) lastError = e.toString() }
+    val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(sched) + crash)
     val out = ArrayList<Double>()
     val output = object : EffectOutput {
         override fun frame(index: Int, color: Float, brightness: Float) {
@@ -148,12 +154,26 @@ fun simulate(name: String, o: SimOptions): DoubleArray {
     engine.alternate.value = o.alternate && !o.multicolor
     engine.invert.value = o.invert
     val targets = (0 until o.rows * o.cols).map { EffectTarget(it, it / o.cols, it % o.cols) }
-    engine.start(Effect.valueOf(name), targets, o.rows, o.cols)
-    sched.advanceTimeBy(o.durationMs.toLong())
-    sched.runCurrent()
+    try {
+        engine.start(Effect.valueOf(name), targets, o.rows, o.cols)
+        sched.advanceTimeBy(o.durationMs.toLong())
+        sched.runCurrent()
+    } catch (e: Throwable) {
+        if (lastError.isEmpty()) lastError = e.toString()
+    }
     scope.cancel()
+    // A LightEffect that throws is caught by the app (lamps fall back to their own light).
+    com.h4control.effects.lastEffectFailure?.let { (title, e) ->
+        if (lastError.isEmpty()) lastError = if (title == Effect.valueOf(name).spec.title) e.toString() else "$title (played inside $name): $e"
+    }
     return out.toDoubleArray()
 }
+
+/** What went wrong in the last [simulate] (the effect crashed), or "" when it ran fine. */
+@JsExport
+fun lastError(): String = lastError
+
+private var lastError = ""
 
 /** Full on/off cycle in ms at this speed (the app's formula). */
 @JsExport

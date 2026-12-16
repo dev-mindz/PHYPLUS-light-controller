@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BeamCtl effect tester</title>
-<meta name="claude:search" content="A test bench that plays the BeamCtl app's real headlight effects on simulated lamps in the browser. Pick a lamp grid (1x2, 2x2, 1x4, 2x3 or custom), switch Multicolor, Alternate and Invert with locks, change speed and flash count, and see every effect animate side by side. A matrix shows which effects look the same on which grid, and each effect has a copyable text timeline.">
+<meta name="claude:search" content="A test bench that plays the BeamCtl app's real headlight effects on simulated lamps in the browser. Pick a lamp grid (1x2, 2x2, 1x4, 2x3 or custom), switch Multicolor, Alternate and Invert, change speed and flash count, and see every effect animate side by side, including new effect files dropped in the inbox. A matrix shows which effects look the same on which grid, and each effect has a copyable text timeline.">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&family=Roboto+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
@@ -35,19 +35,24 @@ button.shake{animation:shake .3s}
 input[type=range]{width:160px;accent-color:var(--pri)}
 input[type=number]{font:inherit;width:56px;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:0 8px}
 .val{font:500 13px "Roboto Mono",monospace;color:var(--mut);min-width:6ch}
-.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;background:var(--surf);border-radius:28px;padding:20px;margin-top:8px}
-@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--surf);border-radius:28px;padding:18px}
+.sw{width:22px;height:22px;border-radius:50%;display:inline-block;border:1px solid var(--line);vertical-align:middle}
+.tile.err{border:2px solid #d93025}.tile .e{font-size:12px;color:#d93025;margin-top:6px;font-weight:600;white-space:normal}
+.badge{font-size:11px;font-weight:700;background:var(--pri);color:var(--onpri);border-radius:8px;padding:1px 6px;margin-left:auto}
+.stage .err{color:#d93025;font-weight:600}
 .stagehead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .stagehead .ms{font-size:28px;color:var(--pri)}
 .stagehead b{font-size:22px}
 .stagehead span.sub{color:var(--mut);font-size:14px}
-.car{background:light-dark(#1b2029,#06080c);border-radius:20px;padding:28px;display:flex;justify-content:center;align-items:center;min-height:240px}
+.car{background:light-dark(#1b2029,#06080c);border-radius:20px;padding:24px;display:flex;justify-content:center;align-items:center;min-height:220px}
 .lamps{display:grid;gap:14px}
 .lamp{width:var(--s,56px);aspect-ratio:1;border-radius:50%;background:#232a35;position:relative;transition:none}
 .lamp i{position:absolute;inset:0;display:grid;place-items:center;font:600 11px "Roboto Mono",monospace;color:#fff5;mix-blend-mode:difference;font-style:normal}
 .lamp.fw{animation:fw .5s steps(2) infinite}
 @keyframes fw{50%{opacity:.15}}
-pre{font:13px/1.45 "Roboto Mono",monospace;background:var(--surf2);border-radius:16px;padding:12px 14px;margin:0;max-height:330px;overflow:auto;white-space:pre}
+pre{font:13px/1.45 "Roboto Mono",monospace;background:var(--surf2);border-radius:16px;padding:12px 14px;margin:0;max-height:420px;overflow:auto;white-space:pre}
 .tlhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .tile{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:12px;cursor:pointer;text-align:left;display:block;min-height:0;width:100%}
@@ -74,8 +79,10 @@ td.x{color:var(--dup);font-weight:600}
 </head>
 <body>
 <main>
+<div class="top">
+<div>
 <h1>Effect tester</h1>
-<p>Plays the app's own effect code (compiled from <code>app/src/main/java/com/h4control/effects</code>) on simulated lamps. Nothing here is a copy: what you see is what the app sends.</p>
+<p>Plays the app's own effect code (compiled from <code>app/src/main/java/com/h4control/effects</code>) on simulated lamps, plus any effect file in the tester's inbox. What you see is what the app sends.</p>
 
 <div class="bar" id="grids"><span class="lab">Grid</span></div>
 <div class="bar">
@@ -85,28 +92,26 @@ td.x{color:var(--dup);font-weight:600}
  <span class="seg" id="mode"><button data-m="0" class="on">Independent</button><button data-m="1">Sync</button></span>
 </div>
 <div class="bar" id="toggles"><span class="lab">Colour</span></div>
-<div class="bar">
- <span class="lab">Speed</span><input type="range" id="speed" min="0" max="1" step="0.005" value="0.625"><span class="val" id="speedv"></span>
- <span class="lab">Flashes</span><input type="range" id="flashes" min="1" max="8" step="1" value="3"><span class="val" id="flashesv"></span>
- <span class="lab">Lamp colour</span><input type="range" id="color" min="0" max="100" step="1" value="100"><span class="val" id="colorv"></span>
- <span class="lab">Brightness</span><input type="range" id="bright" min="5" max="100" step="1" value="100"><span class="val" id="brightv"></span>
+<div class="bar"><span class="lab">Speed</span><input type="range" id="speed" min="0" max="1" step="0.005" value="0.625"><span class="val" id="speedv"></span>
+ <span class="lab">Flashes</span><input type="range" id="flashes" min="1" max="8" step="1" value="3"><span class="val" id="flashesv"></span></div>
+<div class="bar"><span class="lab">Lamp colour</span><span class="sw" id="colorsw"></span><input type="range" id="color" min="0" max="100" step="1" value="100"><span class="val" id="colorv"></span>
+ <span class="lab">Brightness</span><input type="range" id="bright" min="5" max="100" step="1" value="100"><span class="val" id="brightv"></span></div>
 </div>
 
 <section class="stage">
- <div>
   <div class="stagehead"><span class="ms" id="sglyph"></span><div><b id="stitle"></b><br><span class="sub" id="ssub"></span></div></div>
   <div class="car"><div class="lamps" id="big"></div></div>
   <div class="note" id="snote"></div>
- </div>
- <div>
-  <div class="tlhead"><span class="lab">Text timeline (what the lamps get, folded into one loop)</span><button id="copy"><span class="ms">content_copy</span>Copy</button></div>
-  <pre id="tl"></pre>
- </div>
 </section>
+</div>
 
 <h2>All effects on this grid</h2>
-<p>In the app's tile order. Greyed tiles look exactly like an earlier effect on this grid, so the app puts them last. Each tile plays with the colour toggles it would get when you pick it.</p>
+<p>Inbox effects first, then the app's tile order. Greyed tiles look exactly like an earlier effect on this grid, so the app puts them last. A red tile crashed. Click a tile to show it big above; like the app, that switches the colour toggles to the effect's own defaults.</p>
 <div class="tiles" id="tiles"></div>
+
+<h2>Text timeline</h2>
+<div class="tlhead"><span class="lab">What the lamps of the big preview get, folded into one loop (the same text tester.sh prints)</span><button id="copy"><span class="ms">content_copy</span>Copy</button></div>
+<pre id="tl"></pre>
 
 <h2>Which effects look the same, per grid</h2>
 <p>The app's own duplicate check: a cell names the earlier effect it looks like on that grid; a dot means it is unique there. Click a grid to show it above.</p>
@@ -124,14 +129,16 @@ const $ = id => document.getElementById(id);
 const GRIDS = [[1,2],[2,1],[2,2],[1,4],[2,3],[3,2],[2,4]];
 const INFO = Object.fromEntries(T.effects().map(e => [e.name, e]));
 const TOG = [['MULTICOLOR','Multicolor','palette'],['ALTERNATE','Alternate','swap_horiz'],['INVERT','Invert','contrast']];
-const S = {rows:1, cols:2, sync:false, v:[false,false,false], lock:[false,false,false],
+const S = {rows:1, cols:2, sync:false, v:[false,false,false],
   speed:.625, flashes:3, color:100, bright:100, sel:'WIG_WAG'};
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const title = n => INFO[n].title.replaceAll('#', S.flashes);
 const sub = n => INFO[n].subtitle.replaceAll('#', S.flashes);
 
-// Flags an effect gets when it is picked (the app's ColorToggleBar.follow).
-const flagsFor = n => T.followFlags(n, S.v[0], S.v[1], S.v[2], S.lock[0], S.lock[1], S.lock[2]);
+// Every tile plays with the toggles as they are set; picking an effect switches them to its own
+// defaults first (the app's ColorToggleBar.follow, here without locks).
+const flagsFor = n => S.v;
+const defaultsOf = n => T.followFlags(n, S.v[0], S.v[1], S.v[2], false, false, false);
 
 // Simulate and index the frames per lamp; cached per effect + settings.
 const cache = new Map();
@@ -148,7 +155,7 @@ function run(n) {
     if (k < 0) { L[-1-k].fw.push([a[i], a[i+2] > .5]); continue; }
     L[k].t.push(a[i]); L[k].c.push(a[i+2]); L[k].b.push(a[i+3]);
   }
-  const r = {L, ms, f};
+  const r = {L, ms, f, err: T.lastError()};
   if (cache.size > 400) cache.clear();
   cache.set(key, r);
   return r;
@@ -185,14 +192,13 @@ function drawGrids() {
 }
 function drawToggles() {
   $('toggles').innerHTML = '<span class="lab">Colour</span>' + TOG.map(([id, lab, ic], i) =>
-    `<button data-t="${i}" class="${S.v[i] ? 'on' : ''} ${S.lock[i] ? 'locked' : ''}" title="Click: switch. Lock icon or hold: lock">` +
-    `<span class="ms">${ic}</span>${lab}<span class="ms lock" data-l="${i}" role="button" aria-label="Lock ${lab}">${S.lock[i] ? 'lock' : 'lock_open'}</span></button>`).join('') +
-    '<span class="note">Hold a toggle (or tap its lock) to lock it, as in the app.</span>';
+    `<button data-t="${i}" class="${S.v[i] ? 'on' : ''}" aria-pressed="${S.v[i]}"><span class="ms">${ic}</span>${lab}</button>`).join('');
 }
 function drawSliders() {
   $('speedv').textContent = `${T.periodMs(S.speed)} ms`;
   $('flashesv').textContent = S.flashes;
   $('colorv').textContent = S.color;
+  const [m] = rgb(S.color, 100); $('colorsw').style.background = `rgb(${m})`;
   $('brightv').textContent = S.bright + ' %';
 }
 
@@ -205,21 +211,12 @@ $('grids').addEventListener('click', e => {
 }));
 $('mode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.sync = b.dataset.m === '1'; all(); });
 
-let holdTimer = null, held = false;
-$('toggles').addEventListener('pointerdown', e => {
-  const b = e.target.closest('[data-t]'); if (!b || e.target.closest('[data-l]')) return;
-  held = false;
-  holdTimer = setTimeout(() => { held = true; S.lock[+b.dataset.t] = !S.lock[+b.dataset.t]; drawToggles(); refresh(); }, 500);
-});
-['pointerup','pointerleave','pointercancel'].forEach(x => $('toggles').addEventListener(x, () => clearTimeout(holdTimer)));
 $('toggles').addEventListener('click', e => {
-  const l = e.target.closest('[data-l]');
-  if (l) { S.lock[+l.dataset.l] = !S.lock[+l.dataset.l]; drawToggles(); refresh(); return; }
-  const b = e.target.closest('[data-t]'); if (!b || held) { held = false; return; }
+  const b = e.target.closest('[data-t]'); if (!b) return;
   const i = +b.dataset.t;
-  const r = T.setToggle(TOG[i][0], !S.v[i], S.v[0], S.v[1], S.v[2], S.lock[0], S.lock[1], S.lock[2]);
-  if (!r) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
-  S.v = [...r]; drawToggles(); refresh();
+  const r = T.setToggle(TOG[i][0], !S.v[i], S.v[0], S.v[1], S.v[2], false, false, false);
+  if (r) S.v = [...r];
+  drawToggles(); refresh();
 });
 for (const [id, key, num] of [['speed','speed',parseFloat],['flashes','flashes',parseInt],['color','color',parseInt],['bright','bright',parseInt]])
   $(id).addEventListener('input', () => { S[key] = num($(id).value); drawSliders(); refresh(); });
@@ -227,7 +224,7 @@ for (const [id, key, num] of [['speed','speed',parseFloat],['flashes','flashes',
 // ---------------------------------------------------------------- stage, tiles, matrix
 function pick(n) {
   S.sel = n;
-  S.v = [...flagsFor(n)]; // like the app: unlocked toggles follow the effect's own flags
+  S.v = [...defaultsOf(n)]; // like the app: picking an effect switches the toggles to its defaults
   drawToggles(); refresh();
 }
 function drawStage() {
@@ -241,23 +238,30 @@ function drawStage() {
   const notes = [];
   if (d) notes.push(`Looks exactly like ${title(d)} on ${S.rows}x${S.cols}: the app greys this tile out here.`);
   if (i.firmware) notes.push('Runs on the lamps\' own firmware flash: its rhythm comes from the lamp, the blinking here is only a sign.');
+  const err = run(S.sel).err;
+  if (err) notes.unshift('This effect crashed: ' + err + '. The app would show the lamps\' own light instead.');
+  if (i.inbox) notes.unshift('From the inbox: not in the app yet.');
   if (S.sel === 'DEMO') notes.push('DEMO plays every unique effect in turn (two minutes are simulated).');
   $('snote').textContent = notes.join(' ');
+  $('snote').classList.toggle('err', !!err);
   const f = S.v;
   const o = new T.SimOptions(S.rows, S.cols, S.sync, f[0], f[1], f[2], S.speed, S.flashes, S.color, S.bright, S.sel === 'DEMO' ? 4000 : 3000);
   $('tl').textContent = T.timeline(S.sel, o, false, true);
 }
 function drawTiles() {
-  const t = T.tiles(S.rows, S.cols, S.sync), h = [];
+  const raw = T.tiles(S.rows, S.cols, S.sync), h = [], t = [];
+  for (const inb of [true, false]) for (let k = 0; k < raw.length; k += 2) if (INFO[raw[k]].inbox === inb) t.push(raw[k], raw[k+1]);
   const size = Math.max(12, Math.min(30, Math.floor(130 / Math.max(S.cols, S.rows * 1.6))));
   for (let k = 0; k < t.length; k += 2) {
-    const n = t[k], d = t[k+1], f = flagsFor(n);
-    const fl = ['Multicolor','Alternate','Invert'].filter((_, i) => f[i]).join(' + ');
-    h.push(`<button class="tile ${d ? 'dup' : ''} ${n === S.sel ? 'sel' : ''}" data-e="${esc(n)}">
-      <div class="t"><span class="ms">${esc(INFO[n].glyph.toLowerCase())}</span>${esc(title(n))}</div>
+    const n = t[k], d = t[k+1], err = run(n).err, inb = INFO[n].inbox;
+    const def = [INFO[n].multicolor, INFO[n].alternate, INFO[n].invert];
+    const fl = ['Multicolor','Alternate','Invert'].filter((_, i) => def[i]).join(' + ');
+    h.push(`<button class="tile ${d ? 'dup' : ''} ${n === S.sel ? 'sel' : ''} ${err ? 'err' : ''}" data-e="${esc(n)}" data-inbox="${inb}">
+      <div class="t"><span class="ms">${esc(INFO[n].glyph.toLowerCase())}</span>${esc(title(n))}${inb ? '<span class="badge">INBOX</span>' : ''}</div>
       <div class="s">${esc(sub(n))}</div>
       <div class="car"><div class="lamps" style="grid-template-columns:repeat(${S.cols},auto)">${lampsHtml(size)}</div></div>
-      ${fl ? `<div class="flags">${esc(fl)}</div>` : ''}
+      ${fl ? `<div class="flags">Default: ${esc(fl)}</div>` : ''}
+      ${err ? `<div class="e">Crashed: ${esc(err)}</div>` : ''}
       ${d ? `<div class="d">Same as ${esc(title(d))}</div>` : ''}</button>`);
   }
   $('tiles').innerHTML = h.join('');
@@ -300,7 +304,7 @@ function refresh() { t0 = performance.now(); drawStage(); drawTiles(); drawMatri
 function all() { drawGrids(); refresh(); }
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText($('tl').textContent).catch(() => {}));
 
-drawToggles(); drawSliders(); pick('WIG_WAG'); drawGrids();
+drawToggles(); drawSliders(); pick(T.effects()[0].name); drawGrids();
 requestAnimationFrame(frame);
 }
 </script>

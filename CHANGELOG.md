@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Effects: eight new built-in effects: Center out (inner / outer lamps), Top / bottom (headlights /
+  fogs), Crossfire (diagonal X), Double tap (heartbeat twin flash), Cruise strobe (marker glow with a
+  flash in the other colour), Halogen glow (warm filament fade), Dual tone (white / yellow split) and
+  Turbo ramp (accelerating strobe). DEMO shows them too.
+- Custom effects: new targets Inner, Outer (3+ lamps) and Top, Bottom (4+ lamps).
 - Play Store: the app targets Android 16 (API 36), as Google Play requires; it still runs on
   Android 8 and newer. Releases also publish an app bundle (.aab) for the Play Store next to the APK.
 - Bluetooth: a colour frame the phone's Bluetooth stack could not send is tried again (unless a

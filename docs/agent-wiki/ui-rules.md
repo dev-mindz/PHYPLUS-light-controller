@@ -13,3 +13,6 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Lamp preview card (88 dp) pinned at the top of every tab.
 - Main screen order: presets, colour temp, brightness. Names in sentence case.
 - Landscape = two panes (no portrait lock). Max content width 640 dp. 48 dp touch targets.
+- Settings bottom: Debug switch keeps its screen position when hint texts appear (scroll is
+  corrected); "Debug screen" / "Test sequence" buttons under it; version line + "Source" opens the repo.
+- Lamp tiles narrower than 104 dp (3+ columns): no edit pencil (hold = rename), name auto-shrinks.

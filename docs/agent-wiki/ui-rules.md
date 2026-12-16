@@ -16,4 +16,5 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Settings bottom: Debug switch keeps its screen position when hint texts appear (scroll is
   corrected); "Debug screen" / "Test sequence" buttons under it; version line + "Source" opens the repo.
 - Lamp tiles narrower than 136 dp (3+ columns): no edit pencil (hold = rename). Tiles lower than
-  132 dp (2+ rows): smaller bulb, one-line name that auto-shrinks, no "Not assigned" line.
+  132 dp (2+ rows): smaller bulb, one-line name that auto-shrinks, no "Not assigned" line. Lower
+  than 88 dp (landscape, 2+ rows): bulb and name side by side.

@@ -52,6 +52,8 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -121,12 +123,16 @@ fun BeamToggleGroup(
     )
     Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         items.forEachIndexed { i, item ->
+            // The hold handler must survive the recomposition its own hold causes (lock icon on /
+            // off): keyed on the latest lambda, a restart mid-touch let the release through as a
+            // tap, so unlocking also switched the toggle.
+            val hold = rememberUpdatedState(item.onLongPress)
             ToggleButton(
                 checked = item.checked,
                 onCheckedChange = item.onChange,
                 // Longer labels get a little more room so nothing is cut.
                 modifier = Modifier.weight(if (equalWidth) 1f else item.label.length + 6f).fillMaxHeight()
-                    .holdInstead(item.onLongPress, item.label),
+                    .holdInstead(hold, item.onLongPress != null, item.label),
                 shapes = when (i) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     items.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -298,10 +304,10 @@ fun BeamSlider(
  * button does not also toggle on release. A short tap stays a normal click. TalkBack offers the
  * hold as a long-click action.
  */
-private fun Modifier.holdInstead(onLongPress: (() -> Unit)?, label: String): Modifier =
-    if (onLongPress == null) this else this
-        .semantics { onLongClick("Lock or unlock $label") { onLongPress(); true } }
-        .pointerInput(onLongPress) {
+private fun Modifier.holdInstead(onLongPress: State<(() -> Unit)?>, enabled: Boolean, label: String): Modifier =
+    if (!enabled) this else this
+        .semantics { onLongClick("Lock or unlock $label") { onLongPress.value?.invoke(); true } }
+        .pointerInput(Unit) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 var released = false
@@ -310,7 +316,7 @@ private fun Modifier.holdInstead(onLongPress: (() -> Unit)?, label: String): Mod
                     released = true
                 }
                 if (released) return@awaitEachGesture
-                onLongPress()
+                onLongPress.value?.invoke()
                 // Eat the rest of this touch: the button underneath sees a cancelled press.
                 do {
                     val ev = awaitPointerEvent(PointerEventPass.Initial)

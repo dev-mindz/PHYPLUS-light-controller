@@ -6,3 +6,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-14 | update | index | Added vendored ponytail skill (see CLAUDE.md); no page change.
 2026-12-16 | update | architecture, effects-and-selection | Data-driven effects (EffectSpec per file), colour flags + locks, SheetTab list, tile order with duplicates last.
 2026-12-16 | update | effects-and-selection, ui-rules | Hard colour-toggle lock; Settings debug buttons/anchor/Source (#2-#5); M3 accent dialog (#6); narrow lamp tiles (#1).
+2026-12-16 | update | effects-and-selection | Hold-to-unlock no longer also toggles (hold handler kept across its own recomposition).

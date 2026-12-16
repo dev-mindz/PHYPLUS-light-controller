@@ -4,7 +4,8 @@
 - Settings: the custom accent colour dialog is restyled in Material 3: a preview card with the hex
   and a real button in the colour, sliders with their value and the colour range drawn in the track.
 - Main screen: with 3 or more columns, lamp tiles switch to a narrow layout (less padding, no edit
-  pencil, hold the tile to rename) and the name shrinks to fit instead of being cut off.
+  pencil, hold the tile to rename) and the name shrinks to fit instead of being cut off. Low tiles
+  (2 or more rows on a phone) get a smaller bulb so the name is no longer cut off at the bottom.
 - Settings: under the Debug mode switch, buttons to open the Debug screen and its Test sequence
   directly (both switch debug mode on). The Debug switch no longer jumps away when the help texts
   above it appear. Tapping the version line (now with "Source" under it) opens the source code on

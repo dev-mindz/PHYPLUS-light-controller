@@ -75,6 +75,7 @@ fun LightGrid(
                             enabled = enabled,
                             compact = rows * cols > 4,
                             narrow = tileW < NarrowTile,
+                            short = tileH < ShortTile,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             onTap = { onTap(slot.index) },
                             onLongPress = { onLongPress(slot) },
@@ -100,6 +101,7 @@ private fun LightTile(
     compact: Boolean,
     /** 3+ columns on a phone: less padding, no edit button (hold the tile), name shrinks to fit. */
     narrow: Boolean,
+    short: Boolean,
     modifier: Modifier,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
@@ -121,7 +123,7 @@ private fun LightTile(
                 else scheme.surfaceContainerHigh,
             )
             .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress)
-            .padding(if (narrow) Space.S else Space.M),
+            .padding(if (narrow || short) Space.S else Space.M),
     ) {
         val dot = when {
             !assigned -> scheme.outlineVariant
@@ -142,30 +144,39 @@ private fun LightTile(
         ) {
             Icon(Sym.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
-        // Centred in the tile; the equal top / bottom room keeps it clear of the status row above.
+        // Below the 24 dp status row, centred in the room that is left. Short tiles (2+ rows on a
+        // phone) get a smaller bulb and a name that shrinks, so the name is never cut off.
         Column(
-            Modifier.align(Alignment.Center).padding(vertical = if (narrow) Space.S else Space.L),
+            Modifier.fillMaxSize().padding(top = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark.
             Icon(
                 if (on) Sym.Lightbulb else Sym.LightOff, null,
                 tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
-                modifier = Modifier.size(if (compact) 28.dp else 40.dp),
+                modifier = Modifier.size(
+                    when {
+                        short -> 22.dp
+                        compact -> 28.dp
+                        else -> 40.dp
+                    },
+                ),
             )
-            VGap(Space.S)
-            val nameStyle = (if (compact) type.titleSmall else type.titleMedium)
+            VGap(if (short) Space.XS else Space.S)
+            val nameStyle = (if (compact || short) type.titleSmall else type.titleMedium)
                 .copy(color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            if (narrow) {
-                // A narrow tile shrinks the name (down to 10 sp, over two lines) instead of cutting it.
+            if (narrow || short) {
+                // Shrinks (down to 10 sp) instead of being cut; two lines only where there is room.
                 BasicText(
-                    slot.name, style = nameStyle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    slot.name, style = nameStyle, maxLines = if (short) 1 else 2, overflow = TextOverflow.Ellipsis,
                     autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = nameStyle.fontSize),
                 )
             } else {
                 Text(slot.name, style = nameStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!assigned) Text(
+            // The dimmed bulb already says "not assigned" where there is no room for the text.
+            if (!assigned && !short) Text(
                 if (narrow) "Not set" else "Not assigned", style = type.labelSmall, color = scheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -174,4 +185,7 @@ private fun LightTile(
 }
 
 /** Below this tile width (3+ columns on a phone) a lamp tile switches to its narrow layout. */
-private val NarrowTile = 120.dp
+private val NarrowTile = 136.dp
+
+/** Below this tile height (2+ rows on a phone) the bulb and name get smaller. */
+private val ShortTile = 132.dp

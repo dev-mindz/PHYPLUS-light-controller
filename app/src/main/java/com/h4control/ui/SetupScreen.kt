@@ -87,6 +87,8 @@ fun SetupScreen(
     var hint by remember { mutableStateOf<String?>(null) }
     // The scroll that holds the Debug switch (whole page in portrait, right pane in landscape).
     val appScroll = rememberScrollState()
+    // Open custom accent dialog: kept here, above the portrait / landscape layouts, so it survives rotation.
+    val accentEditing = rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var debugRowY by remember { mutableStateOf(0f) }
     var debugAnchor by remember { mutableStateOf<Float?>(null) }
 
@@ -307,7 +309,7 @@ fun SetupScreen(
         val appPane: @Composable ColumnScope.() -> Unit = {
             PaneTitle("Appearance")
             // ---------------------------------------------------------------- look
-            AccentColorSetting(current = cfg.accent, onPick = { vm.c.setAccent(it) }, top = Space.S)
+            AccentColorSetting(current = cfg.accent, onPick = { vm.c.setAccent(it) }, top = Space.S, editing = accentEditing)
 
             // ---------------------------------------------------------------- advanced
             PaneTitle("Advanced", top = Space.XXL)

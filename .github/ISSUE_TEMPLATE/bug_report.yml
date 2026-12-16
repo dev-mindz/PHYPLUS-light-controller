@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in BeamCtl does not work as expected.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings > About, e.g. "BeamCtl 0.21" or "BeamCtl Pre 0.21.4".
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Samsung Galaxy S9, Android 10
+  - type: input
+    id: lamp
+    attributes:
+      label: Lamp
+      description: Bulb type and the name it shows in the scanner (e.g. H4, KLightPlus).
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Optional. Copy the log from the Debug screen (Log tab).
+      render: text

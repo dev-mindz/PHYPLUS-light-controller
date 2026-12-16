@@ -16,6 +16,8 @@
   tone: Multicolor = the white / yellow split, Alternate = all lamps one colour per round.
 - Effects tab: effects that look exactly like another one on your grid (greyed out) move to the end
   of the list; the order is otherwise as before, the new effects after HW flash and DEMO last.
+- Labels: short words are no longer shown in capitals ("Center out", "Double tap", "Mix"); only
+  abbreviations such as SOS and HW stay in capitals.
 - Internal: every built-in effect is one file in effects/builtin/ (tile text, icon, colour flags,
   animation, duplicate pattern) and the Effects tab, DEMO, duplicate check and icons all read the one
   effect list; a new effect is one file plus one line. The effect code has no Android parts, so it

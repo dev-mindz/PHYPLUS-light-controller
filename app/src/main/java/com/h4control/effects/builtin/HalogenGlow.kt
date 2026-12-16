@@ -6,7 +6,7 @@ import kotlinx.coroutines.delay
 
 /** Halogen-like: full on, then a warm exponential fade-out, side by side. */
 internal object HalogenGlow : EffectSpec(
-    title = "HALOGEN GLOW", subtitle = "Warm filament fade", glyph = Glyph.WB_INCANDESCENT, blendInMs = 700L,
+    title = "HALOGEN GLOW", subtitle = "Warm filament fade", glyph = Glyph.WB_INCANDESCENT, order = 150, blendInMs = 700L,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
 
 /** Breathing light, as a wave over the lamps. */
 internal object Pulse : EffectSpec(
-    title = "PULSE", subtitle = "Breathing", glyph = Glyph.WAVES, demoMs = 7_000L, blendInMs = 700L,
+    title = "PULSE", subtitle = "Breathing", glyph = Glyph.WAVES, order = 60, demoMs = 7_000L, blendInMs = 700L,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

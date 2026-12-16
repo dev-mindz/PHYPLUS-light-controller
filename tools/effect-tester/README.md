@@ -47,6 +47,9 @@ and a matrix shows which effect looks like which on every grid (the app's `dupli
 
 ## Trying a new effect
 
-Put the effect's `.kt` file in `app/src/main/java/com/h4control/effects/builtin/` and register it
-like the other effects, then run `tester.sh show <NAME> …` on a few grids, or rebuild the page.
-Compile errors in the effect show up here too, in seconds instead of a full APK build.
+Drop the effect's `.kt` file in `app/src/main/java/com/h4control/effects/builtin/` (format:
+`docs/effects/EFFECT_AUTHORING.md`). The tester generates the effect list the same way the app does
+(`generateEffectRegistry`: every `object X : EffectSpec(` / `LightEffect(` in `builtin/` and `modes/`,
+named UPPER_SNAKE of X, sorted by `order`), so nothing else is needed. Then run
+`tester.sh show <NAME> …` on a few grids, or rebuild the page. Compile errors in the effect show up
+here too, in seconds instead of a full APK build.

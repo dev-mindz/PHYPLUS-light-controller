@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
 
 /** Smooth white ⇝ yellow ⇝ white gradient, as a wave over the lamps. */
 internal object ColorShift : EffectSpec(
-    title = "COLOR SHIFT", subtitle = "White to yellow fade", glyph = Glyph.CONTRAST, demoMs = 7_000L, blendInMs = 700L,
+    title = "COLOR SHIFT", subtitle = "White to yellow fade", glyph = Glyph.CONTRAST, order = 40, demoMs = 7_000L, blendInMs = 700L,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

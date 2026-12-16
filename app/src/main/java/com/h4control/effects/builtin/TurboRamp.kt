@@ -6,7 +6,7 @@ import kotlinx.coroutines.delay
 
 /** A wig-wag that speeds up into a strobe, then starts again. */
 internal object TurboRamp : EffectSpec(
-    title = "TURBO RAMP", subtitle = "Accelerating strobe", glyph = Glyph.SPEED,
+    title = "TURBO RAMP", subtitle = "Accelerating strobe", glyph = Glyph.SPEED, order = 170,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

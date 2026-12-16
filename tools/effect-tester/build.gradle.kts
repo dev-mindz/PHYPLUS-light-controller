@@ -16,6 +16,64 @@ val appEffects = tasks.register<Sync>("syncAppEffects") {
     into(layout.buildDirectory.dir("appSrc"))
 }
 
+// The Effect enum is generated from the effect files, as the app does (app/build.gradle.kts,
+// GenerateEffectRegistry). Same scan, same names, same order: keep the two in step.
+fun effectRegistry(files: List<File>): String {
+    val head = Regex("""(?m)^[ \t]*(?:internal[ \t]+|public[ \t]+)?object[ \t]+(\w+)[ \t]*:[ \t]*(?:EffectSpec|LightEffect)[ \t]*\(""")
+    val entries = files.filter { it.extension == "kt" }.sortedBy { it.path }.flatMap { f ->
+        val text = f.readText()
+        val pkg = Regex("""(?m)^package[ \t]+([\w.]+)""").find(text)!!.groupValues[1]
+        head.findAll(text).map { m ->
+            val args = constructorArgs(text, m.range.last + 1)
+            val order = Regex("""(?<![\w.])order[ \t]*=[ \t]*(-?[\d_]+)""").find(args)?.groupValues?.get(1)
+                ?.replace("_", "")?.toInt() ?: 500
+            val obj = m.groupValues[1]
+            val name = obj.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").replace(Regex("([A-Z])([A-Z][a-z])"), "$1_$2").uppercase()
+            Triple(name, "$pkg.$obj", order)
+        }.toList()
+    }.sortedWith(compareBy<Triple<String, String, Int>> { it.third }.thenBy { it.first })
+    return buildString {
+        appendLine("// GENERATED for the effect tester, like the app's generateEffectRegistry.")
+        appendLine("package com.h4control.effects")
+        appendLine("enum class Effect(val spec: EffectSpec) {")
+        entries.forEachIndexed { i, e -> appendLine("    ${e.first}(${e.second})${if (i == entries.lastIndex) ";" else ","}") }
+        appendLine("    val title: String get() = spec.title")
+        appendLine("    val subtitle: String get() = spec.subtitle")
+        appendLine("    val builtIn: Boolean get() = spec.tile")
+        appendLine("    fun title(count: Int) = spec.title(count)")
+        appendLine("    fun subtitle(count: Int) = spec.subtitle(count)")
+        appendLine("}")
+    }
+}
+
+/** Text from [from] up to the ")" that closes the constructor call (skips strings). */
+fun constructorArgs(text: String, from: Int): String {
+    var depth = 1
+    var i = from
+    var inString = false
+    while (i < text.length && depth > 0) {
+        val c = text[i]
+        when {
+            inString && c == '\\' -> i++
+            c == '"' -> inString = !inString
+            !inString && c == '(' -> depth++
+            !inString && c == ')' -> depth--
+        }
+        i++
+    }
+    return text.substring(from, (i - 1).coerceAtLeast(from))
+}
+
+val effectRegistryTask = tasks.register("generateEffectRegistry") {
+    val src = files(appSrc.resolve("com/h4control/effects/builtin"), appSrc.resolve("com/h4control/effects/modes"))
+    val out = layout.buildDirectory.dir("generatedEffects")
+    inputs.files(src); outputs.dir(out)
+    doLast {
+        val dir = out.get().asFile.resolve("com/h4control/effects").apply { deleteRecursively(); mkdirs() }
+        dir.resolve("Effect.kt").writeText(effectRegistry(src.asFileTree.files.toList()))
+    }
+}
+
 kotlin {
     js {
         outputModuleName.set("effect-tester")
@@ -25,6 +83,7 @@ kotlin {
     sourceSets {
         jsMain {
             kotlin.srcDir(appEffects)
+            kotlin.srcDir(effectRegistryTask)
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")

@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Knight Rider over every single lamp in snake order. */
 internal object GridSweep : EffectSpec(
-    title = "SWEEP", subtitle = "Knight Rider", glyph = Glyph.LINEAR_SCALE,
+    title = "SWEEP", subtitle = "Knight Rider", glyph = Glyph.LINEAR_SCALE, order = 70,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

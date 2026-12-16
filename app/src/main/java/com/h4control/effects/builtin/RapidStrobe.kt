@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Every lamp strobes together (the pads strobe uses the same rhythm). */
 internal object RapidStrobe : EffectSpec(
-    title = "RAPID STROBE", subtitle = "All lights", glyph = Glyph.BOLT,
+    title = "RAPID STROBE", subtitle = "All lights", glyph = Glyph.BOLT, order = 50,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

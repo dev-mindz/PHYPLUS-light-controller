@@ -31,6 +31,8 @@ Package `com.h4control` (never rename; applicationId must not change). Kotlin + 
   (lamps, halves, path, rings, half/flash/flashCount, on/off/paint/wait/forever). Their `pattern()`
   is derived by playing them on a simulated clock (`samplePattern`), so they never describe
   themselves twice. A drop-in that throws shows steady light instead of crashing the app.
+  Synced (owner 12-16: all lamps must do the same): a drop-in then sees ONE lamp on 1x1 and `Lights`
+  copies every call to all real lamps; EffectConformanceTest checks every lamp gets the same frames.
   The 18 older built-ins still use the engine directly. Examples: `Chase.kt`, `RandomFlash.kt`.
   Owner's inbox for new effect files: `C:\Claude\BeamCtl\effects-inbox` on his laptop.
   No Android or `java.*` in `effects/` (the web effect tester compiles it with Kotlin/JS).

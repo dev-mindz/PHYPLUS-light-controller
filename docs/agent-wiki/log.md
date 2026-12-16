@@ -10,3 +10,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-16 | update | architecture, testing | Effects factory: generated Effect registry, LightEffect drop-in API, EffectConformanceTest, golden ignores new effects.
 2026-12-16 | update | testing | Effect tester (tools/effect-tester): effect code as JS, text timelines, duplicate matrix, web page.
 2026-12-16 | update | testing | Effect tester: inbox folder for untried effect files, tester.sh check, test-inbox.cmd.
+2026-12-16 | update | architecture | Drop-in effects: Synced = effect sees 1x1, mirrored to every lamp (Random flash ignored Synced).

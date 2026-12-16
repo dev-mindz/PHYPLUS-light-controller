@@ -73,22 +73,35 @@ abstract class LightEffect(
  * 3000 K) … 100 (white, 6000 K).
  */
 abstract class Lights internal constructor(
-    /** The lamps this effect drives (the user's selection: maybe not the whole grid). */
-    val lamps: List<Lamp>,
-    /** Grid size (lamps may leave gaps in it). */
-    val rows: Int,
-    val cols: Int,
-    /** Synchronized mode: every lamp counts as one side ([left] = all, [right] = empty). */
+    /** The real lamps (the user's selection) and grid. */
+    internal val realLamps: List<Lamp>,
+    realRows: Int,
+    realCols: Int,
+    /**
+     * Synchronized mode: every lamp must do exactly the same. The effect then sees ONE lamp on a
+     * 1x1 grid, and everything it does to that lamp is copied to every real lamp (each in its own
+     * colour). So every effect is in sync without doing anything for it.
+     */
     val synced: Boolean,
 ) {
-    /** Left half (by column; a 1-column grid splits top / bottom). All lamps when [synced]. */
+    /** The lamps this effect drives (the user's selection: maybe not the whole grid; one lamp when [synced]). */
+    val lamps: List<Lamp> = if (synced) listOf(Lamp(realLamps.first().index, 0, 0)) else realLamps
+
+    /** Grid size (lamps may leave gaps in it); 1x1 when [synced]. */
+    val rows: Int = if (synced) 1 else realRows
+    val cols: Int = if (synced) 1 else realCols
+
+    /** The real lamps that [lamp] stands for (all of them when [synced]). */
+    internal fun real(lamp: Lamp): List<Lamp> = if (synced) realLamps else listOf(lamp)
+
+    /** Left half (by column; a 1-column grid splits top / bottom; a single lamp is left). */
     val left: List<Lamp> = lamps.filter { side(it) == 0 }
 
-    /** Right half (empty when [synced]). */
+    /** Right half (empty with a single lamp). */
     val right: List<Lamp> = lamps.filter { side(it) == 1 }
 
-    /** 0 = left, 1 = right (always 0 when [synced]). */
-    fun side(lamp: Lamp): Int = if (synced) 0 else physicalSide(lamp.row, lamp.col, rows, cols)
+    /** 0 = left, 1 = right. */
+    fun side(lamp: Lamp): Int = physicalSide(lamp.row, lamp.col, rows, cols)
 
     /** The lamps of row [r] / column [c] (may be empty). */
     fun row(r: Int): List<Lamp> = lamps.filter { it.row == r }
@@ -97,12 +110,12 @@ abstract class Lights internal constructor(
     /** Every lamp once in a snake path from left to right (down the 1st column, up the 2nd …). */
     val path: List<Lamp> = sweepOrder(lamps, rows, cols)
 
-    /** Lamps grouped by distance from the vertical centre line, innermost first (one group when [synced]). */
-    val rings: List<List<Lamp>> = centerOutRings(lamps, cols, synced)
+    /** Lamps grouped by distance from the vertical centre line, innermost first. */
+    val rings: List<List<Lamp>> = centerOutRings(lamps, cols, false)
 
-    /** Phase offset 0 … 2π of [lamp] along [path], for waves (0 for every lamp when [synced]). */
+    /** Phase offset 0 … 2π of [lamp] along [path], for waves. */
     fun waveOffset(lamp: Lamp): Double = offsets[lamp.index] ?: 0.0
-    private val offsets = waveOffsetsOf(lamps, rows, cols, synced)
+    private val offsets = waveOffsetsOf(lamps, rows, cols, false)
 
     // ------------------------------------------------------------ timing and options (read live)
 
@@ -190,7 +203,9 @@ private class EngineLights(private val e: EffectsEngine, r: EffectRun, private v
     override val now get() = e.clock() - start
     override fun colorOf(lamp: Lamp) = with(e) { lamp.color }
     override fun set(lamp: Lamp, color: Float?, level: Float) = with(e) {
-        emit(lamp, color ?: lamp.color, level.coerceIn(0f, 100f), allowMulti = color == null, invertible = fx.invertible)
+        real(lamp).forEach {
+            emit(it, color ?: it.color, level.coerceIn(0f, 100f), allowMulti = color == null, invertible = fx.invertible)
+        }
     }
     override suspend fun pause(ms: Long) = delay(ms)
 }
@@ -261,7 +276,7 @@ private class SimLights(g: GridCells, private val step: Long) : Lights(g.targets
         check(++setsSincePause <= 10_000) { "busy loop: lights set without wait()" }
         val l = level.coerceIn(0f, 100f)
         if (l != 0f && l != 100f) unclear = true
-        this.level[lamp.index] = l
+        real(lamp).forEach { this.level[it.index] = l }
     }
     override suspend fun pause(ms: Long) {
         setsSincePause = 0

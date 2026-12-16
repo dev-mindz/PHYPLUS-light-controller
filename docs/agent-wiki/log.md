@@ -8,3 +8,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-16 | update | effects-and-selection, ui-rules | Hard colour-toggle lock; Settings debug buttons/anchor/Source (#2-#5); M3 accent dialog (#6); narrow lamp tiles (#1).
 2026-12-16 | update | effects-and-selection | Hold-to-unlock no longer also toggles (hold handler kept across its own recomposition).
 2026-12-16 | update | architecture, testing | Effects factory: generated Effect registry, LightEffect drop-in API, EffectConformanceTest, golden ignores new effects.
+2026-12-16 | update | architecture | Drop-in effects: Synced = effect sees 1x1, mirrored to every lamp (Random flash ignored Synced).

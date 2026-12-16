@@ -6,6 +6,8 @@
   every grid size and the look-alike greying (worked out by playing the effect). A guide for writing
   them without knowing the app's internals: `docs/effects/EFFECT_AUTHORING.md` + `TEMPLATE.kt`. A
   test plays every effect on every grid, mode, option and speed and rejects broken ones.
+  In Synced mode a drop-in effect is played once and copied to every lamp, so all lamps always do
+  the same.
 - Effects: two new effects, Random flash (random lamps flash) and Chase (one lamp runs along the grid).
 - Settings: the custom accent colour dialog is restyled in Material 3: a preview card with the hex
   and a real button in the colour, sliders with their value and the colour range drawn in the track.

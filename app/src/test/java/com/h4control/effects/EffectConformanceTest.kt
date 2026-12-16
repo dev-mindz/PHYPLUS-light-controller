@@ -108,6 +108,19 @@ class EffectConformanceTest {
         }
     }
 
+    @Test fun dropInsDoTheSameOnEveryLampWhenSynced() {
+        for (e in dropIns) for ((r, c) in grids.filter { it.first * it.second > 1 }) for (o in options) {
+            val frames = play(e, r, c, EffectMode.SYNCHRONIZED, o, DEFAULT_SPEED)
+            // Brightness per lamp over time (the colour may differ: each lamp keeps its own).
+            val byLamp = frames.groupBy { it.lamp }.mapValues { (_, fs) -> fs.map { it.time to it.brightness } }
+            assertEquals("${e.name} on ${r}x$c SYNCHRONIZED $o: not every lamp was lit", r * c, byLamp.size)
+            val first = byLamp.values.first()
+            byLamp.forEach { (lamp, seq) ->
+                assertEquals("${e.name} on ${r}x$c SYNCHRONIZED $o: lamp $lamp does something else than the others", first, seq)
+            }
+        }
+    }
+
     @Test fun tilesHaveUsableNames() {
         val titles = tiles.map { it.title(8) }
         assertEquals("two effects with the same title: $titles", titles.size, titles.toSet().size)

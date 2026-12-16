@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Diagonal X pattern; on a single row or column every other lamp. */
 internal object Crossfire : EffectSpec(
-    title = "CROSSFIRE", subtitle = "Diagonal X-pattern", glyph = Glyph.CLOSE,
+    title = "CROSSFIRE", subtitle = "Diagonal X-pattern", glyph = Glyph.CLOSE, order = 120,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

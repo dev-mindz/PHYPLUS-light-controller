@@ -126,8 +126,23 @@ class FrameRecordingTest {
     )
     private fun optName(o: Set<String>) = if (o.isEmpty()) "plain" else o.sorted().joinToString("+")
 
+    private val golden: List<String>? by lazy {
+        javaClass.classLoader!!.getResource("frames/golden.txt")?.readText()?.lines()?.filter { it.isNotBlank() }
+    }
+
+    /**
+     * Effects the golden recording knows. A drop-in effect added later is not in it: it is left out
+     * here (also from the DEMO) and checked by EffectConformanceTest instead, so adding an effect
+     * never needs a new golden recording. Recording (-Dframes.record) takes every effect.
+     */
+    private val known: Set<Effect> by lazy {
+        val names = golden?.takeIf { System.getProperty("frames.record") == null }
+            ?.map { it.substringBefore('/') }?.toSet()
+        Effect.entries.filter { names == null || it.name in names }.toSet()
+    }
+
     /** Every effect tile except DEMO (recorded on its own below): a new effect is covered by itself. */
-    private val builtIns = Effect.entries.filter { it.builtIn && it != Effect.DEMO }
+    private val builtIns by lazy { Effect.entries.filter { it.builtIn && it != Effect.DEMO && it in known } }
 
     private fun builtInCases() {
         for (e in builtIns) for ((r, c) in grids) for (m in EffectMode.entries) for (o in optionSets) {
@@ -148,8 +163,13 @@ class FrameRecordingTest {
     }
 
     private fun demoCases() {
-        for ((r, c) in grids) for (m in EffectMode.entries) {
-            play("DEMO/${r}x$c/${m.name}", Effect.DEMO, r, c, m, runMs = 75_000)
+        com.h4control.effects.builtin.Demo.only = known
+        try {
+            for ((r, c) in grids) for (m in EffectMode.entries) {
+                play("DEMO/${r}x$c/${m.name}", Effect.DEMO, r, c, m, runMs = 75_000)
+            }
+        } finally {
+            com.h4control.effects.builtin.Demo.only = null
         }
     }
 
@@ -377,7 +397,7 @@ class FrameRecordingTest {
             File(dir, "golden.txt").writeText(now.joinToString("\n") + "\n")
             return
         }
-        val golden = javaClass.classLoader!!.getResource("frames/golden.txt")?.readText()?.lines()?.filter { it.isNotBlank() }
+        val golden = this.golden
             ?: error("frames/golden.txt missing: record it on main with -Dframes.record=<dir>")
         val want = golden.associate { it.substringBefore(' ') to it.substringAfter(' ') }
         val got = now.associate { it.substringBefore(' ') to it.substringAfter(' ') }

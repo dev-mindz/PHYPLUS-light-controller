@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Effects: new effects are drop-in files. One Kotlin file in `effects/builtin/` is all an effect needs:
+  the build finds it and it gets a tile, a DEMO slot, the colour toggles and locks, speed, flash count,
+  every grid size and the look-alike greying (worked out by playing the effect). A guide for writing
+  them without knowing the app's internals: `docs/effects/EFFECT_AUTHORING.md` + `TEMPLATE.kt`. A
+  test plays every effect on every grid, mode, option and speed and rejects broken ones.
+- Effects: two new effects, Random flash (random lamps flash) and Chase (one lamp runs along the grid).
 - Settings: the custom accent colour dialog is restyled in Material 3: a preview card with the hex
   and a real button in the colour, sliders with their value and the colour range drawn in the track.
 - Main screen: with 3 or more columns, lamp tiles switch to a narrow layout (less padding, no edit

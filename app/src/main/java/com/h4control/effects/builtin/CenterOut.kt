@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Inner lamps, then outer lamps (bouncing out from the centre line). */
 internal object CenterOut : EffectSpec(
-    title = "CENTER OUT", subtitle = "Inner / outer symmetry", glyph = Glyph.OPEN_IN_FULL,
+    title = "CENTER OUT", subtitle = "Inner / outer symmetry", glyph = Glyph.OPEN_IN_FULL, order = 100,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

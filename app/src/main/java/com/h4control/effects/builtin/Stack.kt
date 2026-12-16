@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Lamp after lamp: N flashes and stays on, then N flashes and goes off. */
 internal object Stack : EffectSpec(
-    title = "STACK", subtitle = "#x on, then #x off", glyph = Glyph.LAYERS, usesFlashCount = true,
+    title = "STACK", subtitle = "#x on, then #x off", glyph = Glyph.LAYERS, order = 30, usesFlashCount = true,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

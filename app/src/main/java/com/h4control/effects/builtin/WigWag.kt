@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Left and right half flash in turn. */
 internal object WigWag : EffectSpec(
-    title = "WIG-WAG", subtitle = "Left / right flash", glyph = Glyph.SWAP_HORIZ,
+    title = "WIG-WAG", subtitle = "Left / right flash", glyph = Glyph.SWAP_HORIZ, order = 10,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

@@ -55,9 +55,10 @@ class EffectRun(
 
 /**
  * One effect: its tile (title, subtitle, icon), the colour toggles it is built around, and the
- * animation itself. Built-in effects live one per file in effects/builtin/; [Effect] lists them in
- * tile order. Adding an effect = one new file there + one line in [Effect]: the Effects tab, the
- * DEMO, the duplicate check and the icons all read from here.
+ * animation itself. Effects live one per file in effects/builtin/. The build generates [Effect]
+ * from every `object X : EffectSpec` / `LightEffect` it finds there (task generateEffectRegistry),
+ * so adding an effect = dropping one file in: the Effects tab, the DEMO, the duplicate check and
+ * the icons all read from here. New effects should extend [LightEffect] (docs/effects/).
  *
  * Pure Kotlin (coroutines only, no Android), so the animations can move to a web app as they are.
  *
@@ -79,6 +80,12 @@ abstract class EffectSpec(
     val usesFlashCount: Boolean = false,
     /** Runs on the lamps' own firmware flash (needs switching off on stop). */
     val firmware: Boolean = false,
+    /**
+     * Tile order: lower comes first. The generated [Effect] list is sorted by it (then by name),
+     * so it is also the DEMO order and decides which of two look-alike effects is greyed out
+     * (the later one). Built-ins use 10…170, DEMO 900, the app's own modes 1000+.
+     */
+    val order: Int = DEFAULT_ORDER,
 ) {
     /** The animation; loops until cancelled. Runs with the engine as receiver (show, emit, delay …). */
     abstract suspend fun EffectsEngine.play(r: EffectRun)
@@ -91,6 +98,11 @@ abstract class EffectSpec(
 
     fun title(count: Int) = title.replace("#", count.toString())
     fun subtitle(count: Int) = subtitle.replace("#", count.toString())
+
+    companion object {
+        /** Order of an effect that names none: after the built-ins, before DEMO. */
+        const val DEFAULT_ORDER = 500
+    }
 }
 
 /** One of the three colour toggles. */

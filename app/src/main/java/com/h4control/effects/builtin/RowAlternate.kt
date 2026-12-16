@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Even rows (headlights) and odd rows (fogs) flash in turn. */
 internal object RowAlternate : EffectSpec(
-    title = "TOP / BOTTOM", subtitle = "Headlights / fogs", glyph = Glyph.SWAP_VERT,
+    title = "TOP / BOTTOM", subtitle = "Headlights / fogs", glyph = Glyph.SWAP_VERT, order = 110,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

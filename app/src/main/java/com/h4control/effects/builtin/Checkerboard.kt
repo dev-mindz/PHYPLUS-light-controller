@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Checkerboard: the diagonals flash in turn. */
 internal object Checkerboard : EffectSpec(
-    title = "CHECKER", subtitle = "Diagonal flash", glyph = Glyph.GRID_ON,
+    title = "CHECKER", subtitle = "Diagonal flash", glyph = Glyph.GRID_ON, order = 80,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

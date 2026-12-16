@@ -10,10 +10,14 @@ Start from [TEMPLATE.kt](TEMPLATE.kt). The two shipped examples are
 
 ## 1. What the lamps can do
 
-- Every lamp is a **two-colour** bulb: warm yellow (3000 K) to cool white (6000 K), mixed
-  in between. **There is no RGB**: no red, blue or green.
-- **Colour** is a number from `0f` (yellow) to `100f` (white). `50f` is the mix. The constants
-  `YELLOW` (0f) and `WHITE` (100f) are available.
+> **Colour = one number on a continuous scale from warm yellow to cool white.** The lamps have no
+> RGB: no red, green, blue, purple or any other hue. But they are not limited to two colours
+> either: every value in between is a real colour the lamp shows (a smooth warm-to-cool mix).
+
+- **Colour** is a `Float` from `0f` to `100f`: `0f` = warm yellow (3000 K), `100f` = cool white
+  (6000 K), and **every value in between** is a mix of the two: `25f` is warm, `50f` neutral,
+  `75f` cool, and `37.5f` is just as valid. Colour fades (yellow to white and back) are smooth.
+  The constants `YELLOW` (0f) and `WHITE` (100f) mark the two ends.
 - **Level** (brightness) is a number from `0f` (off) to `100f` (full). It is a percentage *of
   the lamp's own brightness*, which the user sets. Your 100 % on a lamp the user dimmed to 50 %
   gives 50 %.
@@ -130,7 +134,7 @@ Rules for the file:
 |---|---|
 | `on(lamps, level = 100f)` / `on(lamp, level)` | Light in the lamp's own colour, with Multicolor / Alternate / Invert applied for you. |
 | `off(lamps)` / `off(lamp)` / `allOff()` | Dark (Invert makes it full). |
-| `paint(lamp or lamps, color, level = 100f)` | Light in exactly this colour. Multicolor and Alternate are **not** applied (you chose the colour). Invert still is. |
+| `paint(lamp or lamps, color, level = 100f)` | Light in exactly this colour, any value 0 (yellow) … 100 (white), in-between values included. Multicolor and Alternate are **not** applied (you chose the colour). Invert still is. |
 | `suspend wait(ms)` | Hold what the lamps show for `ms` (at least 30). The only way time passes. |
 | `suspend forever { … }` | Repeat the block until the effect is stopped, adding 1 to `round` after each pass. Your `play()` should be one `forever`. |
 
@@ -225,6 +229,20 @@ override suspend fun Lights.play() {
 }
 ```
 
+Colour sweep (every lamp slides through the whole yellow → white range and back, as a wave;
+soft: `blendInMs = 700L`, `invertible = false`; needs `kotlin.math.PI` and `kotlin.math.cos`):
+
+```kotlin
+override suspend fun Lights.play() {
+    var phase = 0.0
+    forever {
+        lamps.forEach { paint(it, (50 + 50 * cos(phase + waveOffset(it))).toFloat()) }
+        phase += 2 * PI * 40 / (half * 8)
+        wait(40)
+    }
+}
+```
+
 Centre out (inner lamps, then outer):
 
 ```kotlin
@@ -238,8 +256,9 @@ override suspend fun Lights.play() {
 ## 11. Checklist before handing in the file
 
 1. One file, `Name.kt`, holding `internal object Name : LightEffect(` with the package and import above.
-2. Title UPPER CASE (≤ 14), subtitle ≤ 26, glyph from §8, `order` a plain number between 180 and 899.
-3. `play()` is a `forever { … }` with at least one `wait()` in every path through it.
-4. Only lamps from `lamps`, `left`, `right`, `row()`, `column()`, `path` and `rings` are lit.
-5. It works on 1×1, with `synced`, with every toggle and at every speed.
-6. No `java.*`, Android, threads, `delay`, system time or global state.
+2. Colours are numbers 0 (yellow) … 100 (white), in-between values included; no RGB anywhere.
+3. Title UPPER CASE (≤ 14), subtitle ≤ 26, glyph from §8, `order` a plain number between 180 and 899.
+4. `play()` is a `forever { … }` with at least one `wait()` in every path through it.
+5. Only lamps from `lamps`, `left`, `right`, `row()`, `column()`, `path` and `rings` are lit.
+6. It works on 1×1, with `synced`, with every toggle and at every speed.
+7. No `java.*`, Android, threads, `delay`, system time or global state.

@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -33,6 +34,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -61,6 +63,7 @@ import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectMode
 import com.h4control.effects.PreviewFrame
+import com.h4control.effects.effectTiles
 import com.h4control.ui.BeamSegmented
 import com.h4control.ui.BeamStepper
 import com.h4control.ui.Corner
@@ -87,7 +90,7 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
     // Same button height as the pads toggles (ControlHeight).
-    ColorToggles(vm, multicolor)
+    ColorToggles(vm.c.engine.effectToggles) { t, on -> vm.setEffectToggle(t, on) }
     val hint = listOfNotNull(
         "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
         "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
@@ -128,18 +131,23 @@ internal fun EffectsTab(
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
     SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed", top = if (first) 0.dp else Space.XL)
 
-    EFFECT_ORDER.chunked(3).forEach { row ->
+    // Every built-in effect, DEMO last; the ones that look exactly like another one on this grid
+    // come last and are greyed out (still tappable).
+    val tiles = remember(rows, cols, mode) { effectTiles(rows, cols, mode) }
+    tiles.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
-            row.forEach { e ->
-                // Effects that look exactly like another one on this grid are greyed out.
-                val dup = vm.c.engine.duplicateOf(e, rows, cols, mode)
-                EffectTile(
-                    e.icon, displayName(e.title(count)),
-                    if (dup != null) "= ${displayName(dup.title(count))} on ${rows}x$cols" else e.subtitle(count),
-                    active = running == e, modifier = Modifier.weight(1f),
-                    enabled = dup == null,
-                    onStart = { vm.startEffect(e) }, onStop = { vm.stopEffect() },
-                )
+            row.forEach { (e, dup) ->
+                // Keyed on the effect: tiles move when the grid or mode changes, and a tile must
+                // not take over the animated state of the effect that stood there before.
+                key(e) {
+                    EffectTile(
+                        e.icon, displayName(e.title(count)),
+                        if (dup != null) "= ${displayName(dup.title(count))} on ${rows}x$cols" else e.subtitle(count),
+                        active = running == e, modifier = Modifier.weight(1f),
+                        enabled = dup == null,
+                        onStart = { vm.startEffect(e) }, onStop = { vm.stopEffect() },
+                    )
+                }
             }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
@@ -188,10 +196,6 @@ internal fun EffectsTab(
         }
     }
 }
-
-/** Order of the built-in effect tiles (three per row), automatically including all builtIn effects with Demo last. */
-private val EFFECT_ORDER: List<Effect> =
-    Effect.entries.filter { it.builtIn && it != Effect.DEMO } + Effect.DEMO
 
 /** Finger down and still this long: the effect starts and runs while held (momentary). */
 private const val HOLD_START_MS = 180L
@@ -316,4 +320,19 @@ private fun EffectTile(
             )
         }
     }
+}
+
+/** The Effects tab: colour toggles, flashes, mode and speed; then the effect and custom tiles. */
+internal object EffectsSheetTab : SheetTab {
+    override val label = "Effects"
+    override fun owns(running: Effect, padMode: Boolean) = !padMode && running != Effect.MUSIC && running != Effect.MORSE
+
+    @Composable
+    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) = EffectSettings(s.vm, s.multicolor)
+
+    @Composable
+    override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = EffectsTab(
+        s.vm, s.cfg.rows, s.cfg.cols, s.preview, s.running, s.hasLights, s.multicolor, s.cfg.customEffects,
+        s.onEditCustom, first = landscape,
+    )
 }

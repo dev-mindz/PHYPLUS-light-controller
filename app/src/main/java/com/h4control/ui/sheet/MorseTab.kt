@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import androidx.compose.foundation.layout.ColumnScope
 import com.h4control.ui.BeamSlider
 import android.content.Context
 import android.widget.Toast
@@ -168,4 +169,24 @@ internal fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = fals
         Modifier.padding(top = Space.S),
     )
     VGap(Space.L)
+}
+
+/** The Morse tab: SOS, Lights off and speed; then the text to send. */
+internal object MorseSheetTab : SheetTab {
+    override val label = "Morse"
+    override fun owns(running: Effect, padMode: Boolean) = running == Effect.MORSE
+
+    @Composable
+    override fun Preview(s: SheetContext) =
+        EffectPreviewCard(s.vm, s.cfg.rows, s.cfg.cols, s.preview, s.running, s.hasLights, morseTab = true)
+
+    @Composable
+    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) {
+        SosButton(s.vm, s.running)
+        LightsOffButton(s.vm)
+        MorseSpeed(s.vm)
+    }
+
+    @Composable
+    override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = MorseTab(s.vm, s.running, first = landscape)
 }

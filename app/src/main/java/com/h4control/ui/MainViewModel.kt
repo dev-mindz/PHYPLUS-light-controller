@@ -4,9 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.h4control.H4App
 import com.h4control.data.AppConfig
+import com.h4control.effects.ColorToggle
 import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectMode
+import com.h4control.effects.MusicMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -109,7 +111,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (t.isNotEmpty()) c.setPower(!powerOn(cfg), t)
     }
 
-    fun startEffect(e: Effect) = c.startEffect(e)
+    /** A tile was tapped: the unlocked colour toggles follow the effect, then it starts. */
+    fun startEffect(e: Effect) {
+        c.engine.effectToggles.follow(e.spec.flags)
+        c.startEffect(e)
+    }
+
+    /** A music mode was picked: the unlocked music colour toggles follow it (music reads them live). */
+    fun pickMusicMode(m: MusicMode) {
+        c.engine.musicToggles.follow(m.flags)
+        c.setMusicMode(m)
+    }
+
+    /** Colour toggle switched by hand on the Effects tab (Music: [setMusicToggle]). */
+    fun setEffectToggle(t: ColorToggle, on: Boolean) {
+        c.engine.effectToggles.set(t, on)
+        if (t != ColorToggle.INVERT) restartEffect() // Invert is read live
+    }
+
+    fun setMusicToggle(t: ColorToggle, on: Boolean) = c.engine.musicToggles.set(t, on)
 
     fun stopEffect() = c.stopEffect()
 
@@ -118,19 +138,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         running.value?.let { c.startEffect(it) } // restart with the new grouping
     }
 
-    fun setMulticolor(on: Boolean) {
-        multicolor.value = on
-        if (on) alternate.value = false // one colour mode at a time
-        restartEffect()
-    }
-
     val alternate = c.engine.alternate
-
-    fun setAlternate(on: Boolean) {
-        alternate.value = on
-        if (on) multicolor.value = false
-        restartEffect()
-    }
 
     /** The effects' colour toggles do not touch music mode (it has its own, see below). */
     private fun restartEffect() {
@@ -142,16 +150,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val musicAlternate = c.engine.musicAlternate
     val musicInvert = c.engine.musicInvert
 
-    fun setMusicMulticolor(on: Boolean) {
-        musicMulticolor.value = on
-        if (on) musicAlternate.value = false
-    }
-
-    fun setMusicAlternate(on: Boolean) {
-        musicAlternate.value = on
-        if (on) musicMulticolor.value = false
-    }
-
     val runningTitle = c.engine.runningTitle
     val flashCount = c.engine.flashCount
     val invert = c.engine.invert
@@ -159,7 +157,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFlashCount(n: Int) {
         flashCount.value = n.coerceIn(1, 10)
-        if (running.value == Effect.TRIPLE_STROBE || running.value == Effect.STACK) c.restartCurrent()
+        if (running.value?.spec?.usesFlashCount == true) c.restartCurrent()
     }
 
     fun setPadsStrobe(on: Boolean) {

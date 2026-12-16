@@ -2,6 +2,10 @@
 
 package com.h4control.ui.sheet
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.h4control.effects.ColorToggleBar
+import com.h4control.effects.ColorToggle
 import com.h4control.ui.BeamSlider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -175,15 +179,26 @@ internal fun PreviewShell(
     }
 }
 
-/** Multicolor / Alternate / Invert of the effects tab. */
+/**
+ * A Multicolor / Alternate / Invert bar (the Effects tab and the Music tab each have their own
+ * [ColorToggleBar]). Tap = on / off; hold = lock: a locked toggle keeps its value when another
+ * effect or music mode is picked, an unlocked one follows what that effect is built around.
+ */
 @Composable
-internal fun ColorToggles(vm: MainViewModel, multicolor: Boolean, height: Dp = ControlHeight) {
-    val invert by vm.invert.collectAsStateWithLifecycle()
-    val alternate by vm.alternate.collectAsStateWithLifecycle()
+internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet: (ColorToggle, Boolean) -> Unit) {
+    val multicolor by bar.multicolor.collectAsStateWithLifecycle()
+    val alternate by bar.alternate.collectAsStateWithLifecycle()
+    val invert by bar.invert.collectAsStateWithLifecycle()
+    val locked by bar.locked.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
+    fun lock(t: ColorToggle): () -> Unit = {
+        bar.toggleLock(t)
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
     BeamToggleGroup(listOf(
-        multicolorToggle(multicolor) { vm.setMulticolor(it) },
-        iconToggle("Alternate", alternate, Sym.SyncAlt) { vm.setAlternate(it) },
-        iconToggle("Invert", invert, Sym.InvertColors) { vm.invert.value = it },
+        multicolorToggle(multicolor, ColorToggle.MULTICOLOR in locked, lock(ColorToggle.MULTICOLOR)) { onSet(ColorToggle.MULTICOLOR, it) },
+        iconToggle("Alternate", alternate, Sym.SyncAlt, ColorToggle.ALTERNATE in locked, lock(ColorToggle.ALTERNATE)) { onSet(ColorToggle.ALTERNATE, it) },
+        iconToggle("Invert", invert, Sym.InvertColors, ColorToggle.INVERT in locked, lock(ColorToggle.INVERT)) { onSet(ColorToggle.INVERT, it) },
     ), height = height)
 }
 
@@ -202,8 +217,14 @@ internal fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top:
 }
 
 /** A button-group toggle with a Material icon. */
-internal fun iconToggle(label: String, on: Boolean, icon: ImageVector, onChange: (Boolean) -> Unit) =
-    GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(18.dp)) }, onChange = onChange)
+internal fun iconToggle(
+    label: String,
+    on: Boolean,
+    icon: ImageVector,
+    locked: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
+    onChange: (Boolean) -> Unit,
+) = GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(18.dp)) }, locked, onLongPress, onChange)
 
 /** Big start / stop action: filled when it starts something, tonal while it runs. */
 @Composable
@@ -250,8 +271,13 @@ internal fun SliderEnds(start: String, end: String) {
 }
 
 /** Multicolor toggle: a half white / half yellow dot, the two lamp colours. */
-internal fun multicolorToggle(on: Boolean, onChange: (Boolean) -> Unit) =
-    GroupToggle("Multicolor", on, icon = {
+internal fun multicolorToggle(
+    on: Boolean,
+    locked: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
+    onChange: (Boolean) -> Unit,
+) =
+    GroupToggle("Multicolor", on, locked = locked, onLongPress = onLongPress, icon = {
         Box(
             Modifier.size(14.dp).clip(CircleShape)
                 .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Lamp)),

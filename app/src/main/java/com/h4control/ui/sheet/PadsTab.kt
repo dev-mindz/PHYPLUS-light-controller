@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.h4control.effects.Effect
 import com.h4control.data.Slot
 import com.h4control.effects.PreviewFrame
 import com.h4control.ui.BeamToggleGroup
@@ -183,4 +184,23 @@ private fun PadGrid(
             }
         }
     }
+}
+
+/** The Pads tab: pad toggles, then the pads filling the rest of the sheet. */
+internal object PadsSheetTab : SheetTab {
+    override val label = "Pads"
+    override fun owns(running: Effect, padMode: Boolean) = padMode
+    override val scrolls = false
+    override val stopResetsPads = true
+
+    @Composable
+    override fun Preview(s: SheetContext) =
+        EffectPreviewCard(s.vm, s.cfg.rows, s.cfg.cols, s.preview, s.running, s.hasLights, padsTab = true)
+
+    @Composable
+    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) = PadsToggles(s.vm, landscape)
+
+    @Composable
+    override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) =
+        PadsTab(s.vm, s.cfg.rows, s.cfg.cols, s.cfg.slots, s.preview, s.multicolor, landscape)
 }

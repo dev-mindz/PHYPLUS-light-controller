@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +56,7 @@ import androidx.compose.ui.unit.dp
 fun AccentColorSetting(current: Int?, onPick: (Int?) -> Unit, top: Dp = Space.XL) {
     val currentColor = current?.let { Color(it) } ?: DefaultAccent
     val isPreset = AccentPresets.any { it.second.toArgb() == currentColor.toArgb() }
-    var customOpen by remember { mutableStateOf(false) }
+    var customOpen by rememberSaveable { mutableStateOf(false) }
 
     SectionHeader("Accent colour", top = top)
     SupportingText(
@@ -131,9 +132,9 @@ private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: 
     val hsv = remember {
         FloatArray(3).also { android.graphics.Color.colorToHSV(start.toArgb(), it) }
     }
-    var hue by remember { mutableFloatStateOf(hsv[0]) }
-    var sat by remember { mutableFloatStateOf(hsv[1].coerceAtLeast(0.2f)) }
-    var value by remember { mutableFloatStateOf(hsv[2].coerceAtLeast(0.5f)) }
+    var hue by rememberSaveable { mutableFloatStateOf(hsv[0]) }
+    var sat by rememberSaveable { mutableFloatStateOf(hsv[1].coerceAtLeast(0.2f)) }
+    var value by rememberSaveable { mutableFloatStateOf(hsv[2].coerceAtLeast(0.5f)) }
     fun hsvColor(h: Float, s: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
     val picked = hsvColor(hue, sat, value)
     val hex = "#%06X".format(picked.toArgb() and 0xFFFFFF)

@@ -144,7 +144,7 @@ private fun LightTile(
         }
         // Centred in the tile; the equal top / bottom room keeps it clear of the status row above.
         Column(
-            Modifier.align(Alignment.Center).padding(vertical = Space.L),
+            Modifier.align(Alignment.Center).padding(vertical = if (narrow) Space.S else Space.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark.
@@ -174,4 +174,4 @@ private fun LightTile(
 }
 
 /** Below this tile width (3+ columns on a phone) a lamp tile switches to its narrow layout. */
-private val NarrowTile = 104.dp
+private val NarrowTile = 120.dp

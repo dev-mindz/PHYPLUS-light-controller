@@ -56,6 +56,15 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
 - Show the owner every screenshot you look at while testing (send the PNG files in chat), not
   only the ones meant for the README, and not only a description of them.
 
+## Token and context rules (owner's rule)
+- Gradle: always run with `--quiet` or `--console=plain`. On failure read only the last ~30 lines
+  of the error output (e.g. `./gradlew --console=plain testReleaseUnitTest 2>&1 | tail -30`).
+- `adb logcat`: always filter on the app tag or `*:E` (e.g. `adb logcat -d -s H4BLE LightConnection` or
+  `adb logcat -d *:E`). Never dump unfiltered logs.
+- Never search or read `build/`, `.gradle/`, `.idea/`, `captures/`, `keystore/` or big binary/asset
+  folders (`docs/media/`, APKs, MP4 files). PNGs only when checking screenshots (see Screenshots),
+  never by searching through them. The list is in `.claudeignore`; `.claude/settings.json` denies reading them.
+
 ## Decisions already made
 - Scanner filters on service UUID `FF01` (PHYPLUS) and, for Kingto lamps, service `FFD5`/`FFD0` or
   manufacturer id `0xD707`. Do NOT add a device-name filter: names differ per manufacturer while the

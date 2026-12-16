@@ -5,6 +5,7 @@ import com.h4control.ble.BleLog
 import com.h4control.data.AppConfig
 import com.h4control.data.EffectSettings
 import com.h4control.data.Preset
+import com.h4control.effects.ColorFlags
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectMode
 import com.h4control.effects.MusicMode
@@ -64,15 +65,9 @@ class PresetManager(private val ctl: LightController) {
         p.settings?.let { st ->
             ctl.engine.speed.value = st.speed
             ctl.engine.mode.value = enumOrNull<EffectMode>(st.mode) ?: EffectMode.INDEPENDENT
-            if (p.effect == Effect.MUSIC.name) {
-                ctl.engine.musicMulticolor.value = st.multicolor
-                ctl.engine.musicAlternate.value = st.alternate && !st.multicolor
-                ctl.engine.musicInvert.value = st.invert
-            } else {
-                ctl.engine.multicolor.value = st.multicolor
-                ctl.engine.alternate.value = st.alternate && !st.multicolor
-                ctl.engine.invert.value = st.invert
-            }
+            // Locked colour toggles keep their value, also for a preset.
+            val bar = if (p.effect == Effect.MUSIC.name) ctl.engine.musicToggles else ctl.engine.effectToggles
+            bar.apply(ColorFlags(st.multicolor, st.alternate && !st.multicolor, st.invert))
             ctl.engine.flashCount.value = st.flashCount
         }
         // 2. Solid colour + brightness (sent now only if no effect owns the lamps).

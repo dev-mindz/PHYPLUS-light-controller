@@ -54,8 +54,20 @@ class EffectRegistryTest {
         b.follow(ColorFlags(multicolor = true))
         assertFalse(b.multicolor.value)
         assertTrue(b.alternate.value)
-        b.set(ColorToggle.MULTICOLOR, true)
+        assertFalse("Alternate is locked on: Multicolor cannot come on", b.set(ColorToggle.MULTICOLOR, true))
+        assertTrue(b.alternate.value)
+        b.toggleLock(ColorToggle.ALTERNATE)
+        assertTrue(b.set(ColorToggle.MULTICOLOR, true))
         assertFalse(b.alternate.value)
+    }
+
+    @Test fun aLockedToggleCannotBeSwitchedByHand() {
+        val b = bar()
+        b.toggleLock(ColorToggle.INVERT)
+        assertFalse(b.set(ColorToggle.INVERT, true))
+        assertFalse(b.invert.value)
+        b.apply(ColorFlags(invert = true))
+        assertFalse("a preset does not change it either", b.invert.value)
     }
 
     @Test fun bassAndHatsIsBuiltAroundMulticolor() {

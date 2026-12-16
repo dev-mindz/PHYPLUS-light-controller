@@ -8,7 +8,8 @@
 - Custom effects: new targets Inner, Outer (3+ lamps) and Top, Bottom (4+ lamps).
 - Effects: picking an effect switches Multicolor / Alternate / Invert to what it is built around
   (Cruise strobe and Dual tone switch Multicolor on, the others switch them off). Hold a toggle to
-  lock it: a lock icon shows and it keeps its value whatever you pick; hold again to unlock.
+  lock it: a lock icon shows and it cannot be switched at all (not by a tap, an effect, a music mode
+  or a preset; a tap only buzzes) until you hold it again.
 - Music: the same for the music modes and the Music tab's own toggles. Bass + hats switches
   Multicolor on (kick yellow, hi-hat white); with Multicolor off it now uses Alternate or the
   lamps' own colour instead of always yellow / white.

@@ -181,11 +181,12 @@ internal fun PreviewShell(
 
 /**
  * A Multicolor / Alternate / Invert bar (the Effects tab and the Music tab each have their own
- * [ColorToggleBar]). Tap = on / off; hold = lock: a locked toggle keeps its value when another
- * effect or music mode is picked, an unlocked one follows what that effect is built around.
+ * [ColorToggleBar]). Tap = on / off; hold = lock: a locked toggle cannot be switched (not by a tap,
+ * an effect, a music mode or a preset) until it is held again; an unlocked one follows what the
+ * picked effect is built around.
  */
 @Composable
-internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet: (ColorToggle, Boolean) -> Unit) {
+internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet: (ColorToggle, Boolean) -> Boolean) {
     val multicolor by bar.multicolor.collectAsStateWithLifecycle()
     val alternate by bar.alternate.collectAsStateWithLifecycle()
     val invert by bar.invert.collectAsStateWithLifecycle()
@@ -195,10 +196,14 @@ internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet
         bar.toggleLock(t)
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
+    // A tap on a locked toggle changes nothing: only a "no" buzz.
+    fun set(t: ColorToggle, on: Boolean) {
+        if (!onSet(t, on)) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+    }
     BeamToggleGroup(listOf(
-        multicolorToggle(multicolor, ColorToggle.MULTICOLOR in locked, lock(ColorToggle.MULTICOLOR)) { onSet(ColorToggle.MULTICOLOR, it) },
-        iconToggle("Alternate", alternate, Sym.SyncAlt, ColorToggle.ALTERNATE in locked, lock(ColorToggle.ALTERNATE)) { onSet(ColorToggle.ALTERNATE, it) },
-        iconToggle("Invert", invert, Sym.InvertColors, ColorToggle.INVERT in locked, lock(ColorToggle.INVERT)) { onSet(ColorToggle.INVERT, it) },
+        multicolorToggle(multicolor, ColorToggle.MULTICOLOR in locked, lock(ColorToggle.MULTICOLOR)) { set(ColorToggle.MULTICOLOR, it) },
+        iconToggle("Alternate", alternate, Sym.SyncAlt, ColorToggle.ALTERNATE in locked, lock(ColorToggle.ALTERNATE)) { set(ColorToggle.ALTERNATE, it) },
+        iconToggle("Invert", invert, Sym.InvertColors, ColorToggle.INVERT in locked, lock(ColorToggle.INVERT)) { set(ColorToggle.INVERT, it) },
     ), height = height)
 }
 

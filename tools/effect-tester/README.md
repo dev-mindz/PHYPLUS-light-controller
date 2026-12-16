@@ -45,11 +45,22 @@ with locks (hold, or tap the lock icon; the app's own lock rules), speed, flashe
 brightness. Every effect plays side by side in tile order, duplicates for the grid greyed and last,
 and a matrix shows which effect looks like which on every grid (the app's `duplicateOf`).
 
-## Trying a new effect
+## Trying a new effect (inbox)
 
-Drop the effect's `.kt` file in `app/src/main/java/com/h4control/effects/builtin/` (format:
-`docs/effects/EFFECT_AUTHORING.md`). The tester generates the effect list the same way the app does
-(`generateEffectRegistry`: every `object X : EffectSpec(` / `LightEffect(` in `builtin/` and `modes/`,
-named UPPER_SNAKE of X, sorted by `order`), so nothing else is needed. Then run
-`tester.sh show <NAME> …` on a few grids, or rebuild the page. Compile errors in the effect show up
-here too, in seconds instead of a full APK build.
+New effect files do not have to go into the app to be tried. Put the `.kt` files (format:
+`docs/effects/EFFECT_AUTHORING.md`) in an inbox folder; the tester compiles them with the app's
+effects and lists them first, marked INBOX. A file with the same name as one in `effects/builtin/`
+replaces that effect in the tester. Nothing in `app/` changes.
+
+- Default inbox: `tools/effect-tester/inbox/` (git-ignored). Another folder: `-Pinbox=<folder>`
+  for Gradle or `EFFECT_INBOX=<folder>` for `tester.sh`.
+- `tester.sh check` runs every inbox effect on every grid, mode and colour toggle and lists crashes,
+  effects that never light a lamp, and which grids make it look like an existing effect.
+- Windows: double-click `test-inbox.cmd` (inbox = the `effects-inbox` folder next to the repository
+  folder, or pass a folder). It builds the page and opens it; a file that does not compile stops the
+  build with the file and line. Needs a JDK (the same one that builds the app).
+- A crashing effect gets a red tile on the page and an ERROR line in the timeline; in the app the
+  lamps would show their own light instead.
+
+When an effect is good, move its file to `app/src/main/java/com/h4control/effects/builtin/`: the app
+picks it up the same way (`generateEffectRegistry`).

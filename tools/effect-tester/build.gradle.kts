@@ -7,12 +7,21 @@ plugins {
 
 val appSrc = rootDir.resolve("../../app/src/main/java")
 
+// Effect files to try without putting them in the app: -Pinbox=<folder> (or EFFECT_INBOX),
+// default tools/effect-tester/inbox/ (git-ignored). A file with the same name as one in
+// effects/builtin/ replaces that effect here.
+val inbox: File = ((findProperty("inbox") as String?) ?: System.getenv("EFFECT_INBOX"))
+    ?.let { file(it) } ?: file("inbox")
+val inboxFiles: List<File> = inbox.listFiles { f -> f.isFile && f.extension == "kt" }?.sortedBy { it.name } ?: emptyList()
+
 // The app sources the tester compiles, picked from app/ on every build (never edited here).
 val appEffects = tasks.register<Sync>("syncAppEffects") {
     from(appSrc) {
         include("com/h4control/effects/**", "com/h4control/audio/AudioAnalyzer.kt", "com/h4control/util/Enums.kt")
         exclude("com/h4control/effects/LampEffects.kt") // per-lamp engines: not needed here
+        inboxFiles.forEach { exclude("com/h4control/effects/builtin/${it.name}") }
     }
+    from(inboxFiles) { into("com/h4control/effects/inbox") }
     into(layout.buildDirectory.dir("appSrc"))
 }
 
@@ -66,11 +75,20 @@ fun constructorArgs(text: String, from: Int): String {
 
 val effectRegistryTask = tasks.register("generateEffectRegistry") {
     val src = files(appSrc.resolve("com/h4control/effects/builtin"), appSrc.resolve("com/h4control/effects/modes"))
+    val inboxNames = inboxFiles.map { it.name }.toSet()
+    val inboxList = inboxFiles
     val out = layout.buildDirectory.dir("generatedEffects")
-    inputs.files(src); outputs.dir(out)
+    inputs.files(src, inboxList); inputs.property("inbox", inbox.path); outputs.dir(out)
     doLast {
         val dir = out.get().asFile.resolve("com/h4control/effects").apply { deleteRecursively(); mkdirs() }
-        dir.resolve("Effect.kt").writeText(effectRegistry(src.asFileTree.files.toList()))
+        val app = src.asFileTree.files.filter { it.name !in inboxNames || it.parentFile.name == "modes" }
+        dir.resolve("Effect.kt").writeText(effectRegistry(app + inboxList))
+        // Which entries came from the inbox (the page and tester.sh mark them).
+        val names = effectRegistry(inboxList.toList()).lines().mapNotNull { Regex("""^    (\w+)\(""").find(it)?.groupValues?.get(1) }
+        dir.resolve("Inbox.kt").writeText(
+            "// GENERATED: effects from the tester's inbox folder.\npackage com.h4control.effects\n" +
+                "val INBOX_EFFECTS: Set<String> = setOf(${names.joinToString { "\"$it\"" }})\n"
+        )
     }
 }
 

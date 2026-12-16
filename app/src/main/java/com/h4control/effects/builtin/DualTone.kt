@@ -15,7 +15,7 @@ import kotlinx.coroutines.delay
  * with neither each lamp keeps its own colour.
  */
 internal object DualTone : EffectSpec(
-    title = "DUAL TONE", subtitle = "White / yellow split", glyph = Glyph.CONTRAST,
+    title = "DUAL TONE", subtitle = "White / yellow split", glyph = Glyph.CONTRAST, order = 160,
     flags = ColorFlags(multicolor = true),
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {

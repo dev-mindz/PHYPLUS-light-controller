@@ -72,8 +72,8 @@ Full video (61 s, recorded in the app's demo mode): [`beamctl-showcase.mp4`](doc
 
 **Effects** (tap = on/off, hold = only while pressed)
 - Wig-wag, N× strobe, Stack, Sweep, Checker, Center out, Top / bottom, Crossfire, Double tap,
-  Cruise strobe, Halogen glow, Dual tone, Turbo ramp, Pulse, Color shift, Rapid strobe, firmware flash
-  (HW flash), and DEMO: a showcase that loops through every colour, brightness and effect.
+  Cruise strobe, Halogen glow, Dual tone, Turbo ramp, Pulse, Color shift, Rapid strobe, Random flash,
+  Chase, firmware flash (HW flash), and DEMO: a showcase that loops through every colour, brightness and effect.
 - Per light or synced, adjustable flash count (1–10), speed.
 - MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT. Picking an
   effect sets them to what it is built around (Cruise strobe and Dual tone: Multicolor); hold a toggle
@@ -141,7 +141,8 @@ minSdk 26 (Android 8), target SDK 35, compile SDK 37.2.
 | `data/SettingsRepository.kt` | DataStore: grid, MAC → slot, names, colour/brightness, presets, custom effects |
 | `data/Models.kt`, `data/Preset.kt` | Slots, app config, and the text format presets are saved as |
 | `effects/EffectsEngine.kt` | Runs effects, pads and Morse (coroutines); music and custom loops in `MusicLoop.kt`, `CustomLoop.kt` |
-| `effects/EffectTypes.kt`, `EffectSpec.kt`, `builtin/` | The `Effect` list (tile order) and one file per built-in effect (tile text, icon, colour flags, animation, duplicate pattern) |
+| `effects/EffectSpec.kt`, `builtin/` | One file per effect (tile text, icon, colour flags, order, animation); the build generates the `Effect` list from that folder |
+| `effects/LightEffect.kt` | The drop-in effect API: a new effect is one file, see [docs/effects/EFFECT_AUTHORING.md](docs/effects/EFFECT_AUTHORING.md) |
 | `effects/Grid.kt` | Lamp geometry: left / right, sweep order, wave offsets, effects that look alike on small grids |
 | `effects/CustomEffect.kt` | Model and storage format of custom effects |
 | `audio/AudioAnalyzer.kt` | Bass / hi-hat / level + beat detection with auto gain (pure Kotlin, unit-tested) |

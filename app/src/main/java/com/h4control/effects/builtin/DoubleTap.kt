@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** Heartbeat: two quick flashes per side, then a pause. */
 internal object DoubleTap : EffectSpec(
-    title = "DOUBLE TAP", subtitle = "Heartbeat twin flash", glyph = Glyph.DOUBLE_ARROW,
+    title = "DOUBLE TAP", subtitle = "Heartbeat twin flash", glyph = Glyph.DOUBLE_ARROW, order = 130,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

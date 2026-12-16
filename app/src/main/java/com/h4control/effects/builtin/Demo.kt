@@ -18,8 +18,11 @@ import kotlinx.coroutines.withTimeoutOrNull
  * same as an earlier one on this grid), each in another colour / brightness. Loops until stopped.
  */
 internal object Demo : EffectSpec(
-    title = "DEMO", subtitle = "Showcase of everything", glyph = Glyph.AUTO_AWESOME, demoMs = null,
+    title = "DEMO", subtitle = "Showcase of everything", glyph = Glyph.AUTO_AWESOME, demoMs = null, order = 900,
 ) {
+    /** Tests only: limit the DEMO to these effects (the golden recording ignores newly added ones). */
+    internal var only: Set<Effect>? = null
+
     private val looks = listOf(WHITE to 100f, 50f to 70f, YELLOW to 100f, WHITE to 45f, YELLOW to 60f, 50f to 100f)
 
     override suspend fun EffectsEngine.play(r: EffectRun) {
@@ -42,6 +45,7 @@ internal object Demo : EffectSpec(
                 // 2) every effect for a few seconds, each with its own look.
                 Effect.entries
                     .filter { it.spec.tile && it.spec.demoMs != null && duplicateOf(it, rows, cols) == null }
+                    .filter { only?.contains(it) ?: true }
                     .forEachIndexed { i, e ->
                         val (c, b) = looks[i % looks.size]
                         demoColor = c

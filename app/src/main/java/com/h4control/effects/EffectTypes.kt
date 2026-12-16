@@ -1,62 +1,13 @@
 package com.h4control.effects
 
-import com.h4control.effects.builtin.CenterOut
-import com.h4control.effects.builtin.Checkerboard
-import com.h4control.effects.builtin.ColorShift
-import com.h4control.effects.builtin.Crossfire
-import com.h4control.effects.builtin.CruiseStrobe
-import com.h4control.effects.builtin.Demo
-import com.h4control.effects.builtin.DoubleTap
-import com.h4control.effects.builtin.DualTone
-import com.h4control.effects.builtin.GridSweep
-import com.h4control.effects.builtin.HalogenGlow
-import com.h4control.effects.builtin.HwFlash
-import com.h4control.effects.builtin.Pulse
-import com.h4control.effects.builtin.RapidStrobe
-import com.h4control.effects.builtin.RowAlternate
-import com.h4control.effects.builtin.Stack
-import com.h4control.effects.builtin.TripleStrobe
-import com.h4control.effects.builtin.TurboRamp
-import com.h4control.effects.builtin.WigWag
-
-/**
- * Every effect, by its stable name (presets save the name, so never rename an entry). The order
- * is the tile order on the Effects tab and the DEMO's order; what each effect is and does lives in
- * its [EffectSpec] (built-in ones: one file each in effects/builtin/). New effect = new file there
- * + one line here.
+/*
+ * Effect (the list of every effect, by its stable name) is GENERATED at build time by the Gradle
+ * task generateEffectRegistry (app/build.gradle.kts) from every `object X : EffectSpec(...)` /
+ * `LightEffect(...)` in effects/builtin/ and effects/modes/. Entry name = the object name in
+ * UPPER_SNAKE (WigWag -> WIG_WAG); presets save that name, so never rename an effect object.
+ * Entry order = EffectSpec.order (tile order, DEMO order). New effect = one new file, nothing else.
+ * Its members (title, subtitle, builtIn, title(count) …) are in the generator's template.
  */
-enum class Effect(val spec: EffectSpec) {
-    WIG_WAG(WigWag),
-    TRIPLE_STROBE(TripleStrobe),
-    STACK(Stack),
-    COLOR_SHIFT(ColorShift),
-    RAPID_STROBE(RapidStrobe),
-    PULSE(Pulse),
-    GRID_SWEEP(GridSweep),
-    CHECKERBOARD(Checkerboard),
-    HW_FLASH(HwFlash),
-    CENTER_OUT(CenterOut),
-    ROW_ALTERNATE(RowAlternate),
-    CROSSFIRE(Crossfire),
-    DOUBLE_TAP(DoubleTap),
-    CRUISE_STROBE(CruiseStrobe),
-    HALOGEN_GLOW(HalogenGlow),
-    DUAL_TONE(DualTone),
-    TURBO_RAMP(TurboRamp),
-    DEMO(Demo),
-    CUSTOM(CustomMode),
-    MUSIC(MusicModeSpec),
-    MORSE(MorseMode);
-
-    val title: String get() = spec.title
-    val subtitle: String get() = spec.subtitle
-
-    /** A built-in tile on the Effects tab (not Custom / Music / Morse). */
-    val builtIn: Boolean get() = spec.tile
-
-    fun title(count: Int) = spec.title(count)
-    fun subtitle(count: Int) = spec.subtitle(count)
-}
 
 enum class EffectMode { INDEPENDENT, SYNCHRONIZED }
 

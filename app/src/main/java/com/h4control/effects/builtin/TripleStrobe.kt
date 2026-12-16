@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 
 /** A burst of N flashes on the left, then N on the right. */
 internal object TripleStrobe : EffectSpec(
-    title = "#x STROBE", subtitle = "#x left, #x right", glyph = Glyph.FLASH_ON, usesFlashCount = true,
+    title = "#x STROBE", subtitle = "#x left, #x right", glyph = Glyph.FLASH_ON, order = 20, usesFlashCount = true,
 ) {
     override suspend fun EffectsEngine.play(r: EffectRun) {
         with(r) {

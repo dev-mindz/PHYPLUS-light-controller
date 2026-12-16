@@ -17,12 +17,23 @@ Package `com.h4control` (never rename; applicationId must not change). Kotlin + 
 - `BulbDiagnoser` + `BulbReport`: Diagnose tab (scans every BLE device, no filter). `BleLog`: debug log.
 
 ## Effects (`effects/`)
-- `Effect` enum (`EffectTypes.kt`) = the one effect list: stable names (saved in presets), tile and
-  DEMO order. Each entry holds an `EffectSpec` (`EffectSpec.kt`): title, subtitle, `Glyph`,
-  `ColorFlags` it is built around, `demoMs`, `blendInMs`, `usesFlashCount`, the animation `play()`
-  and the duplicate `pattern()`. Built-in specs: one file each in `effects/builtin/`. New effect =
-  new file + one enum line; nothing else (tiles, DEMO, duplicates, icons read the spec).
-  No Android in `effects/` (planned web app reuse).
+- `Effect` enum = the one effect list: stable names (saved in presets), tile and DEMO order. It is
+  GENERATED (Gradle task `generateEffectRegistry` in `app/build.gradle.kts`, output
+  `app/build/generated/effects/.../Effect.kt`) from every `object X : EffectSpec(` / `LightEffect(`
+  in `effects/builtin/` and `effects/modes/`: entry = UPPER_SNAKE(X), sorted by the literal
+  `order = N` arg (default 500), then name. Built-ins use order 10-170, new drop-ins 180-899,
+  DEMO 900, app modes (Custom/Music/Morse, `modes/AppModes.kt`) 1000+.
+- Each entry holds an `EffectSpec` (`EffectSpec.kt`): title, subtitle, `Glyph`, `ColorFlags`,
+  `order`, `demoMs`, `blendInMs`, `usesFlashCount`, the animation `play()` and the duplicate
+  `pattern()`. New effect = ONE new file in `effects/builtin/`, nothing else.
+- Drop-in effects (owner 2026-12-16, "effects factory"; written by an outside AI from
+  `docs/effects/EFFECT_AUTHORING.md`) extend `LightEffect` (`LightEffect.kt`) and only see `Lights`
+  (lamps, halves, path, rings, half/flash/flashCount, on/off/paint/wait/forever). Their `pattern()`
+  is derived by playing them on a simulated clock (`samplePattern`), so they never describe
+  themselves twice. A drop-in that throws shows steady light instead of crashing the app.
+  The 18 older built-ins still use the engine directly. Examples: `Chase.kt`, `RandomFlash.kt`.
+  Owner's inbox for new effect files: `C:\Claude\BeamCtl\effects-inbox` on his laptop.
+  No Android or `java.*` in `effects/` (the web effect tester compiles it with Kotlin/JS).
 - `EffectsEngine`: runs a spec (`run` -> `spec.play(EffectRun)`), pads, Morse, emit/blend/fade.
   `effectToggles` / `musicToggles` = `ColorToggleBar` (flags + locks, `follow(ColorFlags)`).
 - `Grid.kt`: sides, sweep order, `duplicateEffectOf` (via `spec.pattern`), `effectTiles` (tile order,

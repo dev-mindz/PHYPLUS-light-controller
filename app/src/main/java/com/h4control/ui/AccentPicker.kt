@@ -30,10 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,10 +52,18 @@ import androidx.compose.ui.unit.dp
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AccentColorSetting(current: Int?, onPick: (Int?) -> Unit, top: Dp = Space.XL) {
+fun AccentColorSetting(
+    current: Int?,
+    onPick: (Int?) -> Unit,
+    top: Dp = Space.XL,
+    /**
+     * Hue / saturation / brightness while the custom dialog is open (null = closed). Owned by the
+     * caller, above its portrait / landscape layouts, so a rotation keeps the dialog and its colour.
+     */
+    editing: MutableState<List<Float>?> = remember { mutableStateOf(null) },
+) {
     val currentColor = current?.let { Color(it) } ?: DefaultAccent
     val isPreset = AccentPresets.any { it.second.toArgb() == currentColor.toArgb() }
-    var customOpen by rememberSaveable { mutableStateOf(false) }
 
     SectionHeader("Accent colour", top = top)
     SupportingText(
@@ -83,13 +90,17 @@ fun AccentColorSetting(current: Int?, onPick: (Int?) -> Unit, top: Dp = Space.XL
             check = Color.White,
             label = "Custom colour",
             plus = isPreset,
-        ) { customOpen = true }
+        ) {
+            val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(currentColor.toArgb(), it) }
+            editing.value = listOf(hsv[0], hsv[1].coerceAtLeast(0.2f), hsv[2].coerceAtLeast(0.5f))
+        }
     }
-    if (customOpen) {
+    editing.value?.let { (h, sv, v) ->
         CustomAccentDialog(
-            start = currentColor,
-            onUse = { onPick(it.toArgb()); customOpen = false },
-            onDismiss = { customOpen = false },
+            hue = h, sat = sv, value = v,
+            onChange = { nh, ns, nv -> editing.value = listOf(nh, ns, nv) },
+            onUse = { onPick(it.toArgb()); editing.value = null },
+            onDismiss = { editing.value = null },
         )
     }
 }
@@ -128,13 +139,14 @@ private fun Swatch(
  * pick from.
  */
 @Composable
-private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: () -> Unit) {
-    val hsv = remember {
-        FloatArray(3).also { android.graphics.Color.colorToHSV(start.toArgb(), it) }
-    }
-    var hue by rememberSaveable { mutableFloatStateOf(hsv[0]) }
-    var sat by rememberSaveable { mutableFloatStateOf(hsv[1].coerceAtLeast(0.2f)) }
-    var value by rememberSaveable { mutableFloatStateOf(hsv[2].coerceAtLeast(0.5f)) }
+private fun CustomAccentDialog(
+    hue: Float,
+    sat: Float,
+    value: Float,
+    onChange: (hue: Float, sat: Float, value: Float) -> Unit,
+    onUse: (Color) -> Unit,
+    onDismiss: () -> Unit,
+) {
     fun hsvColor(h: Float, s: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
     val picked = hsvColor(hue, sat, value)
     val hex = "#%06X".format(picked.toArgb() and 0xFFFFFF)
@@ -169,15 +181,15 @@ private fun CustomAccentDialog(start: Color, onUse: (Color) -> Unit, onDismiss: 
                     "Hue", "${hue.roundToInt()}°", hue / 360f, picked,
                     track = (0..6).map { hsvColor(it * 60f % 360f, 1f, 1f) },
                     top = Space.L,
-                ) { hue = it * 360f }
+                ) { onChange(it * 360f, sat, value) }
                 PickerSlider(
                     "Saturation", "${(sat * 100).roundToInt()} %", sat, picked,
                     track = listOf(hsvColor(hue, 0f, value), hsvColor(hue, 1f, value)),
-                ) { sat = it.coerceAtLeast(0.05f) }
+                ) { onChange(hue, it.coerceAtLeast(0.05f), value) }
                 PickerSlider(
                     "Brightness", "${(value * 100).roundToInt()} %", value, picked,
                     track = listOf(hsvColor(hue, sat, 0.35f), hsvColor(hue, sat, 1f)),
-                ) { value = it.coerceAtLeast(0.35f) }
+                ) { onChange(hue, sat, it.coerceAtLeast(0.35f)) }
                 SupportingText(
                     "Very dark colours are limited so buttons stay readable on the dark background.",
                     Modifier.padding(top = Space.S),

@@ -133,8 +133,8 @@ internal fun EffectsTab(
 
     // Every built-in effect, DEMO last; the ones that look exactly like another one on this grid
     // come last and are greyed out (still tappable).
-    val tiles = remember(rows, cols, mode) { effectTiles(rows, cols, mode) }
-    tiles.chunked(3).forEach { row ->
+    val effectTileList = remember(rows, cols, mode) { effectTiles(rows, cols, mode) }
+    effectTileList.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { (e, dup) ->
                 // Keyed on the effect: tiles move when the grid or mode changes, and a tile must

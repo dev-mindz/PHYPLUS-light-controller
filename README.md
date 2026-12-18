@@ -1,4 +1,26 @@
 # BeamCtl
+### Install
+
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/dev-mindz/PHYPLUS-light-controller)
+
+**With [Obtainium](https://github.com/ImranR98/Obtainium)** (gets every new release automatically): tap the
+button above on your phone. Obtainium adds the app from this repository's Releases page and notifies you
+of updates. Leave "Include prereleases" off: pre-releases are test builds ("BeamCtl Pre").
+
+**By hand:** download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
+allow "install unknown apps". Later releases install as an update over the previous one.
+Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
+
+## Demo
+
+<a href="docs/media/beamctl-showcase.mp4"><img src="docs/media/beamctl-showcase.gif" width="300" alt="BeamCtl demo: presets, effects, drum pads, music mode, Morse and landscape"></a>
+<a href="docs/media/beamctl-car.mp4"><img src="docs/media/beamctl-car-portrait.gif" width="300" alt="BeamCtl controlling the lights in a real car"></a>
+
+Full video (61 s, recorded in the app's demo mode): [`beamctl-showcase.mp4`](docs/media/beamctl-showcase.mp4)
+
+In a real car (31 s): [`beamctl-car.mp4`](docs/media/beamctl-car.mp4)
+
+## About
 
 Android app (Kotlin, Jetpack Compose, Material 3) to control LED headlight bulbs with the PHYPLUS BLE chip
 (H1, H3, H4, H7, H8 …, sold as KLightPlus / SPM LED / KVD)
@@ -25,18 +47,6 @@ Which bulbs this probably covers: bulbs controlled by the **DRIVELIGHT**, **AI T
 fake lamp). Auxbeam (auxbeam.com) bulbs are said to use the AI Tricolor app, so they will most likely work too.
 Not confirmed on real hardware yet.
 
-## Install
-
-[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/dev-mindz/PHYPLUS-light-controller)
-
-**With [Obtainium](https://github.com/ImranR98/Obtainium)** (gets every new release automatically): tap the
-button above on your phone. Obtainium adds the app from this repository's Releases page and notifies you
-of updates. Leave "Include prereleases" off: pre-releases are test builds ("BeamCtl Pre").
-
-**By hand:** download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
-allow "install unknown apps". Later releases install as an update over the previous one.
-Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
-
 ## Screenshots
 
 | Main | Effects | Pads |
@@ -52,15 +62,6 @@ Android 8 or newer; Bluetooth, notification and (for music mode) audio permissio
 | <img src="docs/screenshots/accent.png" width="250" alt="Accent colour setting"> | <img src="docs/screenshots/main-accent.png" width="250" alt="Main screen with a blue accent"> |
 
 Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
-
-## Demo
-
-<a href="docs/media/beamctl-showcase.mp4"><img src="docs/media/beamctl-showcase.gif" width="300" alt="BeamCtl demo: presets, effects, drum pads, music mode, Morse and landscape"></a>
-<a href="docs/media/beamctl-car.mp4"><img src="docs/media/beamctl-car-portrait.gif" width="300" alt="BeamCtl controlling the lights in a real car"></a>
-
-Full video (61 s, recorded in the app's demo mode): [`beamctl-showcase.mp4`](docs/media/beamctl-showcase.mp4)
-
-In a real car (31 s): [`beamctl-car.mp4`](docs/media/beamctl-car.mp4)
 
 ## Features
 

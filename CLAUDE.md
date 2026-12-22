@@ -18,17 +18,18 @@ comments, README, CHANGELOG, docs, commit messages) is in English.
   regenerate the PNGs instead of resolving image conflicts.
 - When the owner says `dev` is tested: bump the version (see Versions) on `dev`, merge `dev` into
   `main` and push `main`; that triggers the real release. Then merge `main` back into `dev`.
-- Every push to any branch other than `main` (feature branches and `dev`) makes a signed test APK:
-  draft release `preview-<branch>` on the Releases page (Preview workflow; drafts are only visible
-  when signed in with write access, so the public list shows real releases only; the newest 3 per branch are kept). These builds are named
+- Every push to any branch other than `main` (feature branches and `dev`) makes a signed test APK
+  (Preview workflow, newest 3 per branch are kept). A `dev` build is a public pre-release, tag
+  `preview-dev-v<version>`, never "Latest". A build of any other branch is a draft release
+  `preview-<branch>`, only visible when signed in with write access. These builds are named
   "BeamCtl Pre" (launcher, title; file `BeamCtl-pre-v<version>.apk`, gradle `-Pprerelease=true`);
-  only builds from main are called "BeamCtl". `preview-dev` is the one to test everything together.
+  only builds from main are called "BeamCtl". The newest `dev` pre-release is the one to test everything together.
 
 ## Versions (owner's rule)
 - On a work branch, do NOT touch `version.properties`: it holds main's version (e.g. 0.18).
   Write changes in `CHANGELOG.md` under `## Unreleased`.
-- The Preview workflow numbers every branch build from one shared counter: 0.18.1, 0.18.2 … (draft release
-  `preview-<branch>`, versionCode major*10000 + minor*100 + N, e.g. 1803).
+- The Preview workflow numbers every branch build from one shared counter: 0.18.1, 0.18.2 …
+  (versionCode major*10000 + minor*100 + N, e.g. 1803).
 - Only when merging into main (after the owner's go): bump `version.properties` to the next version
   (0.19 / versionCode 1900 = major*10000 + minor*100) and rename `## Unreleased` to `## 0.19`.
 

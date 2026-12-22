@@ -1,9 +1,10 @@
 name: Preview
 
-# Every push to a work branch (not main) builds a signed test APK and stores it in a DRAFT release
-# named preview-<branch>. Drafts are only visible to people with write access, so the public
-# Releases page shows real releases only. The newest 3 previews of a branch are kept;
-# each installs over the app like a normal update. The real release only comes from main.
+# Every push to a branch other than main builds a signed test APK.
+# - dev: a public PRE-RELEASE with its own tag preview-dev-v<version>, never marked "Latest".
+# - every other branch: a DRAFT release preview-<branch>, only visible to people with write access.
+# The newest 3 previews of a branch are kept; each installs over the app like a normal update.
+# The real release only comes from main.
 # This is also the check for these branches (Build only runs on main and fork pull requests): the unit
 # tests and the release build, app bundle included, must pass before anything is published.
 on:
@@ -93,20 +94,31 @@ jobs:
         run: |
           awk '$0 == "## Unreleased" {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
           { echo "**Test build of branch \`$BRANCH\` ($(git rev-parse --short HEAD)), not merged into main yet.**"; echo; cat notes.md; } > preview.md
-          # Keep this build and the 2 before it. The drafts of a branch share one tag (GitHub allows that
-          # for drafts), so they can only be told apart by id. Newest id first; from the third on they go.
+          # The drafts of a branch share one tag (GitHub allows that for drafts). A published release needs
+          # a tag of its own, so a dev build gets preview-dev-v<version>.
+          export TAGS="^$(printf '%s' "$TAG" | sed 's/\./\\./g')$"
+          visibility=(--draft)
+          if [ "$BRANCH" = dev ]; then
+            TAGS='^preview-dev(-v[0-9.]+)?$'   # the older dev builds were drafts tagged preview-dev
+            TAG="$TAG-$VERSION"
+            visibility=()
+          fi
+          # Keep this build and the 2 before it. Newest id first; from the third on they go.
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
-            -q '.[] | select(.draft and .prerelease and .tag_name == env.TAG) | .id' | sort -rn | tail -n +3 > old-ids.txt
-          # A draft doesn't make its tag. Move it to this build: release.yml needs it to
+            -q '.[] | select(.prerelease and (.tag_name | test(env.TAGS))) | "\(.id) \(.tag_name)"' | sort -rn > previews.txt
+          # A draft doesn't make its tag. Point it at this build: release.yml needs it to
           # see which previews are merged.
           gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
           gh release create "$TAG" app/build/outputs/beamctl/release/BeamCtl-pre-${VERSION}.apk \
-            --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+            --target "$GITHUB_SHA" "${visibility[@]}" --prerelease --latest=false \
             --title "Preview ${VERSION} ($BRANCH)" --notes-file preview.md
-          while read -r id; do
+          { echo "$TAG"; head -n 2 previews.txt | cut -d' ' -f2; } > kept-tags.txt
+          tail -n +3 previews.txt | while read -r id tag; do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
-          done < old-ids.txt
+            grep -qxF "$tag" kept-tags.txt \
+              || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" >/dev/null 2>&1 || true
+          done
 
       - name: Remove key
         if: always()

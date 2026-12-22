@@ -96,7 +96,7 @@ fun ColorTempControl(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // On the accent fill the lamp colour can vanish (yellow on amber): use the content colour.
                     val onFill = LocalContentColor.current
-                    // Material Symbols, Thomas' pick: sunny = 6000K white, cloud = 4300K, weather mix = 3000K.
+                    // Material Symbols, owner's pick: sunny = 6000K white, cloud = 4300K, weather mix = 3000K.
                     Icon(
                         when (i) { 0 -> Sym.WbSunny; 1 -> Sym.Cloud; else -> Sym.WeatherMix },
                         null,

@@ -99,7 +99,7 @@ internal fun MappingTile(
                     maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
                 )
             }
-            // No lamp / blink icon here (Thomas): the list is obviously lamps and the name needs the room.
+            // No lamp / blink icon here (owner's choice): the list is obviously lamps and the name needs the room.
             // Blink stays in the lamp's edit dialog.
             IconButton(onClick = onEdit) {
                 Icon(Sym.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))

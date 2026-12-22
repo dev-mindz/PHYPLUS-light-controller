@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Collections
 
-/** Thomas' scenario: every lamp keeps its own effect until it is synced. */
+/** Owner's scenario: every lamp keeps its own effect until it is synced. */
 class LampEffectsTest {
     private data class Frame(val index: Int, val brightness: Float, val at: Long)
 

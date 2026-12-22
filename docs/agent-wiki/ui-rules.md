@@ -14,7 +14,15 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Main screen order: presets, colour temp, brightness. Names in sentence case.
 - Landscape = two panes (no portrait lock). Max content width 640 dp. 48 dp touch targets.
 - Settings bottom: Debug switch keeps its screen position when hint texts appear (scroll is
-  corrected); "Debug screen" / "Test sequence" buttons under it; version line + "Source" opens the repo.
+  corrected); "Debug screen" / "Test sequence" buttons under it, only while Debug mode
+  is on (#9); version line + "Source" opens the repo.
 - Lamp tiles narrower than 136 dp (3+ columns): no edit pencil (hold = rename). Tiles lower than
   132 dp (2+ rows): smaller bulb, one-line name that auto-shrinks, no "Not assigned" line. Lower
   than 88 dp (landscape, 2+ rows): bulb and name side by side.
+- Messages = M3 snackbars, never Toasts: `LocalSnackbar.current.show(text)` (`ui/Snackbars.kt`). The
+  sheet and the effect editor are windows of their own, so each has a `BeamSnackbarHost`; a new
+  full-window layer needs one too. They sit above Stop / the Effects button, never over it.
+- Sliders keep the M3 Expressive shape. Custom colours (accent dialog) paint a gradient through the
+  default `SliderDefaults.Track` as a mask; never replace the thumb or track shape.
+- Main screen: `live` / `preview` / `fading` change many times a second. Read them only in the part
+  that shows them (lambda parameters, `derivedStateOf`), never at the top of `MainScreen`.

@@ -14,3 +14,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-16 | update | repo | Community files: GPL-3.0 LICENSE, issue forms (bug/feature), PR template, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
 2026-12-22 | update | testing | Preview APKs are draft releases, newest 3 per branch kept (owner wants only real releases public).
 2026-12-22 | update | architecture, testing | App id text, Bluetooth-on reconnect, damaged settings reset, Build no longer repeats Preview.
+2026-12-22 | update | ui-rules, effects-and-selection | Snackbars instead of Toasts, gradient M3 sliders, Debug buttons only in debug mode, main screen redraws only what changed.

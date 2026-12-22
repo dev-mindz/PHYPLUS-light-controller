@@ -83,7 +83,6 @@ internal fun ColumnScope.PadsTab(
     cols: Int,
     slots: List<Slot>,
     preview: Map<Int, PreviewFrame>,
-    multicolor: Boolean,
     landscape: Boolean = false,
 ) {
     // Opening the tab changes nothing: the first pad press takes the lamps over (see
@@ -202,5 +201,5 @@ internal object PadsSheetTab : SheetTab {
 
     @Composable
     override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) =
-        PadsTab(s.vm, s.cfg.rows, s.cfg.cols, s.cfg.slots, s.preview, s.multicolor, landscape)
+        PadsTab(s.vm, s.cfg.rows, s.cfg.cols, s.cfg.slots, s.preview, landscape)
 }

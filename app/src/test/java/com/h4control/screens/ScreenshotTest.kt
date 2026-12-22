@@ -1,6 +1,7 @@
 package com.h4control.screens
 
 import android.Manifest
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +26,7 @@ import com.h4control.ble.CharacteristicDump
 import com.h4control.ble.DiagDevice
 import com.h4control.ble.ScannedDevice
 import com.h4control.ble.ServiceDump
+import com.h4control.effects.ColorToggle
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.MusicMode
@@ -492,6 +494,79 @@ class ScreenshotTest {
         settle()
         compose.onNodeWithText("Accent colour").performScrollTo()
         shot("accent")
+    }
+
+    // Checks: the custom accent dialog has Material 3 Expressive sliders painted with the colour range.
+    @Test fun accentDialog() {
+        launch()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        compose.onNodeWithContentDescription("Custom colour").performScrollTo().performClick()
+        shot("check-accent-dialog")
+    }
+
+    // Checks: messages are snackbars, above the Effects button on the main screen ...
+    @Test fun snackbarMain() {
+        launch()
+        compose.onNodeWithContentDescription("Lock controls").performClick()
+        settle()
+        compose.onNodeWithText("Hold 3 seconds to lock / unlock").assertIsDisplayed()
+        shot("check-snackbar-main")
+    }
+
+    // ... and on top of the effects sheet (its own window), above Stop.
+    @Test fun snackbarSheet() {
+        launch()
+        openSheet()
+        main { c.engine.effectToggles.toggleLock(ColorToggle.MULTICOLOR) }
+        settle()
+        compose.onNodeWithText("Multicolor").performClick()
+        settle()
+        compose.onNodeWithText("Multicolor is locked. Hold it to unlock").assertIsDisplayed()
+        shot("check-snackbar-sheet")
+        main { c.engine.effectToggles.toggleLock(ColorToggle.MULTICOLOR) }
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeSnackbar() {
+        launch()
+        compose.onNodeWithContentDescription("Lock controls").performClick()
+        shot("check-snackbar-landscape")
+    }
+
+    // Checks: the Debug screen and Test sequence buttons in Settings only exist in debug mode.
+    @Test fun settingsDebugButtons() {
+        launch()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        compose.onNodeWithText("Debug mode").performScrollTo()
+        compose.onNodeWithText("Debug screen").assertDoesNotExist()
+        compose.onNodeWithText("Test sequence").assertDoesNotExist()
+        shot("check-settings-debug-off")
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        compose.onNodeWithText("Test sequence").performScrollTo().assertIsDisplayed()
+        shot("check-settings-debug-on")
+        // Settings survive between tests in this JVM: leave debug mode off for the others.
+        runBlocking { c.setDebug(false).join() }
+    }
+
+    // Checks: two lamps that run the same effect apart from each other are out of sync; Sync brings
+    // them together and the chip goes away, although the names of the running effects do not change.
+    @Test fun syncSameEffect() {
+        launch()
+        lateinit var vm: MainViewModel
+        scenario!!.onActivity { vm = ViewModelProvider(it)[MainViewModel::class.java] }
+        main { vm.startEffect(Effect.WIG_WAG) }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
+        settle()
+        main { vm.toggleTile(1) } // lamp 2 keeps its own wig-wag
+        settle()
+        main { vm.toggleTile(1) }
+        settle()
+        compose.onNodeWithText("Sync").assertIsDisplayed().performClick()
+        settle()
+        compose.onNodeWithText("Sync").assertDoesNotExist()
     }
 
     @Test fun mainAccent() {

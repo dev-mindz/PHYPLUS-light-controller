@@ -130,7 +130,6 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
 internal fun MusicTab(
     vm: MainViewModel,
     running: Effect?,
-    multicolor: Boolean,
     /** True when the mode tiles are the first thing in their pane (landscape). */
     first: Boolean = false,
 ) {
@@ -238,5 +237,5 @@ internal object MusicSheetTab : SheetTab {
     override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) = MusicSource(s.vm, s.running, s.onStartMusic)
 
     @Composable
-    override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = MusicTab(s.vm, s.running, s.multicolor, first = landscape)
+    override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = MusicTab(s.vm, s.running, first = landscape)
 }

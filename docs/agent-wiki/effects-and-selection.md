@@ -26,7 +26,7 @@ These are the owner's decisions. Do not change them without asking. Tests that p
   end (owner 2026-12-16).
 - Colour toggles (owner 2026-12-16): picking an effect / music mode sets Multicolor / Alternate /
   Invert to its `ColorFlags`; hold a toggle = lock. A lock is HARD (owner 2026-12-16): no tap,
-  effect, music mode or preset changes it; a tap only buzzes + toasts which toggle is locked
+  effect, music mode or preset changes it; a tap only buzzes + shows a snackbar which toggle is locked
   (`ColorToggleBar.set` returns false). Effects with built-in two colours
   express them AS Multicolor (Cruise strobe, Dual tone, music Bass + hats), never hard-coded.
 - NEVER REMOVE: an effect that does the same as another on the current grid + mode

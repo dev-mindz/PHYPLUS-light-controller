@@ -9,7 +9,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +24,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,9 +47,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.h4control.audio.MusicInput
 import com.h4control.effects.Effect
 import com.h4control.ui.BeamColors
+import com.h4control.ui.BeamSnackbar
+import com.h4control.ui.BeamSnackbarHost
 import com.h4control.ui.CustomEffectEditor
 import com.h4control.ui.DebugScreen
 import com.h4control.ui.DebugTab
@@ -58,12 +61,15 @@ import com.h4control.ui.sheet.EffectsSheet
 import com.h4control.ui.H4
 import com.h4control.ui.H4Theme
 import com.h4control.ui.LocalShowHints
+import com.h4control.ui.LocalSnackbar
 import com.h4control.ui.MainScreen
 import com.h4control.ui.MaxContentWidth
 import com.h4control.ui.MainViewModel
 import com.h4control.ui.SetupScreen
 import com.h4control.ui.SlideOverScreen
+import com.h4control.ui.SnackbarLayer
 import com.h4control.ui.TileEditDialog
+import com.h4control.ui.twoPane
 
 /** The full screens; the effects sheet and the editor slide in over [MAIN]. */
 private enum class Screen { MAIN, SETUP, DEBUG }
@@ -73,6 +79,7 @@ class MainActivity : ComponentActivity() {
 
     private var permsOk by mutableStateOf(false)
     private var btOn by mutableStateOf(true)
+    private val snackbar = BeamSnackbar(lifecycleScope)
 
     private val requiredPerms: Array<String>
         get() = buildList {
@@ -98,7 +105,7 @@ class MainActivity : ComponentActivity() {
             val src = pendingMusic
             pendingMusic = null
             if (!ok) {
-                Toast.makeText(this, "Music mode needs the audio permission", Toast.LENGTH_LONG).show()
+                snackbar.show("Music mode needs the audio permission")
             } else if (src != null) {
                 startMusic(src)
             }
@@ -153,7 +160,7 @@ class MainActivity : ComponentActivity() {
                     btOn = vm.c.bus.bluetoothEnabled
                     onDispose { unregisterReceiver(receiver) }
                 }
-                CompositionLocalProvider(LocalShowHints provides themeCfg.debug) {
+                CompositionLocalProvider(LocalShowHints provides themeCfg.debug, LocalSnackbar provides snackbar) {
                     // Tablets / landscape: content keeps a readable phone-like width, centred (M3 max width).
                     Box(
                         Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding(),
@@ -235,11 +242,20 @@ class MainActivity : ComponentActivity() {
                     onEditTile = { if (!vm.locked.value) editIndex = it.index },
                     onPanic = {
                         vm.c.panic()
-                        Toast.makeText(this@MainActivity, "Panic reset: solid lights restored", Toast.LENGTH_SHORT).show()
+                        snackbar.show("Panic reset: solid lights restored")
                     },
                     onStartMusic = { startMusic(it) },
                 )
             }
+        }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // On the main screen above the Effects / Stop row; in landscape over the lamp pane.
+            val onMain = screen == Screen.MAIN
+            BeamSnackbarHost(
+                SnackbarLayer.SCREEN,
+                if (onMain && twoPane) Modifier.align(Alignment.BottomStart).fillMaxWidth(0.5f)
+                else Modifier.align(Alignment.BottomCenter).padding(bottom = if (onMain) 72.dp else 0.dp),
+            )
         }
         if (screen == Screen.MAIN && effectsOpen) {
             EffectsSheet(

@@ -2,8 +2,6 @@
 
 package com.h4control.ui.sheet
 
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.h4control.effects.ColorToggleBar
@@ -63,6 +61,7 @@ import com.h4control.ui.BeamToggleGroup
 import com.h4control.ui.Gap
 import com.h4control.ui.GroupToggle
 import com.h4control.ui.H4
+import com.h4control.ui.LocalSnackbar
 import com.h4control.ui.MainViewModel
 import com.h4control.ui.MiniGrid
 import com.h4control.ui.SectionHeader
@@ -198,14 +197,14 @@ internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet
         bar.toggleLock(t)
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
-    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
     // A tap on a locked toggle changes nothing: a "no" buzz and a hint which lock is in the way
     // (switching Multicolor on is also refused while Alternate is locked on, and the other way round).
     fun set(t: ColorToggle, on: Boolean) {
         if (onSet(t, on)) return
         haptics.performHapticFeedback(HapticFeedbackType.Reject)
         val lock = if (t in locked) t else locked.firstOrNull { it != ColorToggle.INVERT } ?: t
-        Toast.makeText(context, "${lock.label} is locked. Hold it to unlock", Toast.LENGTH_SHORT).show()
+        snackbar.show("${lock.label} is locked. Hold it to unlock")
     }
     BeamToggleGroup(listOf(
         multicolorToggle(multicolor, ColorToggle.MULTICOLOR in locked, lock(ColorToggle.MULTICOLOR)) { set(ColorToggle.MULTICOLOR, it) },

@@ -3,11 +3,13 @@ package com.h4control.ui
 import androidx.compose.foundation.background
 import kotlin.math.roundToInt
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -37,8 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -188,7 +193,7 @@ private fun CustomAccentDialog(
                 ) { onChange(hue, it.coerceAtLeast(0.05f), value) }
                 PickerSlider(
                     "Brightness", "${(value * 100).roundToInt()} %", value, picked,
-                    track = listOf(hsvColor(hue, sat, 0.35f), hsvColor(hue, sat, 1f)),
+                    track = listOf(hsvColor(hue, sat, 0f), hsvColor(hue, sat, 1f)),
                 ) { onChange(hue, sat, it.coerceAtLeast(0.35f)) }
                 SupportingText(
                     "Very dark colours are limited so buttons stay readable on the dark background.",
@@ -201,7 +206,12 @@ private fun CustomAccentDialog(
     )
 }
 
-/** One picker slider: title + value, and a slider whose track is the [track] gradient. */
+/**
+ * One picker slider: title + value, and the Material 3 Expressive slider (split track, bar handle,
+ * stop dot) painted with the [track] gradient. The shape is the default M3 track: it is drawn as a
+ * mask (active and stop dot opaque, inactive faint) and the gradient fills it, so the colour next to
+ * the handle is always the picked one.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PickerSlider(
@@ -216,18 +226,25 @@ private fun PickerSlider(
     SectionHeader(label, supporting = shown, top = top)
     val state = remember { SliderState(value = value) }
     state.value = value
+    val interaction = remember { MutableInteractionSource() }
+    val mask = SliderDefaults.colors(activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.4f))
     Slider(
         state = state,
         onValueChange = onChange,
         modifier = Modifier.semantics { contentDescription = label },
-        thumb = { _ ->
-            Box(
-                Modifier.size(28.dp).clip(CircleShape).background(Color.White).padding(3.dp)
-                    .clip(CircleShape).background(color),
+        interactionSource = interaction,
+        thumb = { SliderDefaults.Thumb(interaction, isVertical = false, colors = SliderDefaults.colors(thumbColor = color)) },
+        track = {
+            SliderDefaults.Track(
+                it,
+                Modifier
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(Brush.horizontalGradient(track), blendMode = BlendMode.SrcIn)
+                    },
+                colors = mask,
             )
-        },
-        track = { _ ->
-            Box(Modifier.fillMaxWidth().height(16.dp).clip(CircleShape).background(Brush.horizontalGradient(track)))
         },
     )
 }

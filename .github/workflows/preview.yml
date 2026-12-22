@@ -4,10 +4,20 @@ name: Preview
 # named preview-<branch>. Drafts are only visible to people with write access, so the public
 # Releases page shows real releases only. The newest 3 previews of a branch are kept;
 # each installs over the app like a normal update. The real release only comes from main.
+# This is also the check for these branches (Build only runs on main and fork pull requests): the unit
+# tests and the release build, app bundle included, must pass before anything is published.
 on:
   push:
     branches-ignore: [main, screenshots]
-    paths: ['app/**', 'version.properties', 'CHANGELOG.md', '.github/workflows/preview.yml']
+    paths:
+      - 'app/**'
+      - 'version.properties'
+      - 'CHANGELOG.md'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - '.github/workflows/preview.yml'
   workflow_dispatch:
 
 concurrency:
@@ -71,7 +81,7 @@ jobs:
           [ -n "$KEYSTORE_PASSWORD" ] || unset KEYSTORE_PASSWORD
           [ -n "$KEY_ALIAS" ] || unset KEY_ALIAS
           [ -n "$KEY_PASSWORD" ] || unset KEY_PASSWORD
-          ./gradlew testReleaseUnitTest assembleRelease \
+          ./gradlew testReleaseUnitTest assembleRelease bundleRelease \
             -PversionNameOverride=${{ steps.v.outputs.name }} -PversionCodeOverride=${{ steps.v.outputs.code }} -Pprerelease=true
 
       - name: Publish preview

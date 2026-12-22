@@ -90,11 +90,16 @@ jobs:
         run: |
           git fetch -q --unshallow 2>/dev/null || true
           gh release list --limit 100 --json tagName,isPrerelease -q '.[] | select(.isPrerelease) | .tagName' |
-          grep '^preview-' | while read -r tag; do
+          grep '^preview-' | sort -u | while read -r tag; do
             sha=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" -q .object.sha 2>/dev/null) || continue
             if git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then
               echo "Removing $tag (merged into main)"
-              gh release delete "$tag" --cleanup-tag --yes
+              # A branch has up to 3 drafts with the same tag: delete them by id.
+              TAG=$tag gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate \
+                -q '.[] | select(.prerelease and .tag_name == env.TAG) | .id' | while read -r id; do
+                gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id"
+              done
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/$tag"
             fi
           done
 

@@ -12,4 +12,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-16 | update | testing | Effect tester: inbox folder for untried effect files, tester.sh check, test-inbox.cmd.
 2026-12-16 | update | architecture | Drop-in effects: Synced = effect sees 1x1, mirrored to every lamp (Random flash ignored Synced).
 2026-12-16 | update | repo | Community files: GPL-3.0 LICENSE, issue forms (bug/feature), PR template, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT.
-2026-12-22 | update | testing | Preview APKs are draft releases, removed by id on rebuild (owner wants only real releases public).
+2026-12-22 | update | testing | Preview APKs are draft releases, newest 3 per branch kept (owner wants only real releases public).

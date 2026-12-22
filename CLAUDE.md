@@ -20,7 +20,7 @@ comments, README, CHANGELOG, docs, commit messages) is in English.
   `main` and push `main`; that triggers the real release. Then merge `main` back into `dev`.
 - Every push to any branch other than `main` (feature branches and `dev`) makes a signed test APK:
   draft release `preview-<branch>` on the Releases page (Preview workflow; drafts are only visible
-  when signed in with write access, so the public list shows real releases only). These builds are named
+  when signed in with write access, so the public list shows real releases only; the newest 3 per branch are kept). These builds are named
   "BeamCtl Pre" (launcher, title; file `BeamCtl-pre-v<version>.apk`, gradle `-Pprerelease=true`);
   only builds from main are called "BeamCtl". `preview-dev` is the one to test everything together.
 

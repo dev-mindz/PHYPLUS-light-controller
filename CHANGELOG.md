@@ -2,7 +2,7 @@
 
 ## Unreleased
 - Developers: test builds ("BeamCtl Pre") are now draft releases, so the public Releases page only
-  shows real releases.
+  shows real releases. The newest 3 of each branch are kept.
 - Effects: new effects are drop-in files. One Kotlin file in `effects/builtin/` is all an effect needs:
   the build finds it and it gets a tile, a DEMO slot, the colour toggles and locks, speed, flash count,
   every grid size and the look-alike greying (worked out by playing the effect). A guide for writing

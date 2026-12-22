@@ -20,7 +20,8 @@ Rules for the code:
 
 - UI is Jetpack Compose with Material 3 (Expressive) components only.
 - All text in the repo (UI, code, comments, docs, commits) is in English.
-- Do not change the package `com.h4control` or the applicationId: installed apps could not update.
+- Do not change the code package `com.h4control` or the applicationId `com.devmindz.beamctl`. The id was
+  changed once, for 0.22; another change would again stop installed apps from updating.
 - Protocol changes: update `docs/BLE_PROTOCOL.md` and add frames to `ProtocolTest`.
 - Never commit signing keys (`keystore/`, `*.jks`).
 

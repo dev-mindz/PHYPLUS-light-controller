@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+**Coming from 0.21 or older? This version does not update your old BeamCtl, it installs as a new app.**
+The app id changed from `com.h4control` to `com.devmindz.beamctl` to get ready for the Play Store. Do this once:
+1. Uninstall the old BeamCtl. Your lamps and settings do not carry over, so note down your presets and
+   custom effects first if you want to keep them.
+2. Using Obtainium? Remove BeamCtl there and add it again. Otherwise install the APK from this page.
+3. Open the new BeamCtl and add your lamps again.
+
+Later versions update normally again.
+
+- Bluetooth: when Bluetooth comes back on, the lamps reconnect right away instead of after up to 15 seconds.
+- Settings: a damaged settings file no longer crashes the app at every start; it goes back to the defaults.
+- Background: when Android refuses the microphone part of the background service, effects keep their
+  protection with the screen off instead of losing the whole service.
+- Debug: the test sequence and the write-rate test first stop the effects on all lamps, also on
+  lamps that are not selected, so nothing disturbs the measurement.
+- Developers: a push to dev or a work branch is tested and built once (Preview), no longer twice.
 - Developers: test builds ("BeamCtl Pre") are now draft releases, so the public Releases page only
   shows real releases. The newest 3 of each branch are kept.
 - Effects: new effects are drop-in files. One Kotlin file in `effects/builtin/` is all an effect needs:
@@ -52,9 +68,6 @@
 - Bluetooth: a colour frame the phone's Bluetooth stack could not send is tried again (unless a
   newer one is waiting), so a lamp no longer stays on the old state after a busy moment, e.g. right
   after Stop.
-- App id is now `com.devmindz.beamctl` (was `com.h4control`), ready for the Play Store. It installs as
-  a NEW app next to the old BeamCtl: settings and lamps are not carried over, so uninstall the old
-  one after setting up the new one. Obtainium users: remove BeamCtl in Obtainium and add it again.
 - Internal: code cleanup, no visible changes. Dead code from the old design removed, full package
   paths replaced by imports, small shared helpers (enum lookup, Kingto default PIN, kelvin), the
   app's screens as an enum. New safety-net tests: every frame every effect sends (869 recorded

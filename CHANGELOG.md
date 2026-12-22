@@ -16,6 +16,16 @@ Later versions update normally again.
   protection with the screen off instead of losing the whole service.
 - Debug: the test sequence and the write-rate test first stop the effects on all lamps, also on
   lamps that are not selected, so nothing disturbs the measurement.
+- Custom effects: switching Per light / Synced no longer freezes a running custom effect; it carries on
+  in the new mode. With two custom effects of the same name, only the running one lights up.
+- Morse: the Effects tab's Invert no longer turns the signs and pauses around.
+- Music: when the microphone or phone audio breaks off, the recording restarts by itself and music mode
+  stays on. Silence never stops it.
+- Effects: Sweep in Synced mode blinks all lamps together instead of doing the same as Per light.
+- Effects: starting two effects quickly after each other always ends with the last one.
+- Messages at the bottom of the screen are Material 3 snackbars now, also over the effects sheet and
+  the custom effect editor.
+- Main screen: a colour, brightness or effect change redraws only the parts that show it.
 - Developers: a push to dev or a work branch is tested and built once (Preview), no longer twice.
 - Developers: test builds ("BeamCtl Pre") are now draft releases, so the public Releases page only
   shows real releases. The newest 3 of each branch are kept.
@@ -31,13 +41,14 @@ Later versions update normally again.
   page or as a text timeline on the command line, per grid and with the colour toggles, without
   building the APK.
 - Settings: the custom accent colour dialog is restyled in Material 3: a preview card with the hex
-  and a real button in the colour, sliders with their value and the colour range drawn in the track.
+  and a real button in the colour, and Material 3 Expressive sliders with their value and the colour
+  range drawn in the track.
 - Main screen: with 3 or more columns, lamp tiles switch to a narrow layout (less padding, no edit
   pencil, hold the tile to rename) and the name shrinks to fit instead of being cut off. Low tiles
   (2 or more rows on a phone) get a smaller bulb so the name is no longer cut off at the bottom;
   very low tiles (landscape) show bulb and name side by side.
 - Settings: under the Debug mode switch, buttons to open the Debug screen and its Test sequence
-  directly (both switch debug mode on). The Debug switch no longer jumps away when the help texts
+  directly; they only show while Debug mode is on. The Debug switch no longer jumps away when the help texts
   above it appear. Tapping the version line (now with "Source" under it) opens the source code on
   GitHub.
 - Effects: eight new built-in effects: Center out (inner / outer lamps), Top / bottom (headlights /
@@ -53,8 +64,8 @@ Later versions update normally again.
 - Music: the same for the music modes and the Music tab's own toggles. Bass + hats switches
   Multicolor on (kick yellow, hi-hat white); with Multicolor off it now uses Alternate or the
   lamps' own colour instead of always yellow / white.
-- Cruise strobe: Multicolor no longer recolours the glow; it makes the flash the other colour. Dual
-  tone: Multicolor = the white / yellow split, Alternate = all lamps one colour per round.
+- Cruise strobe: Multicolor no longer recolours the glow; it makes the flash the other colour. The
+  number of flashes per lamp follows the Flashes setting (3 by default). Dual tone: Multicolor = the white / yellow split, Alternate = all lamps one colour per round.
 - Effects tab: effects that look exactly like another one on your grid (greyed out) move to the end
   of the list; the order is otherwise as before, the new effects after HW flash and DEMO last.
 - Labels: short words are no longer shown in capitals ("Center out", "Double tap", "Mix"); only

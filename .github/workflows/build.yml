@@ -1,12 +1,16 @@
 name: Build
 
+# Checks main and pull requests from forks. Pushes to dev and work branches are tested and built by the
+# Preview workflow (same tests; a failure there stops the test APK), so they do not run here again.
 on:
   push:
-    branches-ignore: [screenshots]
+    branches: [main]
   pull_request:
 
 jobs:
   test:
+    # A pull request from a branch of this repository was already checked by Preview when it was pushed.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

@@ -55,7 +55,7 @@ class DebugTools(private val c: LightController) {
     fun runRateTest(seconds: Int = 5) {
         if (rateTest.value == "running…") return
         c.scope.launch {
-            c.engine.stop()
+            c.stopAllForTest()
             if (c.config.value.assignedMacs.isEmpty()) { rateTest.value = "No lamps assigned"; return@launch }
             rateTest.value = "running…"
             rateTest.value = measureRate(seconds).joinToString("\n") { it.line() }

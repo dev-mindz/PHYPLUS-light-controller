@@ -1,6 +1,7 @@
 # Testing
 
-- Local check: `./gradlew testReleaseUnitTest assembleRelease` (needs SDK 35 + `local.properties`).
+- Local check: `./gradlew testReleaseUnitTest assembleRelease` (needs SDK platform 37.2, build-tools 36
+  and `local.properties`).
 - Unit tests in `app/src/test/java/com/h4control/`: protocol frames (`ProtocolTest`,
   `KingtoProtocolTest`), audio (`AudioAnalyzerTest`), effects rules (see effects-and-selection.md),
   `MorseTest`, `PresetTest`, `BulbReportTest`, `PulseTest`, `SolidFadeTest`.
@@ -22,3 +23,5 @@
   Owner's inbox: C:\Claude\BeamCtl\effects-inbox (laptop), `test-inbox.cmd` builds + opens the page there. `./gradlew -p tools/effect-tester web` builds a one-file web page with every
   effect animated per grid. Keep effect code free of JVM-only APIs (e.g. `toSortedMap`), or the
   tester stops compiling; JVM names it already covers are in `src/jsMain/.../JsShims.kt`.
+- CI: Preview tests and builds every push to dev and work branches that touches the app or the Gradle files;
+  a failure stops the test APK. Build does the same on main and for pull requests from forks only.

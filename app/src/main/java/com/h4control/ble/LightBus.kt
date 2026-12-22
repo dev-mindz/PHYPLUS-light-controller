@@ -1,11 +1,16 @@
 package com.h4control.ble
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.ParcelUuid
+import androidx.core.content.ContextCompat
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -35,6 +40,24 @@ class LightBus(
     private val onName: (mac: String, name: String) -> Unit = { _, _ -> },
 ) {
     private val connections = ConcurrentHashMap<String, LightConnection>()
+
+    init {
+        // Lives as long as the process, like this class, so it is never unregistered.
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val on = when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                    BluetoothAdapter.STATE_ON -> true
+                    BluetoothAdapter.STATE_OFF -> false
+                    else -> return
+                }
+                BleLog.info("Bluetooth switched ${if (on) "on: reconnecting" else "off"}")
+                connections.values.forEach { it.onBluetooth(on) }
+            }
+        }
+        ContextCompat.registerReceiver(
+            context, receiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
 
     /** PIN per MAC for Kingto lamps that ask for one; the vendor default is "1234". */
     @Volatile var kingtoPins: Map<String, String> = emptyMap()

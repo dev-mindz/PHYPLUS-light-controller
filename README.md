@@ -8,7 +8,8 @@ button above on your phone. Obtainium adds the app from this repository's Releas
 of updates.
 
 **By hand:** download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
-allow "install unknown apps". Later releases install as an update over the previous one.
+allow "install unknown apps". Newer versions are installed the same way; read the release notes first, they say when a
+version needs more than that.
 Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
 
 ## Demo
@@ -131,7 +132,7 @@ export ANDROID_HOME=/path/to/android-sdk   # platform 37.2 + build-tools 36, JDK
 # → app/build/outputs/beamctl/release/BeamCtl-v<versionName>.apk (signed with keystore/h4control.jks)
 ```
 
-minSdk 26 (Android 8), target SDK 35, compile SDK 37.2.
+minSdk 26 (Android 8), target SDK 36, compile SDK 37.2.
 
 ## Structure (`app/src/main/java/com/h4control/`)
 
@@ -174,7 +175,7 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
 
 - `version.properties` holds the version of `main`. Work branches leave it alone; their preview APKs are
   numbered automatically (0.18.1, 0.18.2 …). Merging into `main` bumps it to the next version (0.19).
-  versionCode = major*10000 + minor*100 + patch, so every build installs as an update.
+  versionCode = major*10000 + minor*100 + patch, so every build has a higher number than the one before.
 - When `main` gets a `versionName` that has no release yet, `.github/workflows/release.yml` runs the tests,
   builds and signs the APK and publishes it on the Releases page (tag `v<versionName>`) with the notes
   from `CHANGELOG.md`. It can also be started by hand from the Actions tab.
@@ -182,7 +183,7 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
   together; `main` only gets a tested `dev` and is what the Releases page publishes. Every push to a
   feature branch or `dev` builds a signed test APK named "BeamCtl Pre" (`BeamCtl-pre-v*.apk`) in a draft
   release `preview-<branch>` (`.github/workflows/preview.yml`), visible to maintainers only (the newest 3
-  per branch are kept); it installs as an update over the app.
+  per branch are kept); it installs over BeamCtl 0.22 and newer.
 - The signing key is **not** in this repository. CI reads it from the repository secrets `KEYSTORE_BASE64`
   (the `.jks` file, base64-encoded) and `KEYSTORE_PASSWORD` (required), plus optional `KEY_ALIAS` and
   `KEY_PASSWORD`. For a local signed build put the key at `keystore/h4control.jks` (git-ignored) and set

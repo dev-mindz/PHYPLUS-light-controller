@@ -573,6 +573,15 @@ class LightController(context: Context) {
         }
     }
 
+    /**
+     * For the debug tests: every effect on every lamp ends at once (also those that deselected
+     * lamps kept, and the pads), so nothing else sends frames while a test measures.
+     */
+    internal suspend fun stopAllForTest() {
+        stopDetached(fade = false)
+        engine.stop(fade = false)
+    }
+
     /** Stop Morse (next to Repeat): lamps switched off with Lights off stay dark. */
     fun stopMorse() = stopEffect(keepDark = true)
 

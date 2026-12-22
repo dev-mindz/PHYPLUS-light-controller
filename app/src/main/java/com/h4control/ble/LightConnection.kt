@@ -124,6 +124,9 @@ class LightConnection(
     private val driver: LampDriver get() = if (kind == LampKind.KINGTO) kingto else phyplus
 
     @Volatile private var wanted = false
+
+    /** Cuts the wait before the next connect attempt short (Bluetooth is back on). */
+    private val retryNow = Channel<Unit>(Channel.CONFLATED)
     private var job: Job? = null
 
     private fun setInfo(t: (LinkInfo) -> LinkInfo) {
@@ -143,6 +146,19 @@ class LightConnection(
         job = null
         closeGatt()
         setInfo { it.copy(state = LinkState.DISCONNECTED) }
+    }
+
+    /**
+     * Bluetooth was switched on or off. On: connect now instead of after the retry wait (up to
+     * 15 s). Off: end the link here, because not every phone reports the disconnect itself.
+     */
+    fun onBluetooth(on: Boolean) {
+        if (on) {
+            retryNow.trySend(Unit)
+        } else {
+            connected?.complete(false)
+            disconnected?.complete(Unit)
+        }
     }
 
     /** Queue a colour/brightness state. Replaces any not-yet-sent colour frame. */
@@ -205,8 +221,8 @@ class LightConnection(
             if (!wanted) break
             if (ok) backoff = 1_000L
             BleLog.conn(mac, "disconnected, retry in ${backoff / 1000}s")
-            delay(backoff)
-            backoff = (backoff * 2).coerceAtMost(15_000L)
+            val cutShort = withTimeoutOrNull(backoff) { retryNow.receive() } != null
+            backoff = if (cutShort) 1_000L else (backoff * 2).coerceAtMost(15_000L)
         }
     }
 

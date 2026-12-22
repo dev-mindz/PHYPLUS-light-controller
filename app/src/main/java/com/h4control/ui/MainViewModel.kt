@@ -137,7 +137,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMode(m: EffectMode) {
         mode.value = m
-        running.value?.let { c.startEffect(it) } // restart with the new grouping
+        c.restartCurrent() // with the new grouping
     }
 
     val alternate = c.engine.alternate
@@ -153,6 +153,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val musicInvert = c.engine.musicInvert
 
     val runningTitle = c.engine.runningTitle
+    val runningCustomId = c.engine.runningCustomId
     val flashCount = c.engine.flashCount
     val invert = c.engine.invert
     val padsInvert = c.engine.padsInvert

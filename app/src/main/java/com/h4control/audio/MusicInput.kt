@@ -32,11 +32,8 @@ class MusicInput {
     /** Human-readable problem, e.g. "no sound captured". */
     val status = MutableStateFlow<String?>(null)
 
-    /** Called when capture ends by itself (error). */
-    var onStopped: (() -> Unit)? = null
-
-    @Volatile private var running = false
-    private var thread: Thread? = null
+    /** The capture thread; null = stopped. A thread that is no longer this one ends by itself. */
+    @Volatile private var thread: Thread? = null
 
     // Short history so the lights can be delayed to match Bluetooth audio latency.
     private val history = ArrayDeque<Pair<Long, MusicFrame>>()
@@ -68,44 +65,50 @@ class MusicInput {
 
     // ------------------------------------------------------------------ microphone
 
-    @SuppressLint("MissingPermission")
     fun startMic(): Boolean {
         stop()
-        val min = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val r = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.MIC, sampleRate, AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, maxOf(min, 8192),
-            )
+        val s = try {
+            openMic()
         } catch (e: Exception) {
             status.value = "Microphone not available: ${e.message}"
             return false
         }
-        if (r.state != AudioRecord.STATE_INITIALIZED) {
-            status.value = "Microphone could not start"
-            r.release()
-            return false
-        }
-        begin(Source.MIC) { micLoop(r) }
+        begin(Source.MIC, "Microphone", s, ::openMic)
         return true
     }
 
-    private fun micLoop(r: AudioRecord) {
-        val pcm = ShortArray(512)
-        val mono = FloatArray(512)
-        val silence = SilenceWatch("Microphone hears nothing.")
-        try {
+    @SuppressLint("MissingPermission")
+    private fun openMic(): CaptureSession {
+        val min = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val r = AudioRecord(
+            MediaRecorder.AudioSource.MIC, sampleRate, AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT, maxOf(min, 8192),
+        )
+        if (r.state != AudioRecord.STATE_INITIALIZED) {
+            r.release()
+            error("could not start")
+        }
+        return MicSession(r)
+    }
+
+    private inner class MicSession(private val r: AudioRecord) : CaptureSession {
+        override fun run(alive: () -> Boolean, onData: () -> Unit) {
+            val pcm = ShortArray(512)
+            val mono = FloatArray(512)
+            val silence = SilenceWatch("Microphone hears nothing.")
             r.startRecording()
-            while (running) {
+            while (alive()) {
                 val n = r.read(pcm, 0, pcm.size)
-                if (n <= 0) continue
+                if (n < 0) error("read error $n") // e.g. the system's audio service restarted
+                if (n == 0) continue
+                onData()
                 val m = AudioAnalyzer.toMono(pcm, n, 1, mono)
                 publish(analyzer.process(mono, m))
                 silence.update(AudioAnalyzer.rms(mono, m) > 0.0005f)
             }
-        } catch (e: Exception) {
-            status.value = "Microphone stopped: ${e.message}"
-        } finally {
+        }
+
+        override fun close() {
             try { r.stop() } catch (_: Exception) {}
             r.release()
         }
@@ -115,39 +118,58 @@ class MusicInput {
 
     fun startPhone(): Boolean {
         stop()
-        val v = try {
-            Visualizer(0).apply {
-                enabled = false
-                captureSize = Visualizer.getCaptureSizeRange()[1].coerceAtMost(2048)
-                scalingMode = Visualizer.SCALING_MODE_NORMALIZED // independent of the volume knob
-                enabled = true
-            }
+        val s = try {
+            openPhone()
         } catch (e: Throwable) {
             status.value = "Phone audio not available on this phone (${e.message}). Use MIC."
             BleLog.err(null, "music: Visualizer failed: $e")
             return false
         }
-        begin(Source.PHONE) { phoneLoop(v) }
+        begin(Source.PHONE, "Phone audio", s, ::openPhone)
         return true
     }
 
-    private fun phoneLoop(v: Visualizer) {
-        val fft = ByteArray(v.captureSize)
-        val binHz = v.samplingRate / 1000f / v.captureSize // samplingRate is in mHz
-        val bins = v.captureSize / 2
-        fun bin(hz: Float) = (hz / binHz).toInt().coerceIn(1, bins - 1)
-        val bassLo = bin(35f)
-        val bassHi = maxOf(bassLo, bin(160f))
-        val hatLo = bin(5_000f)
-        val hatHi = maxOf(hatLo, bin(15_000f))
-        val silence = SilenceWatch("No sound. Is music playing? Volume above 0?")
-        var prev = System.currentTimeMillis()
+    private fun openPhone(): CaptureSession {
+        val v = Visualizer(0)
         try {
-            while (running) {
+            v.enabled = false
+            v.captureSize = Visualizer.getCaptureSizeRange()[1].coerceAtMost(2048)
+            v.scalingMode = Visualizer.SCALING_MODE_NORMALIZED // independent of the volume knob
+            v.enabled = true
+        } catch (e: Throwable) {
+            v.release()
+            throw e
+        }
+        return PhoneSession(v)
+    }
+
+    private inner class PhoneSession(private val v: Visualizer) : CaptureSession {
+        override fun close() {
+            try { v.enabled = false } catch (_: Exception) {}
+            v.release()
+        }
+
+        override fun run(alive: () -> Boolean, onData: () -> Unit) {
+            val fft = ByteArray(v.captureSize)
+            val binHz = v.samplingRate / 1000f / v.captureSize // samplingRate is in mHz
+            val bins = v.captureSize / 2
+            fun bin(hz: Float) = (hz / binHz).toInt().coerceIn(1, bins - 1)
+            val bassLo = bin(35f)
+            val bassHi = maxOf(bassLo, bin(160f))
+            val hatLo = bin(5_000f)
+            val hatHi = maxOf(hatLo, bin(15_000f))
+            val silence = SilenceWatch("No sound. Is music playing? Volume above 0?")
+            var prev = System.currentTimeMillis()
+            var failed = 0
+            while (alive()) {
                 if (v.getFft(fft) != Visualizer.SUCCESS) {
+                    // A hiccup now and then is normal; nothing but errors means the capture is dead.
+                    if (++failed >= MAX_FAILED_READS) error("no data")
                     Thread.sleep(20)
                     continue
                 }
+                failed = 0
+                onData()
                 // Layout: [R0, R(n/2), R1, I1, R2, I2, …], signed bytes.
                 var bass = 0f
                 var hats = 0f
@@ -167,12 +189,6 @@ class MusicInput {
                 silence.update(all > 0f)
                 Thread.sleep(20) // the Visualizer refreshes about every 20–25 ms
             }
-        } catch (_: InterruptedException) {
-        } catch (e: Exception) {
-            status.value = "Phone audio stopped: ${e.message}"
-        } finally {
-            try { v.enabled = false } catch (_: Exception) {}
-            v.release()
         }
     }
 
@@ -191,25 +207,45 @@ class MusicInput {
 
     // ------------------------------------------------------------------ lifecycle
 
-    private fun begin(src: Source, body: () -> Unit) {
-        running = true
+    /** Runs [first] on the capture thread; a capture that breaks is reopened (see [keepCapturing]). */
+    private fun begin(src: Source, name: String, first: CaptureSession, reopen: () -> CaptureSession) {
         _source.value = src
         status.value = null
         BleLog.info("music: capture started (${src.name})")
-        thread = Thread({ body() }, "h4-music").apply {
-            priority = Thread.MAX_PRIORITY
-            start()
-        }
+        val t = Thread({
+            val me = Thread.currentThread()
+            keepCapturing(
+                first, reopen,
+                alive = { thread === me },
+                onLost = { e ->
+                    BleLog.err(null, "music: capture lost (${src.name}): $e")
+                    status.value = "$name stopped: restarting…"
+                    // Music mode stays on, but the lamps must not freeze on the last loud frame.
+                    publish(_frame.value.copy(bass = 0f, hats = 0f, level = 0f))
+                },
+                onBack = {
+                    BleLog.info("music: capture is back (${src.name})")
+                    status.value = null
+                },
+            )
+        }, "h4-music").apply { priority = Thread.MAX_PRIORITY }
+        thread = t
+        t.start()
     }
 
     fun stop() {
-        if (!running) return
-        running = false
-        thread?.let { it.interrupt(); it.join(500) }
+        val t = thread ?: return
         thread = null
+        t.interrupt()
+        t.join(500)
         _source.value = null
         _frame.value = MusicFrame()
         synchronized(this) { history.clear() }
         BleLog.info("music: capture stopped")
+    }
+
+    private companion object {
+        /** Failed Visualizer reads in a row (one per 20 ms) before the capture counts as dead: 2 s. */
+        const val MAX_FAILED_READS = 100
     }
 }

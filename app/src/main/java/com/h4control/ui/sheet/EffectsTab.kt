@@ -128,7 +128,7 @@ internal fun EffectsTab(
 ) {
     val mode by vm.mode.collectAsStateWithLifecycle()
     val count by vm.flashCount.collectAsStateWithLifecycle()
-    val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
+    val runningCustomId by vm.runningCustomId.collectAsStateWithLifecycle()
     SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed", top = if (first) 0.dp else Space.XL)
 
     // Every built-in effect, DEMO last; the ones that look exactly like another one on this grid
@@ -181,7 +181,7 @@ internal fun EffectsTab(
                     Box(Modifier.weight(1f)) {
                         EffectTile(
                             Effect.CUSTOM.icon, ce.name, "${ce.steps.size} blocks",
-                            active = running == Effect.CUSTOM && runningTitle == ce.name,
+                            active = running == Effect.CUSTOM && runningCustomId == ce.id,
                             modifier = Modifier.fillMaxWidth(),
                             onStart = { vm.startCustom(ce) }, onStop = { vm.stopEffect() },
                         )

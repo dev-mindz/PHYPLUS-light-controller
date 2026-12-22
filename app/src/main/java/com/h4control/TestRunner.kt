@@ -135,7 +135,7 @@ class TestRunner(private val c: LightController) {
         out.clear()
         answers.clear()
         _state.value = State(running = true, step = "starting…")
-        c.engine.stop()
+        c.stopAllForTest()
         val startSeq = BleLog.version.value
         val t0 = System.currentTimeMillis()
 

@@ -1,6 +1,7 @@
 # Architecture
 
-Package `com.h4control` (never rename; applicationId must not change). Kotlin + Jetpack Compose.
+Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl`: changed once from
+`com.h4control` (owner, 2026-12-14, first release 0.22), must not change again. Kotlin + Jetpack Compose.
 
 ## State and lifetime
 - `LightController` owns all lamp state for the whole process (selection, per-lamp off set,
@@ -8,11 +9,13 @@ Package `com.h4control` (never rename; applicationId must not change). Kotlin + 
 - `MainViewModel` is a thin UI bridge to `LightController`.
 - `data/SettingsRepository` = DataStore (slots, presets, accent colour `accent_color`,
   `off_lamps`, `tipsSeen` ...). DataStore and `BeamColors` are process-wide (matters in tests).
+  Both stores use `resetWhenDamaged`: an unreadable file goes back to the defaults.
 
 ## BLE (`ble/`)
 - `LightBus`: owns every `LightConnection` and the scanner. Scan filter = service UUID `FF01`
   (PHYPLUS) or Kingto `FFD5`/`FFD0` / manufacturer `0xD707`. No device-name filter.
 - `LightConnection`: one lamp; lamp kind is decided from GATT services after connecting.
+  `LightBus` listens for Bluetooth on/off: on = every link retries at once (not after its 1-15 s wait).
 - `Protocol` (PHYPLUS frames, `ProtocolTest`), `KingtoProtocol` (experimental, `KingtoProtocolTest`).
 - `BulbDiagnoser` + `BulbReport`: Diagnose tab (scans every BLE device, no filter). `BleLog`: debug log.
 

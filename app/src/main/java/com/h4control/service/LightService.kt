@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.h4control.H4App
 import com.h4control.MainActivity
 import com.h4control.R
+import com.h4control.ble.BleLog
 
 /**
  * Keeps the process (and therefore the BLE effect loops) alive while an effect runs,
@@ -30,7 +31,9 @@ class LightService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_EFFECT) {
             (application as H4App).controller.stopEffect()
-            stopSelf()
+            // Only this start: ending the service while a newer startForegroundService() still waits
+            // for its startForeground() crashes the app.
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         val controller = (application as H4App).controller
@@ -38,13 +41,17 @@ class LightService : Service() {
         if (!goForeground(effect ?: "Effect")) {
             // Missing Bluetooth permission or background-start restriction: effect keeps
             // running while the app is visible, just without screen-off protection.
-            stopSelf()
+            stopSelf(startId)
         }
         return START_NOT_STICKY
     }
 
+    /** Set once Android accepted the foreground service; a refused update then changes nothing. */
+    private var inForeground = false
+
     private fun goForeground(title: String): Boolean {
         var type = 0
+        var micType = 0
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                 ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
@@ -53,14 +60,20 @@ class LightService : Service() {
             val mic = (application as H4App).controller.music.source.value != null
             if (mic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-            ) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            ) micType = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         }
-        return try {
-            ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(title), type)
-            true
-        } catch (e: Exception) {
-            false
-        }
+        // Android refuses the microphone type when the app is not visible. The lamps can do without
+        // it, so a first start then tries again with Bluetooth only.
+        if (post(title, type or micType) || (!inForeground && micType != 0 && post(title, type))) inForeground = true
+        return inForeground
+    }
+
+    private fun post(title: String, type: Int): Boolean = try {
+        ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(title), type)
+        true
+    } catch (e: Exception) {
+        BleLog.err(null, "background service refused: $e")
+        false
     }
 
     private fun buildNotification(effectName: String): Notification {

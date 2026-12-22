@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.h4control.ble.BleLog
+import com.h4control.data.resetWhenDamaged
 import com.h4control.effects.DEFAULT_HIT_MS
 import com.h4control.effects.DEFAULT_SPEED
 import com.h4control.effects.Morse
@@ -35,6 +36,7 @@ private val OLD_FILES = mapOf(
 
 private val Context.effectStore by preferencesDataStore(
     name = "effect_prefs",
+    corruptionHandler = resetWhenDamaged("effect_prefs"),
     produceMigrations = { ctx -> OLD_FILES.map { (file, keys) -> SharedPreferencesMigration(ctx, file, keys) } },
 )
 

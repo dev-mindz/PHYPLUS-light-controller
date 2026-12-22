@@ -1,20 +1,29 @@
 package com.h4control.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.h4control.ble.BleLog
 import com.h4control.effects.CustomCodec
 import com.h4control.effects.CustomEffect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.store by preferencesDataStore(name = "h4control")
+/** A damaged settings file (it cannot be read) starts over with the defaults instead of crashing every start. */
+internal fun resetWhenDamaged(name: String) = ReplaceFileCorruptionHandler {
+    BleLog.err(null, "settings file $name was damaged, back to defaults: $it")
+    emptyPreferences()
+}
+
+private val Context.store by preferencesDataStore(name = "h4control", corruptionHandler = resetWhenDamaged("h4control"))
 
 class SettingsRepository(private val context: Context) {
     private object K {

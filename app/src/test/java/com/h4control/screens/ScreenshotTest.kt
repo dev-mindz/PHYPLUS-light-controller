@@ -1,14 +1,24 @@
 package com.h4control.screens
 
 import android.Manifest
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -24,20 +34,28 @@ import com.h4control.ble.BulbFingerprint
 import com.h4control.ble.BulbReport
 import com.h4control.ble.CharacteristicDump
 import com.h4control.ble.DiagDevice
+import com.h4control.ble.LinkState
 import com.h4control.ble.ScannedDevice
 import com.h4control.ble.ServiceDump
+import com.h4control.data.Slot
+import com.h4control.data.SlotState
 import com.h4control.effects.ColorToggle
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.MusicMode
+import com.h4control.effects.PreviewFrame
 import com.h4control.ui.BeamColors
 import com.h4control.ui.DefaultAccent
+import com.h4control.ui.H4Theme
+import com.h4control.ui.LightGrid
 import com.h4control.ui.MainViewModel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -267,6 +285,89 @@ class ScreenshotTest {
             )
         }
         shot("landscape-settings")
+    }
+
+    // Only a connected lamp shows a lit bulb. The others keep the struck-through one, also while a fade,
+    // preset or effect plays: those all reach the tile as a preview frame.
+    @Test fun onlyConnectedLampsLight() {
+        launch()
+        val links = listOf(LinkState.READY, LinkState.CONNECTING, null, null) // the last one is not assigned
+        val slots = links.indices.map { Slot(it, 0, it, "Lamp $it", false, if (it < 3) "mac$it" else null, SlotState(0f, 75f)) }
+        val frame = mutableStateOf<PreviewFrame?>(null)
+        scenario!!.onActivity { a ->
+            a.setContent {
+                H4Theme {
+                    LightGrid(
+                        1, 4, slots,
+                        stateOf = { SlotState(0f, 75f) },
+                        previewOf = { frame.value },
+                        isOn = { true },
+                        linkOf = { mac -> slots.firstOrNull { it.mac == mac && mac != null }?.let { links[it.index] } },
+                        selected = setOf(0, 1, 2, 3), enabled = true, onTap = {}, onLongPress = {},
+                    )
+                }
+            }
+        }
+        fun bulbs(what: String) = compose.onAllNodesWithContentDescription(what, useUnmergedTree = true).fetchSemanticsNodes().size
+        for (f in listOf(null, PreviewFrame(50f, 40f), PreviewFrame(100f, 100f))) {
+            main { frame.value = f }
+            settle()
+            assertEquals("lit bulbs with frame $f", 1, bulbs("Light on"))
+            assertEquals("struck-through bulbs with frame $f", 3, bulbs("Light off"))
+        }
+        shot("check-disconnected")
+    }
+
+    // Turning Debug mode on adds help texts above the switch: the page scrolls along, so the switch
+    // stays where it was instead of the page jumping to the top.
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun debugSwitchStaysInPlace() {
+        launch()
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        // The last switch on the page.
+        val switch = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).onLast()
+        switch.performScrollTo()
+        settle()
+        val before = switch.fetchSemanticsNode().positionInRoot.y
+        try {
+            switch.performClick()
+            runBlocking { withTimeout(5_000) { c.config.first { it.debug } } }
+            settle()
+            assertEquals(before, switch.fetchSemanticsNode().positionInRoot.y, 2f)
+            compose.onNodeWithText("Test sequence").performScrollTo()
+            shot("check-settings-debug")
+            assertDebugButtonsFit()
+        } finally {
+            runBlocking { c.setDebug(false).join() }
+        }
+    }
+
+    private fun assertDebugButtonsFit() {
+        for (label in listOf("Debug screen", "Test sequence")) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val shown = layouts.single()
+            assertTrue("\"$label\" is cut off", shown.multiParagraph.maxIntrinsicWidth <= shown.layoutInput.constraints.maxWidth)
+        }
+    }
+
+    // Landscape on a small phone: the labels of the Debug buttons fit.
+    @Config(qualifiers = "w740dp-h360dp-land-xhdpi")
+    @Test fun landscapeSettingsDebug() {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        try {
+            compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+            settle()
+            compose.onNodeWithText("Test sequence").performScrollTo()
+            shot("check-landscape-settings-debug")
+            assertDebugButtonsFit()
+        } finally {
+            runBlocking { c.setDebug(false).join() }
+        }
     }
 
     // The custom effect editor opens over the sheet (New effect tile at the bottom of the Effects

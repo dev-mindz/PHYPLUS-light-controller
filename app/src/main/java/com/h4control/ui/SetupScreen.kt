@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
@@ -89,7 +91,7 @@ fun SetupScreen(
     val appScroll = rememberScrollState()
     // Open custom accent dialog: kept here, above the portrait / landscape layouts, so it survives rotation.
     val accentEditing = rememberSaveable { mutableStateOf<List<Float>?>(null) }
-    var debugRowY by remember { mutableStateOf(0f) }
+    var debugSwitchY by remember { mutableStateOf(0f) }
     var debugAnchor by remember { mutableStateOf<Float?>(null) }
 
     LaunchedEffect(showAll) { vm.startScan(showAll) }
@@ -323,15 +325,7 @@ fun SetupScreen(
             VGap(Space.XL)
             // Switching debug mode on shows the help texts above this row again; the scroll moves
             // with them so the switch stays under the finger instead of jumping away.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.onGloballyPositioned { c ->
-                    val y = c.boundsInRoot().top
-                    debugAnchor?.let { before -> appScroll.dispatchRawDelta(y - before) }
-                    debugAnchor = null
-                    debugRowY = y
-                },
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Debug mode", style = type.titleSmall, color = scheme.onSurface)
                     SupportingText(
@@ -342,19 +336,27 @@ fun SetupScreen(
                 }
                 Gap(Space.L)
                 Switch(
-                    checked = cfg.debug, onCheckedChange = { debugAnchor = debugRowY; vm.c.setDebug(it) },
+                    checked = cfg.debug, onCheckedChange = { debugAnchor = debugSwitchY; vm.c.setDebug(it) },
+                    modifier = Modifier.onGloballyPositioned { c ->
+                        // Not boundsInRoot: that is 0 once the texts push the switch below the screen.
+                        val y = c.positionInRoot().y
+                        debugAnchor?.let { before -> appScroll.dispatchRawDelta(y - before) }
+                        debugAnchor = null
+                        debugSwitchY = y
+                    },
                 )
             }
             if (cfg.debug) {
                 // Straight to the Debug screen or its test sequence (report); only with debug mode on.
                 VGap(Space.M)
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                    OutlinedButton(onClick = { onOpenDebug(DebugTab.LOG) }, Modifier.weight(1f)) {
+                // Side by side where both labels fit, else below each other. No weight: equal halves cut the labels.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                    OutlinedButton(onClick = { onOpenDebug(DebugTab.LOG) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
                         Icon(Sym.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
                         Gap(ButtonDefaults.IconSpacing)
                         Text("Debug screen", maxLines = 1)
                     }
-                    OutlinedButton(onClick = { onOpenDebug(DebugTab.TEST) }, Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { onOpenDebug(DebugTab.TEST) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
                         Icon(Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
                         Gap(ButtonDefaults.IconSpacing)
                         Text("Test sequence", maxLines = 1)

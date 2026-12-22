@@ -91,7 +91,7 @@ fun LightGrid(
 }
 
 /** What a tile shows of its lamp. */
-private data class TileLook(val color: Float, val brightness: Float, val previewing: Boolean)
+private data class TileLook(val color: Float, val brightness: Float)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -120,14 +120,15 @@ private fun LightTile(
     // Read here, not in the grid: a light change redraws only the tiles whose lamp changed.
     val look by remember(slot.index, powered, stateOf, previewOf) {
         derivedStateOf {
-            previewOf(slot.index)?.let { TileLook(it.color, it.brightness, previewing = true) }
-                ?: stateOf(slot.index).let { TileLook(it.color, if (powered) it.brightness else 0f, previewing = false) }
+            previewOf(slot.index)?.let { TileLook(it.color, it.brightness) }
+                ?: stateOf(slot.index).let { TileLook(it.color, if (powered) it.brightness else 0f) }
         }
     }
-    val (color, brightness, previewing) = look
+    val (color, brightness) = look
     val tint = lampColor(color)
     val level = (brightness / 100f).coerceIn(0f, 1f)
-    val on = level > 0f && (assigned || previewing)
+    // Only a connected lamp can give light. Without this, a fade or effect lit the bulb of a missing lamp.
+    val on = level > 0f && link == LinkState.READY
     Box(
         modifier
             // Selected = tonal accent fill (no outline), the same "on" language as the button groups.
@@ -169,7 +170,7 @@ private fun LightTile(
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Icon(
-                    if (on) Sym.Lightbulb else Sym.LightOff, null,
+                    if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
                     tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
                     modifier = Modifier.size(20.dp),
                 )
@@ -190,9 +191,9 @@ private fun LightTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark.
+            // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark or not connected.
             Icon(
-                if (on) Sym.Lightbulb else Sym.LightOff, null,
+                if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
                 tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
                 modifier = Modifier.size(
                     when {

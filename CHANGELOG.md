@@ -26,6 +26,11 @@ Later versions update normally again.
 - Messages at the bottom of the screen are Material 3 snackbars now, also over the effects sheet and
   the custom effect editor.
 - Main screen: a colour, brightness or effect change redraws only the parts that show it.
+- Main screen: a lamp that is not connected always shows the struck-through bulb. It no longer lights up
+  for a moment when the colour, brightness or preset changes, or while an effect runs.
+- Settings: turning Debug mode on no longer makes the page jump to the top in portrait.
+- Settings: the "Debug screen" and "Test sequence" buttons sit below each other where their text does not
+  fit side by side.
 - Developers: a push to dev or a work branch is tested and built once (Preview), no longer twice.
 - Developers: test builds ("BeamCtl Pre") are now draft releases, so the public Releases page only
   shows real releases. The newest 3 of each branch are kept.

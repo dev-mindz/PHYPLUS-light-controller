@@ -12,7 +12,7 @@
 - Screenshots: `screens/ScreenshotTest.kt` (Robolectric + Roborazzi, demo mode) runs only with
   `-Pscreenshots`; let CI (Screenshots workflow) do it. Robolectric does not capture dialogs.
   Send the owner every screenshot you look at.
-- Real hardware: the owner tests the preview APK ("BeamCtl Pre") on his phone. Kingto is untested
+- Real hardware: the owner tests the preview APK ("BeamCtl Pre", a draft release: GitHub login needed) on his phone. Kingto is untested
   on hardware.
 - Effect tester (`tools/effect-tester/`, see its README): the real effect code compiled to JS.
   `tools/effect-tester/tester.sh show <EFFECT> <RxC> [multi|alt|invert|sync]` prints a text timeline

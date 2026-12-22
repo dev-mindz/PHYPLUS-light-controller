@@ -92,6 +92,7 @@ fun SlideOverScreen(onClosed: () -> Unit, content: @Composable (close: () -> Uni
                 contentAlignment = Alignment.TopCenter,
             ) {
                 MaxContentWidth { content(close) }
+                BeamSnackbarHost(SnackbarLayer.SLIDE_OVER, Modifier.align(Alignment.BottomCenter))
             }
         }
     }

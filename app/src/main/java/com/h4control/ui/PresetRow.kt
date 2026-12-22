@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.h4control.ble.kelvinOf
 import com.h4control.data.Preset
-import com.h4control.data.SlotState
 import com.h4control.effects.PreviewFrame
 import kotlin.math.roundToInt
 
@@ -55,14 +55,14 @@ import kotlin.math.roundToInt
 @Composable
 fun PresetRow(
     presets: List<Preset?>,
-    current: Map<Int, SlotState>,
+    lampCount: Int,
     enabled: Boolean,
     /** Name of the effect a preset runs, or null for solid light (TalkBack only). */
     effectLabel: (Preset) -> String?,
-    /** The app shows exactly this preset now. */
+    /** The app shows exactly this preset now. Reads snapshot state: the row redraws only when the answer changes. */
     isActive: (Preset) -> Boolean,
-    /** Live effect frame of the first lamp, or null when no effect runs. */
-    liveFrame: PreviewFrame? = null,
+    /** Live effect frame of the first lamp, or null when no effect runs. Only read while an effect preset is lit. */
+    liveFrame: () -> PreviewFrame? = { null },
     onApply: (Int) -> Unit,
     onSave: (Int) -> Unit,
 ) {
@@ -73,22 +73,24 @@ fun PresetRow(
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         presets.forEachIndexed { n, p ->
-            val states = p?.states?.filterKeys { it in current.keys }.orEmpty()
+            val states = p?.states?.filterKeys { it < lampCount }.orEmpty()
             val first = states.values.firstOrNull()
-            val shown = p != null && tapped == n && isActive(p)
+            val active by remember(p, isActive) { derivedStateOf { p != null && isActive(p) } }
+            val shown = p != null && tapped == n && active
+            val frame = if (shown && p.effect != null) liveFrame() else null
             val neutral = scheme.surfaceContainerHighest
             // Solid preset: its own light. Effect preset: the live frame, so it blinks with the lamps.
             val lit: Color? = when {
                 !shown -> null
                 p.power == false -> null
-                liveFrame != null && p.effect != null ->
-                    lerp(neutral, lampColor(liveFrame.color), (liveFrame.brightness / 100f).coerceIn(0f, 1f))
+                frame != null ->
+                    lerp(neutral, lampColor(frame.color), (frame.brightness / 100f).coerceIn(0f, 1f))
                 first != null -> lerp(neutral, lampColor(first.color), (0.35f + 0.65f * first.brightness / 100f).coerceIn(0f, 1f))
                 else -> null
             }
             val calm by animateColorAsState(lit ?: neutral, label = "bg")
             // No fade while an effect drives the colour: a strobe must stay crisp.
-            val bg = if (lit != null && liveFrame != null && p?.effect != null) lit else calm
+            val bg = if (lit != null && frame != null) lit else calm
             val pip = when {
                 p == null -> scheme.onSurfaceVariant.copy(alpha = 0.38f)
                 lit != null -> contentColorOn(bg)

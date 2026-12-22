@@ -345,18 +345,20 @@ fun SetupScreen(
                     checked = cfg.debug, onCheckedChange = { debugAnchor = debugRowY; vm.c.setDebug(it) },
                 )
             }
-            // Straight to the Debug screen or its test sequence (report); both switch debug mode on.
-            VGap(Space.M)
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                OutlinedButton(onClick = { vm.c.setDebug(true); onOpenDebug(DebugTab.LOG) }, Modifier.weight(1f)) {
-                    Icon(Sym.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
-                    Gap(ButtonDefaults.IconSpacing)
-                    Text("Debug screen", maxLines = 1)
-                }
-                OutlinedButton(onClick = { vm.c.setDebug(true); onOpenDebug(DebugTab.TEST) }, Modifier.weight(1f)) {
-                    Icon(Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
-                    Gap(ButtonDefaults.IconSpacing)
-                    Text("Test sequence", maxLines = 1)
+            if (cfg.debug) {
+                // Straight to the Debug screen or its test sequence (report); only with debug mode on.
+                VGap(Space.M)
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                    OutlinedButton(onClick = { onOpenDebug(DebugTab.LOG) }, Modifier.weight(1f)) {
+                        Icon(Sym.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
+                        Gap(ButtonDefaults.IconSpacing)
+                        Text("Debug screen", maxLines = 1)
+                    }
+                    OutlinedButton(onClick = { onOpenDebug(DebugTab.TEST) }, Modifier.weight(1f)) {
+                        Icon(Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
+                        Gap(ButtonDefaults.IconSpacing)
+                        Text("Test sequence", maxLines = 1)
+                    }
                 }
             }
 

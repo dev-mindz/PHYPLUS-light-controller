@@ -23,6 +23,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -41,7 +44,8 @@ fun LightGrid(
     cols: Int,
     slots: List<Slot>,
     stateOf: (Int) -> SlotState,
-    preview: Map<Int, PreviewFrame>,
+    /** Live effect / fade frame of a lamp, or null for its solid light. Like [stateOf] only read by that lamp's tile. */
+    previewOf: (Int) -> PreviewFrame?,
     isOn: (Int) -> Boolean,
     linkOf: (String?) -> LinkState?,
     selected: Set<Int>,
@@ -62,14 +66,12 @@ fun LightGrid(
                 Row(Modifier.fillMaxWidth().height(tileH), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     for (c in 0 until cols) {
                         val slot = slots.getOrNull(r * cols + c) ?: continue
-                        val st = stateOf(slot.index)
-                        val pv = preview[slot.index]
                         LightTile(
                             slot = slot,
-                            color = pv?.color ?: st.color,
-                            brightness = pv?.brightness ?: if (isOn(slot.index)) st.brightness else 0f,
+                            powered = isOn(slot.index),
+                            stateOf = stateOf,
+                            previewOf = previewOf,
                             link = linkOf(slot.mac),
-                            previewing = pv != null,
                             selected = slot.index in selected,
                             beamsRight = cols == 1 || c >= cols / 2.0,
                             enabled = enabled,
@@ -88,14 +90,17 @@ fun LightGrid(
     }
 }
 
+/** What a tile shows of its lamp. */
+private data class TileLook(val color: Float, val brightness: Float, val previewing: Boolean)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LightTile(
     slot: Slot,
-    color: Float,
-    brightness: Float,
+    powered: Boolean,
+    stateOf: (Int) -> SlotState,
+    previewOf: (Int) -> PreviewFrame?,
     link: LinkState?,
-    previewing: Boolean,
     selected: Boolean,
     beamsRight: Boolean,
     enabled: Boolean,
@@ -112,6 +117,14 @@ private fun LightTile(
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val assigned = slot.mac != null
+    // Read here, not in the grid: a light change redraws only the tiles whose lamp changed.
+    val look by remember(slot.index, powered, stateOf, previewOf) {
+        derivedStateOf {
+            previewOf(slot.index)?.let { TileLook(it.color, it.brightness, previewing = true) }
+                ?: stateOf(slot.index).let { TileLook(it.color, if (powered) it.brightness else 0f, previewing = false) }
+        }
+    }
+    val (color, brightness, previewing) = look
     val tint = lampColor(color)
     val level = (brightness / 100f).coerceIn(0f, 1f)
     val on = level > 0f && (assigned || previewing)

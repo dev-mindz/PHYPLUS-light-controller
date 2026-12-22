@@ -1,6 +1,5 @@
 package com.h4control.ui
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +66,7 @@ import com.h4control.ble.LinkState
 import com.h4control.ble.kelvinOf
 import com.h4control.data.Slot
 import com.h4control.data.SlotState
+import com.h4control.effects.PreviewFrame
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -83,13 +83,15 @@ fun MainScreen(
     onStartMusic: (MusicInput.Source) -> Unit = {},
 ) {
     val cfg by vm.config.collectAsStateWithLifecycle()
-    val live by vm.live.collectAsStateWithLifecycle()
+    // These change on every step of a slider drag, fade or effect. They are read only inside the parts
+    // that show them (lamp tiles, "now" card, controls), so the rest of the screen is not redrawn.
+    val live = vm.live.collectAsStateWithLifecycle()
     val links by vm.links.collectAsStateWithLifecycle()
     val running by vm.running.collectAsStateWithLifecycle()
     val runningTitle by vm.runningTitle.collectAsStateWithLifecycle()
-    val preview by vm.preview.collectAsStateWithLifecycle()
+    val preview = vm.preview.collectAsStateWithLifecycle()
     // Lamps gliding to a colour / brightness set here (0.2 s): the grid glides along.
-    val fading by vm.c.fading.collectAsStateWithLifecycle()
+    val fading = vm.c.fading.collectAsStateWithLifecycle()
     val allRunning by vm.c.runningAll.collectAsStateWithLifecycle()
     // Effect on the selection, or else one that other lamps kept (they still run it).
     val shown by vm.c.shown.collectAsStateWithLifecycle()
@@ -98,16 +100,33 @@ fun MainScreen(
     val locked by vm.locked.collectAsStateWithLifecycle()
 
     val selected = selection?.filter { it < cfg.slots.size }?.toSet() ?: cfg.slots.indices.toSet()
-    fun stateOf(i: Int) = live[i] ?: cfg.slots[i].state
+    // getOrNull: a tile can ask once more for a lamp that a smaller grid just removed.
+    val stateOf: (Int) -> SlotState = { i -> live.value[i] ?: cfg.slots.getOrNull(i)?.state ?: SlotState() }
     // First-selected lamp, or the last selected one while nothing is selected.
     val focus = vm.focusIndex(cfg)
-    val focusState = if (cfg.slots.isNotEmpty()) stateOf(focus) else SlotState()
+    val focusState: () -> SlotState = { stateOf(focus) }
     // The power button works on the selection (nothing selected = every lamp).
     val powerOn = vm.powerOn(cfg)
     val controlsEnabled = !locked
     val haptics = LocalHapticFeedback.current
-    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
     val padMode by vm.padMode.collectAsStateWithLifecycle()
+    // Every lamp that runs an effect animates, also lamps outside the selection.
+    val previewOf: (Int) -> PreviewFrame? = { i ->
+        (if (allRunning.isNotEmpty() || padMode) preview.value[i] else null) ?: fading.value[i]
+    }
+    // Which lamps run together and which preset is on also depend on controller fields that are not
+    // observable: reading this in a derivedStateOf checks them again on every light or effect change.
+    val lightsChanged: () -> Unit = {
+        preview.value
+        fading.value
+        live.value
+        shown
+        allRunning
+        running
+        runningTitle
+        cfg
+    }
     var lockProgress by remember { mutableFloatStateOf(0f) }
     // Lock and unlock both need a 3-second hold, so a pocket touch can't change it.
     val lockGesture = Modifier.holdFor(
@@ -118,7 +137,7 @@ fun MainScreen(
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         },
         onShortTap = {
-            Toast.makeText(context, "Hold 3 seconds to lock / unlock", Toast.LENGTH_SHORT).show()
+            snackbar.show("Hold 3 seconds to lock / unlock")
         },
     )
 
@@ -193,11 +212,12 @@ fun MainScreen(
         // so the lamp grid keeps its height.
         val nowCard: @Composable ColumnScope.() -> Unit = {
             VGap(Space.S)
+            val now = focusState()
             CurrentCard(
                 title = when {
-                    running != null -> "${displayName(runningTitle ?: running!!.title)} · ${kelvinOf(focusState.color)}K"
+                    running != null -> "${displayName(runningTitle ?: running!!.title)} · ${kelvinOf(now.color)}K"
                     !powerOn -> "Lights off"
-                    else -> "${colorLabel(focusState.color)} · ${focusState.brightness.roundToInt()}%"
+                    else -> "${colorLabel(now.color)} · ${now.brightness.roundToInt()}%"
                 },
                 label = when {
                     !showHints() -> if (running != null) "Effect running" else "Now"
@@ -205,8 +225,8 @@ fun MainScreen(
                     else -> "Now · triple-tap background = panic reset"
                 },
                 // The dot glides with the lamp (0.2 s); the text shows the new value at once.
-                tint = lampColor(fading[focus]?.color ?: focusState.color),
-                level = fading[focus]?.let { it.brightness / 100f } ?: if (powerOn) focusState.brightness / 100f else 0f,
+                tint = { lampColor(fading.value[focus]?.color ?: now.color) },
+                level = { fading.value[focus]?.let { it.brightness / 100f } ?: if (powerOn) now.brightness / 100f else 0f },
             )
         }
         val lamps: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
@@ -221,9 +241,8 @@ fun MainScreen(
             Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 120.dp).padding(top = if (landscape) Space.S else Space.L, bottom = Space.S)) {
                 LightGrid(
                     cfg.rows, cfg.cols, cfg.slots,
-                    stateOf = ::stateOf,
-                    // Every lamp that runs an effect animates, also lamps outside the selection.
-                    preview = fading + if (allRunning.isNotEmpty() || padMode) preview else emptyMap(),
+                    stateOf = stateOf,
+                    previewOf = previewOf,
                     isOn = cfg::isOn,
                     linkOf = { mac -> mac?.let { links[it]?.state } },
                     selected = selected,
@@ -273,13 +292,17 @@ fun MainScreen(
                 Text("${selected.size} of ${cfg.slots.size}", style = type.labelLarge, color = scheme.onSurfaceVariant)
                 // Selected lamps show different light or run different effects: one tap brings the
                 // lamps selected later in line with the one that was selected first.
-                val inSel = selected.filter { it in cfg.slots.indices }
-                val states = inSel.map { stateOf(it) }
-                @Suppress("UNUSED_VARIABLE") val effectsNow = allRunning // recompose when effects change
-                val outOfSync = inSel.size > 1 && !padMode && (
-                    states.any { abs(it.color - states[0].color) > 0.5f || abs(it.brightness - states[0].brightness) > 0.5f } ||
-                        inSel.map { vm.c.effectGroupOf(it) }.distinct().size > 1
-                    )
+                val outOfSync by remember(selected) {
+                    derivedStateOf {
+                        lightsChanged()
+                        val inSel = selected.filter { it in cfg.slots.indices }
+                        val states = inSel.map(stateOf)
+                        inSel.size > 1 && !padMode && (
+                            states.any { abs(it.color - states[0].color) > 0.5f || abs(it.brightness - states[0].brightness) > 0.5f } ||
+                                inSel.map { vm.c.effectGroupOf(it) }.distinct().size > 1
+                            )
+                    }
+                }
                 if (outOfSync) {
                     Gap(Space.S)
                     AssistChip(
@@ -323,7 +346,7 @@ fun MainScreen(
         val colorTemp: @Composable ColumnScope.() -> Unit = {
             SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.L)
             ColorTempControl(
-                value = focusState.color,
+                value = focusState().color,
                 enabled = controlsEnabled,
                 onChange = { v, final -> vm.setColor(v, final) },
             )
@@ -334,19 +357,18 @@ fun MainScreen(
             SectionHeader("Presets", hint = "Hold to save", top = if (landscape) Space.S else Space.M)
             PresetRow(
                 presets = cfg.presets,
-                current = cfg.slots.associate { it.index to stateOf(it.index) },
+                lampCount = cfg.slots.size,
                 enabled = controlsEnabled,
                 effectLabel = { p -> vm.c.presets.presetLabel(p, cfg) },
-                // Reads running / live / config, so it updates when any of them changes.
-                isActive = { p -> running.let { vm.c.presets.presetActive(p) } },
-                liveFrame = if (running != null && !padMode) preview.entries.minByOrNull { it.key }?.value else null,
+                isActive = { p -> lightsChanged(); vm.c.presets.presetActive(p) },
+                liveFrame = { if (running != null && !padMode) preview.value.entries.minByOrNull { it.key }?.value else null },
                 onApply = { n ->
                     if (cfg.presets.getOrNull(n) == null) {
-                        Toast.makeText(context, "Empty. Hold to save the current state as P${n + 1}", Toast.LENGTH_SHORT).show()
+                        snackbar.show("Empty. Hold to save the current state as P${n + 1}")
                     } else {
                         val r = vm.c.presets.applyPreset(n)
                         r.startMusic?.let(onStartMusic)
-                        r.message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                        r.message?.let(snackbar::show)
                     }
                 },
                 onSave = { n -> vm.c.presets.savePreset(n) },
@@ -358,8 +380,8 @@ fun MainScreen(
             // ------------------------------------------------------ brightness
             SectionHeader("Brightness", hint = "Hold to slide", top = if (landscape) Space.M else Space.L)
             BrightnessControl(
-                value = focusState.brightness,
-                tint = lampColor(focusState.color),
+                value = focusState().brightness,
+                tint = lampColor(focusState().color),
                 enabled = controlsEnabled,
                 onChange = { v, final -> vm.setBrightness(v, final) },
             )
@@ -435,7 +457,7 @@ private fun PowerButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CurrentCard(title: String, label: String, tint: Color, level: Float) {
+private fun CurrentCard(title: String, label: String, tint: () -> Color, level: () -> Float) {
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
@@ -450,7 +472,7 @@ private fun CurrentCard(title: String, label: String, tint: Color, level: Float)
                 .padding(end = Space.L)
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(lerp(scheme.surfaceContainerHighest, tint, 0.25f + 0.75f * level)),
+                .drawBehind { drawRect(lerp(scheme.surfaceContainerHighest, tint(), 0.25f + 0.75f * level())) },
         )
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = Space.L)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,

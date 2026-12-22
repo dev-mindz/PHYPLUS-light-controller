@@ -56,9 +56,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
 import com.h4control.effects.Morse
+import com.h4control.ui.BeamSnackbarHost
 import com.h4control.ui.Corner
 import com.h4control.ui.Gap
 import com.h4control.ui.MainViewModel
+import com.h4control.ui.SnackbarLayer
 import com.h4control.ui.Space
 import com.h4control.ui.Sym
 import com.h4control.ui.VGap
@@ -200,6 +202,11 @@ fun EffectsSheet(
                     stop()
                     VGap(Space.M)
                 }
+                // Portrait: above Stop, which must stay within reach.
+                BeamSnackbarHost(
+                    SnackbarLayer.SHEET,
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = if (twoPane) 0.dp else 56.dp + Space.M),
+                )
             }
         }
     }

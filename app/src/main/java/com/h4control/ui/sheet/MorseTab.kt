@@ -4,8 +4,7 @@ package com.h4control.ui.sheet
 
 import androidx.compose.foundation.layout.ColumnScope
 import com.h4control.ui.BeamSlider
-import android.content.Context
-import android.widget.Toast
+import com.h4control.ui.BeamSnackbar
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -45,6 +43,7 @@ import com.h4control.effects.Effect
 import com.h4control.effects.Morse
 import com.h4control.ui.Gap
 import com.h4control.ui.H4
+import com.h4control.ui.LocalSnackbar
 import com.h4control.ui.MainViewModel
 import com.h4control.ui.SectionHeader
 import com.h4control.ui.Space
@@ -53,17 +52,17 @@ import com.h4control.ui.Sym
 import com.h4control.ui.VGap
 import kotlin.math.roundToInt
 
-private fun sendMorse(vm: MainViewModel, context: Context, t: String) {
-    if (!vm.c.startMorse(t)) Toast.makeText(context, "Nothing to send: use letters, digits or . , ? ! / -", Toast.LENGTH_SHORT).show()
+private fun sendMorse(vm: MainViewModel, snackbar: BeamSnackbar, t: String) {
+    if (!vm.c.startMorse(t)) snackbar.show("Nothing to send: use letters, digits or . , ? ! / -")
 }
 
 /** SOS: one tap, keeps the typed text (left pane in landscape, top of the Morse tab in portrait). */
 @Composable
 internal fun SosButton(vm: MainViewModel, running: Effect?) {
-    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
     val sendingText by vm.c.engine.morseText.collectAsStateWithLifecycle()
     val sending = running == Effect.MORSE
-    fun send(t: String) = sendMorse(vm, context, t)
+    fun send(t: String) = sendMorse(vm, snackbar, t)
     // SOS: one tap, keeps the typed text.
     val sosOn = sending && sendingText == "SOS"
     val scheme = MaterialTheme.colorScheme
@@ -122,13 +121,13 @@ internal fun MorseSpeed(vm: MainViewModel) {
 @Composable
 internal fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = false) {
     val c = vm.c
-    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
     val text by c.morseText.collectAsStateWithLifecycle()
     val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
     val dark by c.darkLamps.collectAsStateWithLifecycle()
     val lightsOff = dark.isNotEmpty()
     val sending = running == Effect.MORSE
-    fun send(t: String) = sendMorse(vm, context, t)
+    fun send(t: String) = sendMorse(vm, snackbar, t)
 
     if (!first) VGap(Space.XL)
     OutlinedTextField(

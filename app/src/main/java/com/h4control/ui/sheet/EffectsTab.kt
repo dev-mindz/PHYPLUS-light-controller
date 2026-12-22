@@ -62,7 +62,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectMode
-import com.h4control.effects.PreviewFrame
 import com.h4control.effects.effectTiles
 import com.h4control.ui.BeamSegmented
 import com.h4control.ui.BeamStepper
@@ -117,10 +116,7 @@ internal fun EffectsTab(
     vm: MainViewModel,
     rows: Int,
     cols: Int,
-    preview: Map<Int, PreviewFrame>,
     running: Effect?,
-    hasLights: Boolean,
-    multicolor: Boolean,
     customs: List<CustomEffect>,
     onEditCustom: (String?) -> Unit,
     /** True when the tiles are the first thing in their pane (landscape). */
@@ -332,7 +328,7 @@ internal object EffectsSheetTab : SheetTab {
 
     @Composable
     override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = EffectsTab(
-        s.vm, s.cfg.rows, s.cfg.cols, s.preview, s.running, s.hasLights, s.multicolor, s.cfg.customEffects,
+        s.vm, s.cfg.rows, s.cfg.cols, s.running, s.cfg.customEffects,
         s.onEditCustom, first = landscape,
     )
 }

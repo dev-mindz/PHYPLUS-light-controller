@@ -1,8 +1,9 @@
 name: Preview
 
-# Every push to a work branch (not main) publishes a signed test APK as a pre-release named
-# preview-<branch>. It replaces the previous preview of that branch, never becomes "latest",
-# and installs over the app like a normal update. The real release only comes from main.
+# Every push to a work branch (not main) builds a signed test APK and stores it in a DRAFT release
+# named preview-<branch>. Drafts are only visible to people with write access, so the public
+# Releases page shows real releases only. It replaces the previous preview of that branch and
+# installs over the app like a normal update. The real release only comes from main.
 on:
   push:
     branches-ignore: [main, screenshots]
@@ -82,9 +83,18 @@ jobs:
         run: |
           awk '$0 == "## Unreleased" {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
           { echo "**Test build of branch \`$BRANCH\` ($(git rev-parse --short HEAD)), not merged into main yet.**"; echo; cat notes.md; } > preview.md
-          gh release delete "$TAG" --cleanup-tag --yes >/dev/null 2>&1 || true
+          # A draft can't be looked up by tag through the API and GitHub allows several drafts with
+          # the same tag, so remove the old previews of this branch by id.
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            -q '.[] | select(.prerelease and .tag_name == env.TAG) | .id' > old-ids.txt
+          while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done < old-ids.txt
+          # A draft doesn't make its tag. release.yml needs the tag to see which previews are merged.
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
           gh release create "$TAG" app/build/outputs/beamctl/release/BeamCtl-pre-${VERSION}.apk \
-            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --target "$GITHUB_SHA" --draft --prerelease --latest=false \
             --title "Preview ${VERSION} ($BRANCH)" --notes-file preview.md
 
       - name: Remove key

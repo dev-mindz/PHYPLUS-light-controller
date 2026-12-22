@@ -82,7 +82,7 @@ jobs:
             app/build/outputs/beamctl/release/BeamCtl-${TAG}.aab \
             --target "$GITHUB_SHA" --title "BeamCtl ${TAG}" --notes-file notes.md
 
-      # Preview pre-releases of branches that are now part of main are outdated: remove them.
+      # Draft previews of branches that are now part of main are outdated: remove them.
       - name: Remove merged previews
         if: steps.v.outputs.skip != 'true'
         env:

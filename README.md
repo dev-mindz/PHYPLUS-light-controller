@@ -5,7 +5,7 @@
 
 **With [Obtainium](https://github.com/ImranR98/Obtainium)** (gets every new release automatically): tap the
 button above on your phone. Obtainium adds the app from this repository's Releases page and notifies you
-of updates. Leave "Include prereleases" off: pre-releases are test builds ("BeamCtl Pre").
+of updates.
 
 **By hand:** download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
 allow "install unknown apps". Later releases install as an update over the previous one.
@@ -180,8 +180,9 @@ Details and test reports: `docs/BLE_PROTOCOL.md` §7.
   from `CHANGELOG.md`. It can also be started by hand from the Actions tab.
 - Work happens on feature branches. Finished branches are merged into `dev`, where everything is tested
   together; `main` only gets a tested `dev` and is what the Releases page publishes. Every push to a
-  feature branch or `dev` publishes a signed test APK named "BeamCtl Pre" (`BeamCtl-pre-v*.apk`) as a
-  pre-release `preview-<branch>` (`.github/workflows/preview.yml`); it installs as an update over the app.
+  feature branch or `dev` builds a signed test APK named "BeamCtl Pre" (`BeamCtl-pre-v*.apk`) in a draft
+  release `preview-<branch>` (`.github/workflows/preview.yml`), visible to maintainers only; it installs as
+  an update over the app.
 - The signing key is **not** in this repository. CI reads it from the repository secrets `KEYSTORE_BASE64`
   (the `.jks` file, base64-encoded) and `KEYSTORE_PASSWORD` (required), plus optional `KEY_ALIAS` and
   `KEY_PASSWORD`. For a local signed build put the key at `keystore/h4control.jks` (git-ignored) and set

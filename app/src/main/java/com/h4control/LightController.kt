@@ -237,7 +237,6 @@ class LightController(context: Context) {
         engine.musicMode.value = enumOrNull<MusicMode>(prefs.musicMode) ?: MusicMode.BASS_FLASH
         music.analyzer.sensitivity = musicSensitivity.value
         engine.musicHitMs.value = prefs.musicHitMs
-        music.onStopped = { stopEffect() }
         // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.
         scope.launch {
             runningAll.collect { r ->
@@ -536,11 +535,10 @@ class LightController(context: Context) {
 
     /** Restart whatever runs (after a setting that is read only at start changed). */
     fun restartCurrent() {
-        when (val r = engine.running.value) {
-            null -> Unit
-            Effect.CUSTOM -> lastCustom?.let { startCustom(config.value.customEffects.firstOrNull { c -> c.id == it.id } ?: it) }
-            else -> startEffect(r)
-        }
+        // The plan, not [EffectsEngine.running]: right after a tap that is still the previous effect.
+        val p = engine.plan ?: return
+        if (p.custom == null) startEffect(p.effect)
+        else startCustom(config.value.customEffects.firstOrNull { it.id == p.custom.id } ?: p.custom)
     }
 
     fun saveCustom(e: CustomEffect) = scope.launch {

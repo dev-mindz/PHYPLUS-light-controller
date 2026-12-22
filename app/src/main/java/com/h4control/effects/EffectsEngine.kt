@@ -4,6 +4,7 @@ import com.h4control.audio.MusicFrame
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.pow
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
 
 /**
  * @param clock wall-clock time in ms; tests pass a virtual clock so recorded frames are exact.
@@ -125,8 +127,10 @@ class EffectsEngine(
 
     internal suspend fun runMorse(t: List<EffectTarget>) {
         val segments = Morse.timeline(_morseText.value)
-        // All lamps send the same text together, in their own colour.
-        fun all(on: Boolean) = t.forEach { emit(it, it.color, if (on) 100f else 0f, allowMulti = false) }
+        // All lamps send the same text together, in their own colour. The Effects tab's toggles do
+        // not touch Morse: inverted, it would light the pauses instead of the signs.
+        fun all(on: Boolean) =
+            t.forEach { emit(it, it.color, if (on) 100f else 0f, allowMulti = false, invertible = false) }
         all(false)
         if (segments.isEmpty()) awaitCancellation()
         delay(Morse.unitMs(morseWpm.value) * 3) // a short dark moment before the first letter
@@ -149,6 +153,10 @@ class EffectsEngine(
     internal val _runningTitle = MutableStateFlow<String?>(null)
     /** Name of what is running, e.g. "5x STROBE" or a custom effect's name. */
     val runningTitle: StateFlow<String?> = _runningTitle
+
+    private val _runningCustomId = MutableStateFlow<String?>(null)
+    /** Id of the custom effect that is running (names need not be unique), null = none. */
+    val runningCustomId: StateFlow<String?> = _runningCustomId
 
     private val _preview = MutableStateFlow<Map<Int, PreviewFrame>>(emptyMap())
     val preview: StateFlow<Map<Int, PreviewFrame>> = _preview
@@ -223,7 +231,11 @@ class EffectsEngine(
     /**
      * @param handOver lamps that this engine drove but [targets] leaves out are left exactly as
      *   they are (another engine takes them over); otherwise they go back to their own light.
+     *
+     * Starts run in the order they were called, so the last one always wins: each call takes its
+     * place in the (fair) lock queue before it returns.
      */
+    @Synchronized
     fun start(
         effect: Effect,
         targets: List<EffectTarget>,
@@ -232,9 +244,11 @@ class EffectsEngine(
         custom: CustomEffect? = null,
         handOver: Boolean = false,
     ) {
-        plan = if (targets.isEmpty()) null else Plan(effect, targets, rows, cols, custom)
-        scope.launch {
+        val mine = if (targets.isEmpty()) null else Plan(effect, targets, rows, cols, custom)
+        plan = mine
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             lock.withLock {
+                yield() // in the queue: the work itself runs on the scope's dispatcher
                 // Start from whatever the lamps show now (solid light or the previous effect).
                 val shown = _preview.value
                 baseline = targets.associate { t ->
@@ -246,9 +260,12 @@ class EffectsEngine(
                 stopLocked(fade = false, keepPlan = true, untouched = if (handOver) dropped.map { it.index }.toSet() else emptySet())
                 if (!handOver) dropped.forEach { out.frame(it.index, out.colorOf(it.index), out.restBrightnessOf(it.index)) }
                 if (targets.isEmpty()) return@withLock
+                // A stop that was still waiting for the lock at our call has cleared the plan since.
+                if (plan == null) plan = mine
                 activeTargets = targets
                 blendMs = effect.spec.blendInMs // smooth effects glide in; strobes start hard
                 blendStart = clock()
+                _runningCustomId.value = custom?.id
                 _running.value = effect
                 _runningTitle.value = custom?.name
                     ?: when (effect) {
@@ -286,6 +303,7 @@ class EffectsEngine(
         val fadeNeeded = fade && (was != null || _padMode.value)
         _running.value = null
         _runningTitle.value = null
+        _runningCustomId.value = null
         _morseCursor.value = -1
         // Morse is on / off signalling: a fade back up would look like one extra flash, so it
         // goes straight back to the normal light (or stays dark when power is off).

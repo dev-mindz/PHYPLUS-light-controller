@@ -11,14 +11,14 @@ import com.h4control.effects.YELLOW
 import kotlinx.coroutines.delay
 
 /**
- * A 20 % marker glow in the lamp's own colour, with a full flash running over the lamps. Built
+ * A 20 % marker glow in the lamp's own colour, with N full flashes running over the lamps. Built
  * around Multicolor (switched on when it is picked): the flash takes the other colour than the
  * glow (yellow ⇄ white). Without it the flash is the lamp's own colour, with Alternate the
  * round's colour.
  */
 internal object CruiseStrobe : EffectSpec(
-    title = "CRUISE STROBE", subtitle = "Marker glow + flash", glyph = Glyph.FLARE, order = 140,
-    flags = ColorFlags(multicolor = true),
+    title = "CRUISE STROBE", subtitle = "Marker glow + #x flash", glyph = Glyph.FLARE, order = 140,
+    flags = ColorFlags(multicolor = true), usesFlashCount = true,
 ) {
     private const val GLOW = 20f
 
@@ -35,12 +35,16 @@ internal object CruiseStrobe : EffectSpec(
             while (true) {
                 for (activeGroup in path) {
                     val flashDur = (periodMs() / 5).coerceIn(35, 110)
-                    path.forEach { g ->
-                        if (g == activeGroup) g.forEach { emit(it, flashColor(it), 100f, allowMulti = false) }
-                        else g.forEach(::glow)
+                    val flashes = flashCount.value
+                    repeat(flashes) { n ->
+                        path.forEach { g ->
+                            if (g == activeGroup) g.forEach { emit(it, flashColor(it), 100f, allowMulti = false) }
+                            else g.forEach(::glow)
+                        }
+                        delay(flashDur)
+                        t.forEach(::glow)
+                        if (n < flashes - 1) delay(flashDur)
                     }
-                    delay(flashDur)
-                    t.forEach(::glow)
                     delay((periodMs() / 3).coerceAtLeast(40))
                 }
                 nextRound()

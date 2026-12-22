@@ -32,5 +32,5 @@ These are the owner's decisions. Do not change them without asking. Tests that p
 - NEVER REMOVE: an effect that does the same as another on the current grid + mode
   (`duplicateOf`, e.g. Sweep/Checker on 1x2, also in Synced) is drawn at 0.35 alpha but stays
   tappable. (It was wrongly removed once.)
-- Sweep = snake over single lamps (2x2: 0,2,3,1); Pulse / Color shift = wave over all lamps.
+- Sweep = snake over single lamps (2x2: 0,2,3,1), Synced = all lamps blink together; Pulse / Color shift = wave over all lamps.
 - Effects, Music and Pads have separate toggles. Pads strobe = Rapid strobe rhythm.

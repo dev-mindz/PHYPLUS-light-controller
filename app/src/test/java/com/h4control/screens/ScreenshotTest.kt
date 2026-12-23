@@ -263,7 +263,15 @@ class ScreenshotTest {
 
     // The owner's phones on their side: Galaxy S9, and a 360 dp wide phone such as the S21.
     @Config(qualifiers = "w846dp-h387dp-land-xhdpi")
-    @Test fun landscapeFitsS9() = assertLandscapeFits("s9")
+    @Test fun landscapeFitsS9() {
+        assertLandscapeFits("s9")
+        compose.onNodeWithText("Morse").performClick()
+        settle()
+        val ranges = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }
+        assertEquals("Morse scrolls", 0f, ranges.max(), 0f)
+        shot("check-landscape-morse-s9")
+    }
 
     @Config(qualifiers = "w800dp-h336dp-land-xhdpi")
     @Test fun landscapeFitsLow() = assertLandscapeFits("low")

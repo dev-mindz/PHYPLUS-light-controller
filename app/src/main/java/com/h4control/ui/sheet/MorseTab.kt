@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -119,7 +120,8 @@ internal fun MorseSpeed(vm: MainViewModel) {
         onValueChange = { vm.c.setMorseWpm(it.roundToInt()) },
         valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
     )
-    SliderEnds("Slow", "Fast")
+    // Landscape: left out, so SOS, Lights off and the speed fit without scrolling (S9).
+    if (LocalSettingsRoom.current == Dp.Infinity) SliderEnds("Slow", "Fast")
 }
 
 @Composable

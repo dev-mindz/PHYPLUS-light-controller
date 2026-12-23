@@ -186,7 +186,7 @@ fun BeamTopBar(
 /**
  * Sentence case for names stored in capitals ("WIG-WAG" → "Wig-wag", "BASS + HATS" → "Bass + hats"),
  * as Material 3 labels use. Abbreviations stay in capitals (SOS, HW); ordinary short words do not
- * ("CENTER OUT" → "Center out", "DOUBLE TAP" → "Double tap").
+ * ("CENTER OUT" → "Center out", "RAPID STROBE" → "Rapid strobe").
  */
 fun displayName(s: String): String =
     s.split(" ").joinToString(" ") { w -> if (w in ABBREVIATIONS) w else w.lowercase() }

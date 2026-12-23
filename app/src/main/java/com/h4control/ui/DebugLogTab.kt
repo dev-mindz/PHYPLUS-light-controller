@@ -103,13 +103,16 @@ internal fun LogTab() {
             }
         }
     }
+    // Landscape: the filter column can scroll under the tabs. The log itself is a card of its own.
+    val filterScroll = rememberScrollState()
+    ScrollEdge(filterScroll)
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
         if (twoPane) {
             // Landscape: the filters stacked in a narrow side column, so the log gets the full height.
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.L)) {
                 // M3 filter chips: as wide as their label, wrapping onto the next line.
                 Column(
-                    Modifier.width(232.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    Modifier.width(232.dp).fillMaxHeight().verticalScroll(filterScroll),
                 ) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                         filters.forEach { (key, label) -> ChoiceChip(label, filter == key) { filter = key } }

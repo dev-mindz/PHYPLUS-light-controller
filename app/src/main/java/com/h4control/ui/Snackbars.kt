@@ -1,5 +1,7 @@
 package com.h4control.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -36,7 +38,11 @@ class BeamSnackbar(private val scope: CoroutineScope) {
 /** Provided by the activity. */
 val LocalSnackbar = staticCompositionLocalOf<BeamSnackbar> { error("No BeamSnackbar provided") }
 
-/** Shows the messages of [LocalSnackbar] here, unless a higher [layer] is open. */
+/**
+ * Shows the messages of [LocalSnackbar] here, unless a higher [layer] is open. Dark like the rest of the
+ * app (owner's choice) instead of M3's light inverse surface; surface-bright keeps it apart from the
+ * buttons underneath.
+ */
 @Composable
 fun BeamSnackbarHost(layer: SnackbarLayer, modifier: Modifier = Modifier) {
     val snackbar = LocalSnackbar.current
@@ -44,5 +50,10 @@ fun BeamSnackbarHost(layer: SnackbarLayer, modifier: Modifier = Modifier) {
         snackbar.layers += layer
         onDispose { snackbar.layers -= layer }
     }
-    if (snackbar.layers.maxOrNull() == layer) SnackbarHost(snackbar.state, modifier)
+    if (snackbar.layers.maxOrNull() == layer) {
+        SnackbarHost(snackbar.state, modifier) { data ->
+            val scheme = MaterialTheme.colorScheme
+            Snackbar(data, containerColor = scheme.surfaceBright, contentColor = scheme.onSurface, actionColor = scheme.primary)
+        }
+    }
 }

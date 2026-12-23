@@ -10,6 +10,19 @@ The app id changed from `com.h4control` to `com.devmindz.beamctl` to get ready f
 
 Later versions update normally again.
 
+- Settings: with 3 or more columns the lamp tiles have no pencil, so the names fit. Hold a tile to rename
+  it, as on the main screen; hold and drag still swaps two lamps.
+- Settings: the color code of a custom accent color can be typed. A wrong or too dark code turns the field
+  red and "Use" stays off.
+- Settings: black text on the red, pink, purple and blue accent colors.
+- Settings: "Connected" is plain text with a green dot, so it no longer looks like a button. While it
+  scans, the button says "Stop scan" with a stop icon.
+- Debug: "Clear log" asks first.
+- Messages at the bottom are dark, like the rest of the app.
+- Settings, Debug and the custom effect editor: a line under the title bar once the page is scrolled.
+- Same look everywhere: round chips, the same outline on - and +, presets fade as a whole when the app
+  is locked, and landscape has the same 16 dp side margin on every screen.
+- The app writes "Color" everywhere (was a mix of "Color" and "Colour").
 - Bluetooth: when Bluetooth comes back on, the lamps reconnect right away instead of after up to 15 seconds.
 - Settings: a damaged settings file no longer crashes the app at every start; it goes back to the defaults.
 - Background: when Android refuses the microphone part of the background service, effects keep their

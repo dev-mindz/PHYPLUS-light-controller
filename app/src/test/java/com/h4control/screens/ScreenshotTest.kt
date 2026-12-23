@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.ViewModelProvider
@@ -36,6 +38,7 @@ import com.h4control.MainActivity
 import com.h4control.TestRunner
 import com.h4control.audio.MusicFrame
 import com.h4control.ble.AdvertData
+import com.h4control.ble.BleLog
 import com.h4control.ble.BulbFingerprint
 import com.h4control.ble.BulbReport
 import com.h4control.ble.CharacteristicDump
@@ -55,6 +58,7 @@ import com.h4control.ui.DefaultAccent
 import com.h4control.ui.H4Theme
 import com.h4control.ui.LightGrid
 import com.h4control.ui.MainViewModel
+import com.h4control.ui.SetupScreen
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -774,7 +778,7 @@ class ScreenshotTest {
         blueAccent()
         compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
         settle()
-        compose.onNodeWithText("Accent colour").performScrollTo()
+        compose.onNodeWithText("Accent color").performScrollTo()
         shot("accent")
     }
 
@@ -783,8 +787,112 @@ class ScreenshotTest {
         launch()
         compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
         settle()
-        compose.onNodeWithContentDescription("Custom colour").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Custom color").performScrollTo().performClick()
         shot("check-accent-dialog")
+        // The colour code can be typed: a wrong or too dark one blocks Use, a good one is used exactly.
+        val field = compose.onNodeWithText("Color code")
+        for (wrong in listOf("#12", "#000000")) {
+            field.performTextReplacement(wrong)
+            settle()
+            compose.onNodeWithText("Use").assertIsNotEnabled()
+        }
+        shot("check-accent-dialog-wrong")
+        field.performTextReplacement("ff5fa3")
+        settle()
+        compose.onNodeWithText("Use").assertIsEnabled().performClick()
+        runBlocking { withTimeout(5_000) { c.config.first { it.accent == 0xFFFF5FA3.toInt() } } }
+    }
+
+    private fun openSettings() {
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+    }
+
+    // Narrow lamp tiles (1x4): no pencil, whole names, and a hold renames, on assigned and empty tiles.
+    // A tap still only picks the tile.
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun narrowMappingTiles() {
+        launch()
+        runBlocking { c.setGrid(1, 4).join() }
+        try {
+            narrowTiles()
+        } finally {
+            runBlocking { c.setGrid(1, 2).join() } // the grid outlives the test
+        }
+    }
+
+    private fun narrowTiles() {
+        // The screen on its own: Robolectric never settles with the rename dialog (a text field) open.
+        val renamed = mutableListOf<Int>()
+        scenario!!.onActivity { a ->
+            val vm = ViewModelProvider(a)[MainViewModel::class.java]
+            a.setContent { H4Theme { SetupScreen(vm, focusSlot = null, onDone = {}, onEdit = { renamed += it.index }) } }
+        }
+        settle()
+        compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Rename").assertDoesNotExist()
+        shot("check-settings-1x4")
+        fun tile(n: Int) = compose.onNode(hasText("Light $n") and hasClickAction())
+        fun hold(n: Int, dx: Float) {
+            tile(n).performTouchInput {
+                down(center)
+                advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+                if (dx > 0f) repeat(4) { moveBy(Offset(dx / 4, 0f)) }
+                up()
+            }
+            settle()
+        }
+        hold(1, 0f)
+        hold(1, 4f) // a trembling finger
+        hold(4, 0f) // an empty tile
+        assertEquals(listOf(0, 0, 3), renamed)
+        // The holds did not also pick a tile; a tap does.
+        compose.onNodeWithText("Pick device").assertDoesNotExist()
+        tile(4).performClick()
+        settle()
+        compose.onNodeWithText("Pick device").assertExists()
+        // A real drag still swaps the lamps: one tile further is 76 dp + 8 dp gap, at 2 px per dp.
+        hold(1, 168f)
+        assertEquals(3, renamed.size)
+        runBlocking { withTimeout(5_000) { c.config.first { it.slots[0].mac == right && it.slots[1].mac == left } } }
+    }
+
+    // The line under the title bar shows once the page is scrolled.
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun settingsScrolled() {
+        launch()
+        openSettings()
+        compose.onNodeWithText("Source").performScrollTo()
+        shot("check-settings-scrolled")
+    }
+
+    // Locked: presets, color temperature and brightness all fade as a whole.
+    @Test fun lockedControls() {
+        launch()
+        scenario!!.onActivity { ViewModelProvider(it)[MainViewModel::class.java].locked.value = true }
+        shot("check-locked")
+        scenario!!.onActivity { ViewModelProvider(it)[MainViewModel::class.java].locked.value = false }
+    }
+
+    // Clear log asks first.
+    @Test fun clearLogAsks() {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        compose.onNodeWithText("Open log").performClick()
+        settle()
+        BleLog.info("keep me")
+        compose.onNodeWithContentDescription("Clear log").performClick()
+        shot("check-clear-log")
+        compose.onNodeWithText("Cancel").performClick()
+        settle()
+        assertTrue(BleLog.snapshot().any { it.toString().contains("keep me") })
+        compose.onNodeWithContentDescription("Clear log").performClick()
+        settle()
+        compose.onNodeWithText("Clear").performClick()
+        settle()
+        assertTrue(BleLog.snapshot().none { it.toString().contains("keep me") })
+        runBlocking { c.setDebug(false).join() }
     }
 
     // Checks: messages are snackbars, above the Effects button on the main screen ...

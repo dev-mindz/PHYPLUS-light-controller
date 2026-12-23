@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -103,8 +104,11 @@ private fun DeviceList(
 ) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
+    val list = rememberLazyListState()
+    ScrollEdge(list)
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = list,
         contentPadding = PaddingValues(start = Space.Screen, end = Space.Screen, bottom = Space.XXL),
         verticalArrangement = Arrangement.spacedBy(Space.Gutter),
     ) {
@@ -119,7 +123,7 @@ private fun DeviceList(
                 Row(Modifier.padding(top = Space.M), verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalButton(onClick = onScan) {
                         IconLabel(
-                            if (scanning) Sym.BluetoothSearching else Sym.Bluetooth,
+                            if (scanning) Sym.Stop else Sym.Bluetooth,
                             if (scanning) "Stop scan" else "Scan all devices",
                         )
                     }
@@ -215,7 +219,9 @@ private fun ReportView(r: BulbReport) {
     val text = remember(r) { BulbReportFormat.text(r) }
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+    val scroll = rememberScrollState()
+    ScrollEdge(scroll)
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.Screen)) {
         // The name is the top bar title (DebugScreen); its back arrow returns to the device list.
         Text(r.mac, style = type.bodyMedium, color = scheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
         VGap(Space.M)

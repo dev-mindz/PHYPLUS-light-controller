@@ -48,7 +48,9 @@ internal fun TestTab(vm: MainViewModel) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+    val scroll = rememberScrollState()
+    ScrollEdge(scroll)
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.Screen)) {
         // While the test runs the step card moves to the top, so question and answers fit on screen.
         if (!st.running) {
             SectionHeader("Test sequence", top = Space.S)
@@ -58,7 +60,7 @@ internal fun TestTab(vm: MainViewModel) {
             )
             VGap(Space.S)
             listOf(
-                "Model query", "Brightness ramp per colour", "Low end", "Off byte 0x00 / 0x01", "Colour check",
+                "Model query", "Brightness ramp per color", "Low end", "Off byte 0x00 / 0x01", "Color check",
                 "Write speed", "Strobe 5 / 10 / 20 Hz", "Firmware flash", "Summary",
             ).forEachIndexed { i, step ->
                 Row(Modifier.padding(vertical = 2.dp)) {

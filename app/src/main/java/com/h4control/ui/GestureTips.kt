@@ -14,7 +14,7 @@ internal fun GestureTips(onDismiss: () -> Unit) {
         title = { Text("Gestures") },
         text = {
             Text(
-                "Hold colour or brightness to slide · hold a preset to save · triple-tap the background " +
+                "Hold color or brightness to slide · hold a preset to save · triple-tap the background " +
                     "for panic reset · hold the lock 3 s to lock",
             )
         },

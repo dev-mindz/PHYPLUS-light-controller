@@ -64,7 +64,7 @@ internal fun PadsToggles(vm: MainViewModel, landscape: Boolean = false) {
                 if (padsInvert) " Lights off otherwise." else " Lights on otherwise."
             padsInvert -> "Lights off. Hold a pad = that light ON."
             else -> "Lights on. Hold a pad = that light OFF."
-        } + " Multi-touch works; colours from the main screen.",
+        } + " Multi-touch works; colors from the main screen.",
         Modifier.padding(top = Space.S),
     )
     if (landscape) {

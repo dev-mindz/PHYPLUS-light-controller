@@ -100,7 +100,7 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
     ColorToggles(vm.c.engine.effectToggles) { t, on -> vm.setEffectToggle(t, on) }
     val hint = listOfNotNull(
         "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
-        "Alternate: every round swaps colour (yellow round, then white round).".takeIf { alternate },
+        "Alternate: every round swaps color (yellow round, then white round).".takeIf { alternate },
         "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
     )
     hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }

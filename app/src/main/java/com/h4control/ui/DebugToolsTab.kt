@@ -70,7 +70,9 @@ internal fun ToolsTab(vm: MainViewModel) {
     fun quick(build: (max: Boolean) -> ByteArray) =
         targets().forEach { mac -> vm.c.debugTools.sendRaw(mac, build(links[mac]?.isMax == true)) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+    val scroll = rememberScrollState()
+    ScrollEdge(scroll)
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.Screen)) {
         // ------------------------------------------------ lamps
         SectionHeader("Lamps", top = Space.S)
         if (assigned.isEmpty()) Text("No lamps assigned yet.", style = type.bodyMedium, color = scheme.onSurfaceVariant)

@@ -12,6 +12,8 @@
   clean stop, name rules, look-alike detection (Chase = Wig-wag on 1x2).
 - Screenshots: `screens/ScreenshotTest.kt` (Robolectric + Roborazzi, demo mode) runs only with
   `-Pscreenshots`; let CI (Screenshots workflow) do it. Robolectric does not capture dialogs.
+  A text field in a dialog keeps Robolectric busy forever (AppNotIdle) unless it has a fixed width: test the
+  screen with `setContent` and a fake callback instead of opening the rename dialog.
   Send the owner every screenshot you look at.
 - Real hardware: the owner tests the preview APK ("BeamCtl Pre"; from `dev` a public pre-release, from other branches a draft: GitHub login needed) on his phone. Kingto is untested
   on hardware.

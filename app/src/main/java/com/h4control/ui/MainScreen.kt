@@ -362,7 +362,7 @@ fun MainScreen(
         }
         // Landscape: under the lamps on the left pane, so the right pane fits without scrolling.
         val colorTemp: @Composable ColumnScope.() -> Unit = {
-            SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.L)
+            SectionHeader("Color temperature", hint = "Hold to slide", top = Space.L)
             ColorTempControl(
                 value = focusState().color,
                 enabled = lightEnabled,

@@ -44,7 +44,7 @@ data class Step(val type: StepType, val target: Target = Target.All, val value: 
 }
 
 /** Colour choices offered for the COLOR block. */
-val COLOR_CHOICES = listOf(-1 to "LAMP COLOUR", 100 to "WHITE", 50 to "MIX", 0 to "YELLOW")
+val COLOR_CHOICES = listOf(-1 to "LAMP COLOR", 100 to "WHITE", 50 to "MIX", 0 to "YELLOW")
 
 /** WAIT choices in ms. */
 val WAIT_CHOICES = listOf(50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000)

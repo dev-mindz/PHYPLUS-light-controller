@@ -80,8 +80,11 @@ private val OUTLINE_VARIANT = Color(0xFF2A2A33)
 private val INFO_BLUE = Color(0xFF7DB7FF)
 private val ERROR = Color(0xFFEF4444)
 
-/** Black or white, whichever reads better on [bg]. */
-fun contentColorOn(bg: Color): Color = if (bg.luminance() > 0.36f) Color.Black else Color.White
+/**
+ * Black or white, whichever has the higher contrast on [bg]. Both are equal (4.6:1) at a luminance of
+ * 0.179, so the red, pink, purple and blue accents get black text.
+ */
+fun contentColorOn(bg: Color): Color = if (bg.luminance() > 0.179f) Color.Black else Color.White
 
 /**
  * Dark Material 3 colour scheme built around [accent]. The accent itself is the primary colour

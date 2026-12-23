@@ -171,9 +171,9 @@ class TestRunner(private val c: LightController) {
         ready.forEach { m -> note("$m isMax=${c.bus.links.value[m]?.isMax} highlight=${c.bus.links.value[m]?.supportsHighLight}") }
 
         // 2 -----------------------------------------------------------------
-        step("Smooth brightness ramp 0 to 100 % per colour")
+        step("Smooth brightness ramp 0 to 100 % per color")
         val seq2 = BleLog.version.value
-        check("ramp", "Did the brightness rise smoothly from dark to full on all 3 colours?",
+        check("ramp", "Did the brightness rise smoothly from dark to full on all 3 colors?",
             listOf("SMOOTH", "STEPPY", "JUMPY", "NOT SURE")) {
             for ((label, color) in listOf("6000K" to 100f, "4300K" to 50f, "3000K" to 0f)) {
                 _state.update { it.copy(step = "$stepNo/$totalSteps  Ramp $label") }
@@ -209,7 +209,7 @@ class TestRunner(private val c: LightController) {
         }
 
         // 5 -----------------------------------------------------------------
-        step("Colour check")
+        step("Color check")
         check("mix", "4300K mix at 100 %. Does it look between white and yellow?") {
             send(ready, 50f, 100f); delay(400)
         }

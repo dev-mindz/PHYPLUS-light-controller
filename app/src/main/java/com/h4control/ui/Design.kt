@@ -1,5 +1,7 @@
 package com.h4control.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,9 +26,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -181,6 +186,16 @@ fun BeamTopBar(
             titleContentColor = MaterialTheme.colorScheme.onSurface,
         ),
     )
+}
+
+/**
+ * Line between a pinned part (title bar, tabs) and the content that scrolls under it. Only visible once
+ * one of [scrolls] is away from its top, like the line under the preview card in the effects sheet.
+ */
+@Composable
+fun ScrollEdge(vararg scrolls: ScrollableState) {
+    val edge by animateFloatAsState(if (scrolls.any { it.canScrollBackward }) 1f else 0f, label = "edge")
+    HorizontalDivider(Modifier.graphicsLayer { alpha = edge }, color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /**

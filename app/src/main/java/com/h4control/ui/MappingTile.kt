@@ -2,6 +2,8 @@ package com.h4control.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -9,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,11 +26,20 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.h4control.ble.LinkState
 import com.h4control.data.Slot
 
+/**
+ * One lamp of the grid in Settings. Tap = pick it for a device, hold = rename. An assigned tile can also
+ * be dragged, so there the caller's [modifier] handles the hold; here it is only offered to TalkBack.
+ * [compact] (3+ columns): no pencil and less padding, so the name fits; renaming is then the hold only.
+ */
 @Composable
 internal fun MappingTile(
     slot: Slot,
@@ -38,9 +51,9 @@ internal fun MappingTile(
     modifier: Modifier,
     onClick: () -> Unit,
     onEdit: () -> Unit,
-    onBlink: () -> Unit,
 ) {
     val h = if (compact) 64.dp else 80.dp
+    val start = if (compact) Space.S else Space.L
     if (slot.mac == null) {
         Row(
             modifier
@@ -54,56 +67,98 @@ internal fun MappingTile(
                         style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))),
                     )
                 }
-                .clickable(onClick = onClick)
-                .padding(start = Space.L),
+                .combinedClickable(onClick = onClick, onLongClick = onEdit, onLongClickLabel = "Rename")
+                .padding(start = start, end = if (compact) start else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                // One line, cut in the middle: device names like "KLightPlus117A2B" are one long word
-                // and lamps often differ only at the end. The full name is in the rename dialog.
-                Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    color = H4.Text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                Text(if (targeted) "Pick a device below" else "Tap to assign", color = if (targeted) H4.Accent else H4.Muted,
-                    style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            IconButton(onClick = onEdit) { Icon(Sym.Edit, "Rename", tint = H4.Muted) }
+            TileTexts(
+                name = slot.name,
+                detail = when {
+                    compact -> if (targeted) "Pick device" else "Assign"
+                    targeted -> "Pick a device below"
+                    else -> "Tap to assign"
+                },
+                detailColor = if (targeted) H4.Accent else H4.Muted,
+                compact = compact,
+                modifier = Modifier.weight(1f),
+            )
+            if (!compact) IconButton(onClick = onEdit) { Icon(Sym.Edit, "Rename", tint = H4.Muted) }
         }
     } else {
-        Row(
-            modifier
-                .height(h)
-                .card(fill = if (targeted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(onClick = onClick)
-                .padding(start = Space.L, end = Space.XS),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val dot: @Composable () -> Unit = {
             Dot(when (link) {
                 LinkState.READY -> H4.Green
                 LinkState.CONNECTING -> H4.Warn
                 else -> H4.Red
             })
-            Gap(Space.M)
-            Column(Modifier.weight(1f)) {
-                // One line, cut in the middle: device names like "KLightPlus117A2B" are one long word
-                // and lamps often differ only at the end. The full name is in the rename dialog.
-                Text(slot.name, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    color = H4.Text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                Text(
-                    when (blinkState) {
-                        "connecting" -> "connecting…"
-                        "blinking" -> "blinking…"
-                        "failed" -> "blink failed"
-                        else -> deviceName ?: ("…" + slot.mac.takeLast(5))
-                    },
-                    color = if (blinkState != null) H4.Accent else H4.Muted, style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
-                )
+        }
+        Row(
+            modifier
+                .height(h)
+                .card(fill = if (targeted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                .semantics { onLongClick("Rename") { onEdit(); true } }
+                .clickable(onClick = onClick)
+                .padding(start = start, end = if (compact) start else Space.XS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!compact) {
+                dot()
+                Gap(Space.M)
             }
+            TileTexts(
+                name = slot.name,
+                detail = when (blinkState) {
+                    "connecting" -> "connecting…"
+                    "blinking" -> "blinking…"
+                    "failed" -> "blink failed"
+                    else -> deviceName ?: ("…" + slot.mac.takeLast(5))
+                },
+                detailColor = if (blinkState != null) H4.Accent else H4.Muted,
+                compact = compact,
+                modifier = Modifier.weight(1f),
+                dot = if (compact) dot else null,
+            )
             // No lamp / blink icon here (owner's choice): the list is obviously lamps and the name needs the room.
             // Blink stays in the lamp's edit dialog.
-            IconButton(onClick = onEdit) {
+            if (!compact) IconButton(onClick = onEdit) {
                 Icon(Sym.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))
             }
         }
+    }
+}
+
+/**
+ * Name and a small line under it. One line each, cut in the middle: device names like "KLightPlus117A2B"
+ * are one long word and lamps often differ only at the end. The full name is in the rename dialog.
+ * [compact]: centred with the link [dot] before the name, and the text shrinks before it is cut.
+ */
+@Composable
+private fun TileTexts(
+    name: String,
+    detail: String,
+    detailColor: Color,
+    compact: Boolean,
+    modifier: Modifier,
+    dot: (@Composable () -> Unit)? = null,
+) {
+    val type = MaterialTheme.typography
+    if (!compact) {
+        Column(modifier) {
+            Text(name, style = type.titleMedium, color = H4.Text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            Text(detail, style = type.labelSmall, color = detailColor, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+        }
+        return
+    }
+    @Composable
+    fun shrinking(text: String, style: TextStyle, color: Color) = BasicText(
+        text, style = style.copy(color = color), maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize),
+    )
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.XS)) {
+            dot?.invoke()
+            shrinking(name, type.titleSmall, H4.Text)
+        }
+        shrinking(detail, type.labelSmall, detailColor)
     }
 }

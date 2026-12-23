@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -220,7 +221,7 @@ fun MaxContentWidth(content: @Composable () -> Unit) {
 /** Landscape two-pane layout: wider than tall and at least 600 dp wide. */
 val BoxWithConstraintsScope.twoPane: Boolean get() = maxWidth > maxHeight && maxWidth >= 600.dp
 
-/** M3 filter chip used as a single choice: a check icon when selected. */
+/** M3 filter chip used as a single choice: a check icon when selected. Round, like every chip in the app. */
 @Composable
 fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
@@ -230,15 +231,15 @@ fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
         leadingIcon = if (selected) {
             { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
         } else null,
+        shape = CircleShape,
     )
 }
 
 /**
  * [-] value [+] with outlined icon buttons, and an optional [label] on the left (then the row
  * takes the width it is given). Used for flashes per burst, grid rows / columns and the custom
- * effect editor; the parameters keep each one's own look.
- * @param onSurfaceButtons explicit on-surface icon and outline colours, for screens without a
- *   Surface around them (Settings: the default content colour there was black on black).
+ * effect editor. The buttons look the same everywhere: white icon, grey outline, both faded at the
+ * lowest / highest value.
  */
 @Composable
 fun BeamStepper(
@@ -254,32 +255,28 @@ fun BeamStepper(
     valueStyle: TextStyle = MaterialTheme.typography.titleLarge,
     valueColor: Color = H4.Accent,
     valueWidth: Dp = 40.dp,
-    onSurfaceButtons: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (label != null) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
         }
-        StepButton(onDec, canDec, onSurfaceButtons) { Icon(Sym.Remove, decDescription) }
+        StepButton(onDec, canDec) { Icon(Sym.Remove, decDescription) }
         Text(value, style = valueStyle, color = valueColor, textAlign = TextAlign.Center, modifier = Modifier.width(valueWidth))
-        StepButton(onInc, canInc, onSurfaceButtons) { Icon(Sym.Add, incDescription) }
+        StepButton(onInc, canInc) { Icon(Sym.Add, incDescription) }
     }
 }
 
 @Composable
-private fun StepButton(onClick: () -> Unit, enabled: Boolean, onSurface: Boolean, content: @Composable () -> Unit) {
-    if (onSurface) {
-        val scheme = MaterialTheme.colorScheme
-        OutlinedIconButton(
-            onClick = onClick, enabled = enabled,
-            colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = scheme.onSurface),
-            border = BorderStroke(1.dp, if (enabled) scheme.outline else scheme.outline.copy(alpha = 0.38f)),
-            content = content,
-        )
-    } else {
-        OutlinedIconButton(onClick = onClick, enabled = enabled, content = content)
-    }
+private fun StepButton(onClick: () -> Unit, enabled: Boolean, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedIconButton(
+        onClick = onClick, enabled = enabled,
+        // Explicit: Settings has no Surface around it, so the default content colour was black on black.
+        colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = scheme.onSurface),
+        border = BorderStroke(1.dp, if (enabled) scheme.outline else scheme.outline.copy(alpha = 0.38f)),
+        content = content,
+    )
 }
 
 /**

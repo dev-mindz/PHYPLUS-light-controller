@@ -15,18 +15,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,8 +51,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -70,9 +80,9 @@ fun AccentColorSetting(
     val currentColor = current?.let { Color(it) } ?: DefaultAccent
     val isPreset = AccentPresets.any { it.second.toArgb() == currentColor.toArgb() }
 
-    SectionHeader("Accent colour", top = top)
+    SectionHeader("Accent color", top = top)
     SupportingText(
-        "Colour of buttons, switches and highlights. Lamp colours on screen stay true.",
+        "Color of buttons, switches and highlights. Lamp colors on screen stay true.",
         Modifier.padding(bottom = Space.M),
     )
     FlowRow(
@@ -93,7 +103,7 @@ fun AccentColorSetting(
             ),
             selected = !isPreset,
             check = Color.White,
-            label = "Custom colour",
+            label = "Custom color",
             plus = isPreset,
         ) {
             val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(currentColor.toArgb(), it) }
@@ -139,8 +149,8 @@ private fun Swatch(
 }
 
 /**
- * Hue / saturation / brightness picker (Material 3 dialog): a tonal preview card with the hex and a
- * real filled button in the colour, then three sliders whose tracks show the colour range they
+ * Hue / saturation / brightness picker (Material 3 dialog): the colour with its code and an example
+ * button on top (the code can be typed; a wrong one turns the field red and disables Use), then three sliders whose tracks show the colour range they
  * pick from.
  */
 @Composable
@@ -153,8 +163,17 @@ private fun CustomAccentDialog(
     onDismiss: () -> Unit,
 ) {
     fun hsvColor(h: Float, s: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
-    val picked = hsvColor(hue, sat, value)
-    val hex = "#%06X".format(picked.toArgb() and 0xFFFFFF)
+    // What the field shows. The sliders rewrite it, so a valid code is always the picked colour itself,
+    // without the rounding of a trip through hue / saturation / brightness.
+    var code by remember { mutableStateOf(colorCode(hsvColor(hue, sat, value).toArgb())) }
+    val typed = parseColorCode(code)
+    val tooDark = typed != null && isTooDark(typed)
+    val picked = if (typed != null && !tooDark) Color(typed) else hsvColor(hue, sat, value)
+    fun slide(h: Float, s: Float, v: Float) {
+        code = colorCode(hsvColor(h, s, v).toArgb())
+        onChange(h, s, v)
+    }
+    val focus = LocalFocusManager.current
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
 
@@ -162,49 +181,84 @@ private fun CustomAccentDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(Corner.XL),
         containerColor = scheme.surfaceContainerHigh,
-        title = { Text("Custom accent colour") },
+        title = { Text("Custom accent color") },
         text = {
             // M3: dialog content scrolls when it does not fit (landscape phones).
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.L))
-                        .background(scheme.surfaceContainerHighest).padding(Space.L),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(picked))
-                    Gap(Space.L)
-                    Column(Modifier.weight(1f)) {
-                        Text(hex, style = type.titleMedium, color = scheme.onSurface)
-                        Text("Preview", style = type.bodySmall, color = scheme.onSurfaceVariant)
-                    }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(picked))
+                    Gap(Space.M)
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { text ->
+                            code = text.filterNot { it.isWhitespace() }.uppercase().take(7)
+                            parseColorCode(code)?.takeUnless(::isTooDark)?.let { argb ->
+                                val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(argb, it) }
+                                onChange(hsv[0], hsv[1], hsv[2])
+                            }
+                        },
+                        label = { Text("Color code", maxLines = 1) },
+                        isError = typed == null || tooDark,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false,
+                            keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                        // Fixed: room for the code, and the rest of the row stays put while typing.
+                        modifier = Modifier.width(128.dp),
+                    )
+                    Spacer(Modifier.weight(1f))
                     Button(
                         onClick = {},
+                        contentPadding = PaddingValues(horizontal = Space.L),
                         colors = ButtonDefaults.buttonColors(containerColor = picked, contentColor = contentColorOn(picked)),
-                    ) { Text("Button") }
+                    ) { Text("Button", maxLines = 1) }
+                }
+                if (typed == null || tooDark) {
+                    Text(
+                        if (tooDark) "Too dark to read on the dark background." else "Use # and 6 characters: 0-9 and A-F, like #FACC15.",
+                        style = type.bodySmall, color = scheme.error, modifier = Modifier.padding(top = Space.XS),
+                    )
                 }
                 PickerSlider(
                     "Hue", "${hue.roundToInt()}°", hue / 360f, picked,
                     track = (0..6).map { hsvColor(it * 60f % 360f, 1f, 1f) },
                     top = Space.L,
-                ) { onChange(it * 360f, sat, value) }
+                ) { slide(it * 360f, sat, value) }
                 PickerSlider(
                     "Saturation", "${(sat * 100).roundToInt()} %", sat, picked,
                     track = listOf(hsvColor(hue, 0f, value), hsvColor(hue, 1f, value)),
-                ) { onChange(hue, it.coerceAtLeast(0.05f), value) }
+                ) { slide(hue, it.coerceAtLeast(0.05f), value) }
                 PickerSlider(
                     "Brightness", "${(value * 100).roundToInt()} %", value, picked,
                     track = listOf(hsvColor(hue, sat, 0f), hsvColor(hue, sat, 1f)),
-                ) { onChange(hue, sat, it.coerceAtLeast(0.35f)) }
+                ) { slide(hue, sat, it.coerceAtLeast(MIN_ACCENT_VALUE)) }
                 SupportingText(
-                    "Very dark colours are limited so buttons stay readable on the dark background.",
+                    "Very dark colors are limited so buttons stay readable on the dark background.",
                     Modifier.padding(top = Space.S),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onUse(picked) }) { Text("Use") } },
+        confirmButton = { TextButton(onClick = { onUse(picked) }, enabled = typed != null && !tooDark) { Text("Use") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+/** Darkest accent (HSV value) that still reads on the near-black background. */
+private const val MIN_ACCENT_VALUE = 0.35f
+
+/** "#RRGGBB" of a colour. */
+internal fun colorCode(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
+
+/** Opaque ARGB of a typed "#RRGGBB" (the # may be left out), or null when it is not a colour code. */
+internal fun parseColorCode(text: String): Int? =
+    text.removePrefix("#").takeIf { hex -> hex.length == 6 && hex.all { it in '0'..'9' || it in 'A'..'F' || it in 'a'..'f' } }
+        ?.let { it.toInt(16) or (0xFF shl 24) }
+
+/** Darker than the brightness slider allows. */
+internal fun isTooDark(argb: Int): Boolean =
+    maxOf(argb shr 16 and 0xFF, argb shr 8 and 0xFF, argb and 0xFF) < (MIN_ACCENT_VALUE * 255).toInt()
 
 /**
  * One picker slider: title + value, and the Material 3 Expressive slider (split track, bar handle,

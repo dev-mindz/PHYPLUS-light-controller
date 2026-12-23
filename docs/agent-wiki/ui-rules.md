@@ -13,6 +13,12 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Lamp preview card (88 dp) pinned at the top of every tab.
 - Scroll divider under that card: full width, edge to edge like the tab row line (owner 2026-12-23). In landscape
   it starts at the right pane. Music sliders in order: Sensitivity, Hit length, Sync delay.
+- Same line under the title bar (or Debug's tabs) of Settings, Debug and the effect editor: `ScrollEdge(scroll)`
+  in `Design.kt`, only visible once scrolled.
+- Chips are round (`CircleShape`), - / + come from `BeamStepper` (grey outline, faded at the limit), a locked
+  control fades as a whole (alpha before the background). Side margin 16 dp (`Space.Screen`), also in landscape.
+- UI text says "Color", never "Colour" (owner 2026-12-23). Status text is a dot + plain text, not a pill.
+- Text on an accent or lamp colour: `contentColorOn` (highest contrast; black on every accent preset).
 - Main screen order: presets, colour temp, brightness. Names in sentence case.
 - Landscape = two panes (no portrait lock). Max content width 640 dp. 48 dp touch targets.
 - Main-screen bulb: lit only when the lamp is connected (`LinkState.READY`) and gives light; else always
@@ -20,10 +26,12 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Settings bottom: Debug switch keeps its screen position when hint texts appear (scroll is
   corrected, measured with `positionInRoot`: `boundsInRoot` is 0 off screen); "Debug screen" / "Test sequence" buttons under it, only while Debug mode
   is on (#9); version line + "Source" opens the repo.
+- Settings mapping tiles with 3+ columns: no pencil. Hold = rename, hold + drag = swap; a still release arrives
+  as the tile's click, a trembling one as the end of the drag.
 - Lamp tiles narrower than 136 dp (3+ columns): no edit pencil (hold = rename). Tiles lower than
   132 dp (2+ rows): smaller bulb, one-line name that auto-shrinks, no "Not assigned" line. Lower
   than 88 dp (landscape, 2+ rows): bulb and name side by side.
-- Messages = M3 snackbars, never Toasts: `LocalSnackbar.current.show(text)` (`ui/Snackbars.kt`). The
+- Messages = M3 snackbars, dark (surface-bright; owner 2026-12-23), never Toasts: `LocalSnackbar.current.show(text)` (`ui/Snackbars.kt`). The
   sheet and the effect editor are windows of their own, so each has a `BeamSnackbarHost`; a new
   full-window layer needs one too. They sit above Stop / the Effects button, never over it.
 - Sliders keep the M3 Expressive shape. Custom colours (accent dialog) paint a gradient through the

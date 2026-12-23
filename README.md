@@ -58,9 +58,9 @@ Not confirmed on real hardware yet.
 |---|---|---|
 | <img src="docs/screenshots/music.png" width="250" alt="Music mode"> | <img src="docs/screenshots/morse.png" width="250" alt="Morse code"> | <img src="docs/screenshots/connect.png" width="250" alt="BLE and grid setup"> |
 
-| Accent colour setting | Main screen, blue accent |
+| Accent color setting | Main screen, blue accent |
 |---|---|
-| <img src="docs/screenshots/accent.png" width="250" alt="Accent colour setting"> | <img src="docs/screenshots/main-accent.png" width="250" alt="Main screen with a blue accent"> |
+| <img src="docs/screenshots/accent.png" width="250" alt="Accent color setting"> | <img src="docs/screenshots/main-accent.png" width="250" alt="Main screen with a blue accent"> |
 
 Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
 
@@ -68,7 +68,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 
 **Main screen**
 - Grid of lamps (1x2, 2x2, 1x4 or custom), with connection status and brightness per lamp.
-- Colour temperature 6000K / 4300K / 3000K, or hold for a slider with any shade between white and yellow.
+- Color temperature 6000K / 4300K / 3000K, or hold for a slider with any shade between white and yellow.
 - Brightness 100 / 75 / 50 / 25 %, or hold for a slider.
 - Four user presets (P1–P4): hold to save the whole current state (lights on/off, colour and brightness
   per light, the running effect, music mode or Morse text and the effect settings), tap to bring it all back.
@@ -114,8 +114,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 **Setup & debug**
 - Scan for service `FF01` and Kingto lamps (or "Show all"), stable list, sort by signal, Blink to identify a lamp,
   drag to swap lamps, names per slot.
-- Material 3 design (dark): 8 dp spacing grid, M3 type scale, app bars and components, Material Symbols (Rounded) icons. Pick the accent colour in Settings: amber (default), eight other presets or any
-  custom colour (hue / saturation / brightness). Lamp colours on screen always stay true.
+- Material 3 design (dark): 8 dp spacing grid, M3 type scale, app bars and components, Material Symbols (Rounded) icons. Pick the accent color in Settings: amber (default), eight other presets or any
+  custom color (hue / saturation / brightness, or type its color code). Lamp colors on screen always stay true.
 - Debug mode: live BLE log (TX/RX/CONN/ERR), raw hex console, speed test, test sequence with report,
   crash log, everything shareable as a text file.
 - Diagnose a bulb (debug screen, Diagnose tab): scans every Bluetooth device, reads the advertisement and

@@ -95,7 +95,7 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
     // Music mode's own Multicolor / Alternate / Invert (independent of the effects tab, like the pads).
     ColorToggles(vm.c.engine.musicToggles) { t, on -> vm.setMusicToggle(t, on) }
     SupportingText(
-        "Multicolor: every kick swaps white / yellow. Alternate: colour swaps every kick for all lights. " +
+        "Multicolor: every kick swaps white / yellow. Alternate: color swaps every kick for all lights. " +
             "Invert: lights stay on and the beat switches them off.",
         Modifier.padding(top = Space.S),
     )

@@ -103,6 +103,7 @@ fun PresetRow(
                 Modifier
                     .weight(1f)
                     .height(56.dp) // same height as colour temperature and brightness
+                    .alpha(if (enabled) 1f else 0.4f) // locked: the whole button fades, as in HoldSlider
                     .clip(shape)
                     .background(bg)
                     .combinedClickable(
@@ -118,7 +119,6 @@ fun PresetRow(
                             confirm = n
                         },
                     )
-                    .alpha(if (enabled) 1f else 0.4f)
                     .semantics {
                         contentDescription = "Preset ${n + 1}: " + when {
                             p == null -> "empty"
@@ -142,7 +142,7 @@ fun PresetRow(
             title = { Text("Save preset P${n + 1}?") },
             text = {
                 Text(
-                    "Saves everything as it is now: lights on/off, colour and brightness of every light, " +
+                    "Saves everything as it is now: lights on/off, color and brightness of every light, " +
                         "the running effect or music mode and its settings" +
                         (if (presets.getOrNull(n) != null) ". Replaces what P${n + 1} holds now." else "."),
                 )

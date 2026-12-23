@@ -149,6 +149,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                         onClick = { steps.add(Step(t)); dirty = true },
                         label = { Text(t.title) },
                         leadingIcon = { Icon(t.icon, null, Modifier.size(AssistChipDefaults.IconSize)) },
+                        shape = CircleShape,
                     )
                 }
             }
@@ -189,20 +190,24 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val scroll = rememberScrollState()
             if (twoPane) {
                 // Landscape: name, add block and the buttons on the left, the block list on the right.
-                Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
-                    Column(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                val blockScroll = rememberScrollState()
+                Row(Modifier.fillMaxSize().padding(horizontal = Space.Screen), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                    Column(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(scroll)) {
                         nameBox(); addBlock(); actions(); VGap(Space.XL)
                     }
-                    Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(blockScroll)) {
                         blockList(); VGap(Space.XL)
                     }
                 }
+                ScrollEdge(scroll, blockScroll)
             } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.Screen)) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.Screen)) {
                     nameBox(); blockList(); addBlock(); actions(); VGap(Space.XXL)
                 }
+                ScrollEdge(scroll)
             }
         }
     }

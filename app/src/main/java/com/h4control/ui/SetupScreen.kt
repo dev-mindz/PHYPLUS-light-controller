@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -40,6 +39,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,6 +89,7 @@ fun SetupScreen(
     var hint by remember { mutableStateOf<String?>(null) }
     // The scroll that holds the Debug switch (whole page in portrait, right pane in landscape).
     val appScroll = rememberScrollState()
+    val lampsScroll = rememberScrollState() // left pane in landscape
     // Open custom accent dialog: kept here, above the portrait / landscape layouts, so it survives rotation.
     val accentEditing = rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var debugSwitchY by remember { mutableStateOf(0f) }
@@ -97,6 +98,8 @@ fun SetupScreen(
     LaunchedEffect(showAll) { vm.startScan(showAll) }
     DisposableEffect(Unit) { onDispose { vm.stopScan() } }
     BackHandler(onBack = onDone)
+
+    val edit by rememberUpdatedState(onEdit) // the hold gesture below outlives a recomposition
 
     fun assign(mac: String, name: String?) {
         val idx = target?.takeIf { it < cfg.slots.size } ?: cfg.slots.firstOrNull { it.mac == null }?.index
@@ -116,11 +119,11 @@ fun SetupScreen(
             // M3 top app bar actions are icon or text buttons, not filled ones.
             TextButton(onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) }) {
                 Icon(
-                    if (scanning) Sym.BluetoothSearching else Sym.Bluetooth, null,
+                    if (scanning) Sym.Stop else Sym.Bluetooth, null,
                     Modifier.size(ButtonDefaults.IconSize),
                 )
                 Gap(ButtonDefaults.IconSpacing)
-                Text(if (scanning) "Scanning…" else "Scan")
+                Text(if (scanning) "Stop scan" else "Scan")
             }
             Gap(Space.S)
         }
@@ -151,7 +154,8 @@ fun SetupScreen(
             SectionHeader("Grid mapping")
             SupportingText(
                 "Tap a slot to pick it, then tap a device below to assign it. " +
-                    "Lights the wrong way round? Hold a slot and drag it onto another to swap.",
+                    "Lights the wrong way round? Hold a slot and drag it onto another to swap. " +
+                    "Hold it without dragging to rename it.",
                 Modifier.padding(bottom = Space.M),
             )
             val bounds = remember { mutableStateMapOf<Int, Rect>() }
@@ -198,9 +202,13 @@ fun SetupScreen(
                                         },
                                         onDrag = { ch, amount -> ch.consume(); dragOffset += amount },
                                         onDragEnd = {
-                                            dropTarget()?.let { to ->
+                                            val to = dropTarget()
+                                            if (to != null) {
                                                 vm.c.swap(slot.index, to)
                                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            } else if (dragOffset.getDistance() < viewConfiguration.touchSlop) {
+                                                // The finger only trembled: that is a hold too (see onClick), so rename.
+                                                edit(slot)
                                             }
                                             dragFrom = null
                                             dragOffset = Offset.Zero
@@ -208,9 +216,13 @@ fun SetupScreen(
                                         onDragCancel = { dragFrom = null; dragOffset = Offset.Zero },
                                     )
                                 },
-                            onClick = { target = if (target == slot.index) null else slot.index },
+                            onClick = {
+                                // Letting go after a hold without any movement also arrives here: rename,
+                                // as on the main screen.
+                                if (dragging) onEdit(slot)
+                                else target = if (target == slot.index) null else slot.index
+                            },
                             onEdit = { onEdit(slot) },
-                            onBlink = { slot.mac?.let { vm.c.identify(it) } },
                         )
                     }
                 }
@@ -247,10 +259,6 @@ fun SetupScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Sym.Bluetooth, null, tint = scheme.onSurfaceVariant)
                         Gap(Space.M)
-                        if (slot != null) {
-                            Dot(if (state == LinkState.READY) H4.Green else H4.Warn)
-                            Gap(Space.S)
-                        }
                         Column(Modifier.weight(1f)) {
                             // Full name, wraps instead of being cut: lamps often differ only at the end.
                             Text(d.name ?: "Unknown device", style = type.titleMedium, color = scheme.onSurface)
@@ -288,8 +296,8 @@ fun SetupScreen(
                         BlinkButton(identifying[d.mac]) { vm.c.identify(d.mac) }
                         Gap(8.dp)
                         when {
-                            slot != null && state == LinkState.READY -> Badge("Connected", H4.Green)
-                            slot != null -> Badge("Connecting…", H4.Warn)
+                            slot != null && state == LinkState.READY -> LinkStatus("Connected", H4.Green)
+                            slot != null -> LinkStatus("Connecting…", H4.Warn)
                             else -> FilledTonalButton(onClick = { assign(d.mac, d.name) }) {
                                 val tName = target?.let { cfg.slots.getOrNull(it)?.name }
                                 Text(if (tName != null) "Assign to $tName" else "Assign", maxLines = 1)
@@ -387,13 +395,14 @@ fun SetupScreen(
             if (twoPane) {
                 // Landscape: M3 two-pane layout. Lamps (grid, mapping, devices) on the left, app settings
                 // on the right; each pane scrolls on its own.
-                Row(Modifier.fillMaxSize().padding(horizontal = Space.XL), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
-                    Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), content = lampsPane)
+                Row(Modifier.fillMaxSize().padding(horizontal = Space.Screen), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
+                    Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(lampsScroll), content = lampsPane)
                     // Both panes look the same: plain surface, each scrolls on its own.
                     Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(appScroll)) {
                         appPane()
                     }
                 }
+                ScrollEdge(lampsScroll, appScroll)
             } else {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(appScroll).padding(horizontal = Space.Screen),
@@ -402,6 +411,7 @@ fun SetupScreen(
                     VGap(Space.XL)
                     appPane()
                 }
+                ScrollEdge(appScroll)
             }
         }
     }
@@ -421,13 +431,10 @@ private fun PaneTitle(text: String, top: Dp = Space.S) {
 @Composable
 private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) =
     // Label left, [-] value [+] right: the same stepper as "Flashes per burst" on the Effects tab.
-    // Colours are explicit: this screen has no Surface around it, so the default content colour
-    // was black on black (the - / + were invisible).
     BeamStepper(
         "$value", value > 1, value < MAX_DIM, { onChange(value - 1) }, { onChange(value + 1) },
         Modifier.fillMaxWidth().heightIn(min = 56.dp), label = label,
         decDescription = "Fewer ${label.lowercase()}", incDescription = "More ${label.lowercase()}",
-        onSurfaceButtons = true,
     )
 
 @Composable
@@ -451,12 +458,14 @@ internal fun BlinkButton(state: String?, onClick: () -> Unit) {
     }
 }
 
+/** Link state of an assigned lamp: a dot and plain text, so it does not look like the button next to it. */
 @Composable
-private fun Badge(text: String, color: Color) {
-    Box(
-        Modifier.clip(CircleShape).background(color.copy(alpha = 0.15f))
-            .padding(horizontal = Space.L, vertical = Space.S + 2.dp),
-    ) { Text(text, color = color, style = MaterialTheme.typography.labelLarge) }
+private fun LinkStatus(text: String, color: Color) {
+    Row(Modifier.padding(horizontal = Space.S), verticalAlignment = Alignment.CenterVertically) {
+        Dot(color)
+        Gap(Space.S)
+        Text(text, color = color, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
 }
 
 /** The public repository (main branch), opened from the version line at the bottom of Settings. */

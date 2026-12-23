@@ -29,6 +29,9 @@ Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl
 - Each entry holds an `EffectSpec` (`EffectSpec.kt`): title, subtitle, `Glyph`, `ColorFlags`,
   `order`, `demoMs`, `blendInMs`, `usesFlashCount`, the animation `play()` and the duplicate
   `pattern()`. New effect = ONE new file in `effects/builtin/`, nothing else.
+- Removing an effect: delete its file, then map its old name in `Preset.decode`, or presets saved with
+  it fall back to solid light. Double tap was removed 2026-12-23 (owner: N× strobe with 2 flashes
+  covers it, do not add it back); its presets load as `TRIPLE_STROBE` with 2 flashes.
 - Drop-in effects (owner 2026-12-16, "effects factory"; written by an outside AI from
   `docs/effects/EFFECT_AUTHORING.md`) extend `LightEffect` (`LightEffect.kt`) and only see `Lights`
   (lamps, halves, path, rings, half/flash/flashCount, on/off/paint/wait/forever). Their `pattern()`

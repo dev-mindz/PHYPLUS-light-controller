@@ -41,6 +41,8 @@ Later versions update normally again.
   test plays every effect on every grid, mode, option and speed and rejects broken ones.
   In Synced mode a drop-in effect is played once and copied to every lamp, so all lamps always do
   the same.
+- Effects: Double tap (only in the test builds) is gone: N× strobe with Flashes on 2 does the same. A
+  preset saved with Double tap now plays 2× strobe.
 - Effects: two new effects, Random flash (random lamps flash) and Chase (one lamp runs along the grid).
 - Developers: effect tester in `tools/effect-tester/`. Plays the app's own effect code in a web
   page or as a text timeline on the command line, per grid and with the colour toggles, without
@@ -56,8 +58,8 @@ Later versions update normally again.
   directly; they only show while Debug mode is on. The Debug switch no longer jumps away when the help texts
   above it appear. Tapping the version line (now with "Source" under it) opens the source code on
   GitHub.
-- Effects: eight new built-in effects: Center out (inner / outer lamps), Top / bottom (headlights /
-  fogs), Crossfire (diagonal X), Double tap (heartbeat twin flash), Cruise strobe (marker glow with a
+- Effects: seven new built-in effects: Center out (inner / outer lamps), Top / bottom (headlights /
+  fogs), Crossfire (diagonal X), Cruise strobe (marker glow with a
   flash in the other colour), Halogen glow (warm filament fade), Dual tone (white / yellow split) and
   Turbo ramp (accelerating strobe). DEMO shows them too.
 - Custom effects: new targets Inner, Outer (3+ lamps) and Top, Bottom (4+ lamps).
@@ -73,7 +75,7 @@ Later versions update normally again.
   number of flashes per lamp follows the Flashes setting (3 by default). Dual tone: Multicolor = the white / yellow split, Alternate = all lamps one colour per round.
 - Effects tab: effects that look exactly like another one on your grid (greyed out) move to the end
   of the list; the order is otherwise as before, the new effects after HW flash and DEMO last.
-- Labels: short words are no longer shown in capitals ("Center out", "Double tap", "Mix"); only
+- Labels: short words are no longer shown in capitals ("Center out", "Rapid strobe", "Mix"); only
   abbreviations such as SOS and HW stay in capitals.
 - Internal: every built-in effect is one file in effects/builtin/ (tile text, icon, colour flags,
   animation, duplicate pattern) and the Effects tab, DEMO, duplicate check and icons all read the one

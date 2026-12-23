@@ -25,6 +25,16 @@ Later versions update normally again.
 - Effects: starting two effects quickly after each other always ends with the last one.
 - Messages at the bottom of the screen are Material 3 snackbars now, also over the effects sheet and
   the custom effect editor.
+- Main screen: only the lock icon between the lamps locks and unlocks (hold 3 s); holding "On" no longer
+  does. With a single lamp the lock icon now shows too. The power button keeps working while locked.
+- Main screen: with no lamp selected, colour and brightness are greyed out.
+- Main screen: the number on an open slider stays readable. The colour bar stops short of it, and on
+  the brightness slider it is black over light and white over dark.
+- Main screen: a gear in the scan chip shows that Settings is behind it.
+- Main screen: the "now" dot is dark grey when the lights are off. The dot of an empty lamp and the rings
+  of empty presets are easier to see. Morse: "Lights off" has a struck-through bulb and a clearer border.
+- Landscape: the main screen and the Effects settings fit without scrolling. The "now" card sits at the
+  top left, with the title and the scan chip next to it.
 - Main screen: a colour, brightness or effect change redraws only the parts that show it.
 - Main screen: a lamp that is not connected always shows the struck-through bulb. It no longer lights up
   for a moment when the colour, brightness or preset changes, or while an effect runs.
@@ -41,6 +51,8 @@ Later versions update normally again.
   test plays every effect on every grid, mode, option and speed and rejects broken ones.
   In Synced mode a drop-in effect is played once and copied to every lamp, so all lamps always do
   the same.
+- Effects: Double tap (only in the test builds) is gone: N× strobe with Flashes on 2 does the same. A
+  preset saved with Double tap now plays 2× strobe.
 - Effects: two new effects, Random flash (random lamps flash) and Chase (one lamp runs along the grid).
 - Developers: effect tester in `tools/effect-tester/`. Plays the app's own effect code in a web
   page or as a text timeline on the command line, per grid and with the colour toggles, without
@@ -56,8 +68,8 @@ Later versions update normally again.
   directly; they only show while Debug mode is on. The Debug switch no longer jumps away when the help texts
   above it appear. Tapping the version line (now with "Source" under it) opens the source code on
   GitHub.
-- Effects: eight new built-in effects: Center out (inner / outer lamps), Top / bottom (headlights /
-  fogs), Crossfire (diagonal X), Double tap (heartbeat twin flash), Cruise strobe (marker glow with a
+- Effects: seven new built-in effects: Center out (inner / outer lamps), Top / bottom (headlights /
+  fogs), Crossfire (diagonal X), Cruise strobe (marker glow with a
   flash in the other colour), Halogen glow (warm filament fade), Dual tone (white / yellow split) and
   Turbo ramp (accelerating strobe). DEMO shows them too.
 - Custom effects: new targets Inner, Outer (3+ lamps) and Top, Bottom (4+ lamps).
@@ -73,7 +85,7 @@ Later versions update normally again.
   number of flashes per lamp follows the Flashes setting (3 by default). Dual tone: Multicolor = the white / yellow split, Alternate = all lamps one colour per round.
 - Effects tab: effects that look exactly like another one on your grid (greyed out) move to the end
   of the list; the order is otherwise as before, the new effects after HW flash and DEMO last.
-- Labels: short words are no longer shown in capitals ("Center out", "Double tap", "Mix"); only
+- Labels: short words are no longer shown in capitals ("Center out", "Rapid strobe", "Mix"); only
   abbreviations such as SOS and HW stay in capitals.
 - Internal: every built-in effect is one file in effects/builtin/ (tile text, icon, colour flags,
   animation, duplicate pattern) and the Effects tab, DEMO, duplicate check and icons all read the one
@@ -100,6 +112,9 @@ Later versions update normally again.
   The APK is now at app/build/outputs/beamctl/release/ (same file name as before).
 - Libraries: AndroidX Activity 1.13.0, Core 1.19.1, Lifecycle 2.11.1, DataStore 1.3.0,
   coroutines 1.11.0; tests on Robolectric 4.18.1 and Roborazzi 1.82.0.
+- Effects sheet: the line that appears under the preview while scrolling runs to the edge of the screen, like
+  the line under the tabs.
+- Music: Sensitivity is now above Hit length.
 
 ## 0.21
 - Main screen: changing colour or brightness glides the lamps there in 0.2 s instead of a hard

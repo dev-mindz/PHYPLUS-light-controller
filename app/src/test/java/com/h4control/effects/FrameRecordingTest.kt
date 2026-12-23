@@ -23,7 +23,7 @@ import java.util.Locale
  * the same as the last approved recording (src/test/resources/frames/golden.txt; first made on
  * main 0.21, re-recorded 2026-12-16 for the new effects and Bass + hats following Multicolor, and
  * 2026-12-22 for Sweep with Synced, Cruise strobe's flash count (both also in the DEMO) and Morse
- * ignoring Invert).
+ * ignoring Invert, and 2026-12-23 for the DEMO without Double tap).
  *
  * - Record new references: -Dframes.record=<dir> (writes golden.txt there).
  * - Full recordings for a diff: -Dframes.dump=<dir> (one text file per case).

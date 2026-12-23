@@ -92,7 +92,7 @@ fun PresetRow(
             // No fade while an effect drives the colour: a strobe must stay crisp.
             val bg = if (lit != null && frame != null) lit else calm
             val pip = when {
-                p == null -> scheme.onSurfaceVariant.copy(alpha = 0.38f)
+                p == null -> scheme.onSurfaceVariant.copy(alpha = 0.75f)
                 lit != null -> contentColorOn(bg)
                 else -> scheme.onSurface
             }

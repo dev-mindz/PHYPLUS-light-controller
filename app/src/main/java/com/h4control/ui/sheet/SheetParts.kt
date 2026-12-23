@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -74,6 +76,18 @@ import java.util.Locale
 
 /** Fixed height of the preview card, the same on every tab. */
 private val PreviewHeight = 88.dp
+
+/** Landscape: a little lower, so the tab's settings under it fit without scrolling. */
+internal val PreviewHeightLandscape = 76.dp
+
+/** Height of the preview card in the current layout. */
+internal val LocalPreviewHeight = compositionLocalOf { PreviewHeight }
+
+/**
+ * Height the settings pane under the preview has in landscape (portrait: no limit, they scroll with
+ * the tab). A tab with many settings sets its rows closer together to fit.
+ */
+internal val LocalSettingsRoom = compositionLocalOf { Dp.Infinity }
 
 /**
  * Height of the setting buttons under the preview (toggles, per light / synced, sound source,
@@ -154,7 +168,7 @@ internal fun EffectPreviewCard(
             color = if ((running != null && !pads) || (pads && padsTab)) H4.Accent else H4.Muted,
             style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (!hasLights) Text("No lights assigned: preview only", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
+        if (!hasLights) Text("No lights assigned", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
     }
 }
 
@@ -170,8 +184,9 @@ internal fun PreviewShell(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().height(PreviewHeight).card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = Space.L, vertical = Space.M),
+        Modifier.fillMaxWidth().height(LocalPreviewHeight.current).card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
+            // 88 dp - 2 x 12 or 76 dp - 2 x 6: 64 dp of room inside for three lines of text.
+            .padding(horizontal = Space.L, vertical = (LocalPreviewHeight.current - 64.dp) / 2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
@@ -215,7 +230,9 @@ internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet
 
 /** Effect speed; shared by the effects and the pad strobe. */
 @Composable
-internal fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top: Dp = Space.L, strobe: Boolean = false) {
+internal fun SpeedSlider(
+    vm: MainViewModel, label: String = "Effect speed", top: Dp = Space.L, strobe: Boolean = false, ends: Boolean = true,
+) {
     val speed by vm.speed.collectAsStateWithLifecycle()
     // Strobe: one flash = on + off, so the numbers show the real flash rate (as Rapid strobe).
     val period = if (strobe) vm.c.engine.strobeFlashMs(speed) * 2 else vm.c.engine.periodMs(speed)
@@ -224,7 +241,23 @@ internal fun SpeedSlider(vm: MainViewModel, label: String = "Effect speed", top:
         value = speed,
         onValueChange = { vm.speed.value = it },
     )
-    SliderEnds("Slow", "Rave")
+    if (ends) SliderEnds("Slow", "Rave")
+}
+
+/** Effect speed on a single line, for a landscape pane too low for [SpeedSlider]. */
+@Composable
+internal fun SpeedRow(vm: MainViewModel) {
+    val speed by vm.speed.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Speed", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Gap(Space.M)
+        BeamSlider(value = speed, onValueChange = { vm.speed.value = it }, modifier = Modifier.weight(1f))
+        Text(
+            "${String.format(Locale.US, "%.1f", 1000.0 / vm.c.engine.periodMs(speed))} Hz",
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(56.dp),
+        )
+    }
 }
 
 /** A button-group toggle with a Material icon. */

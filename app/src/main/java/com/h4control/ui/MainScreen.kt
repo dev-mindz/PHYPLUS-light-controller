@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -59,6 +60,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
@@ -108,6 +110,8 @@ fun MainScreen(
     // The power button works on the selection (nothing selected = every lamp).
     val powerOn = vm.powerOn(cfg)
     val controlsEnabled = !locked
+    // Colour and brightness work on the selection: greyed out while no lamp is selected.
+    val lightEnabled = controlsEnabled && selected.isNotEmpty()
     val haptics = LocalHapticFeedback.current
     val snackbar = LocalSnackbar.current
     val padMode by vm.padMode.collectAsStateWithLifecycle()
@@ -177,30 +181,40 @@ fun MainScreen(
             ok -> H4.Green
             else -> H4.Warn
         }
-        BeamTopBar(com.h4control.BuildConfig.APP_NAME) {
-            AssistChip(
-                onClick = { onOpenSetup(null) },
-                label = { Text(if (assigned == 0) "Set up · Scan" else "$ready/$assigned · Scan", style = type.labelLarge) },
-                leadingIcon = { Dot(dotColor, 8.dp) },
-                shape = CircleShape,
-                colors = AssistChipDefaults.assistChipColors(labelColor = statusColor),
-                border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
-            )
-            Gap(Space.S)
-            PowerButton(powerOn, enabled = selected.isNotEmpty()) { vm.togglePower() }
-            Gap(Space.S)
+        // Portrait: across the top. Landscape: at the top of the right pane, next to the "now" card.
+        val topBar: @Composable () -> Unit = {
+            BeamTopBar(com.h4control.BuildConfig.APP_NAME) {
+                AssistChip(
+                    onClick = { onOpenSetup(null) },
+                    label = { Text(if (assigned == 0) "Set up · Scan" else "$ready/$assigned · Scan", style = type.labelLarge) },
+                    leadingIcon = { Dot(dotColor, 8.dp) },
+                    // The gear shows that Settings is behind this chip.
+                    trailingIcon = { Icon(Sym.Settings, "Settings", Modifier.size(AssistChipDefaults.IconSize)) },
+                    shape = CircleShape,
+                    colors = AssistChipDefaults.assistChipColors(
+                        labelColor = statusColor, trailingIconContentColor = scheme.onSurface,
+                    ),
+                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
+                )
+                Gap(Space.S)
+                // Also works while the app is locked: the lights must always go on and off.
+                PowerButton(powerOn, enabled = selected.isNotEmpty()) { vm.togglePower() }
+                Gap(Space.S)
+            }
         }
-        banner()
-        if (cfg.debug) {
-            Surface(onClick = onOpenDebug, color = scheme.errorContainer, contentColor = scheme.onErrorContainer) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Space.Screen, vertical = Space.S),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Dot(scheme.error, 8.dp)
-                    Gap(Space.S)
-                    Text("Debug mode · logging Bluetooth", style = type.labelLarge, modifier = Modifier.weight(1f))
-                    Text("Open log", style = type.labelLarge)
+        val notices: @Composable () -> Unit = {
+            banner()
+            if (cfg.debug) {
+                Surface(onClick = onOpenDebug, color = scheme.errorContainer, contentColor = scheme.onErrorContainer) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = Space.Screen, vertical = Space.S),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Dot(scheme.error, 8.dp)
+                        Gap(Space.S)
+                        Text("Debug mode · logging Bluetooth", style = type.labelLarge, modifier = Modifier.weight(1f))
+                        Text("Open log", style = type.labelLarge)
+                    }
                 }
             }
         }
@@ -208,12 +222,13 @@ fun MainScreen(
         // Portrait: one column. Landscape (wide and low, M3 medium/expanded width): two panes,
         // the lamps on the left and the controls on the right, so nothing has to shrink away.
         // ---------------------------------------------------------- current state
-        // Above the lamps in portrait; at the top of the right pane (above the presets) in landscape,
-        // so the lamp grid keeps its height.
-        val nowCard: @Composable ColumnScope.() -> Unit = {
-            VGap(Space.S)
+        // Above the lamps. In landscape it is lower and takes the place of the title bar, which sits
+        // next to it in the right pane.
+        val nowCard: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
+            VGap(if (landscape) Space.XS else Space.S)
             val now = focusState()
             CurrentCard(
+                height = if (landscape) 56.dp else 72.dp,
                 title = when {
                     running != null -> "${displayName(runningTitle ?: running!!.title)} · ${kelvinOf(now.color)}K"
                     !powerOn -> "Lights off"
@@ -230,7 +245,7 @@ fun MainScreen(
             )
         }
         val lamps: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
-            if (!landscape) nowCard()
+            nowCard(landscape)
             // Gestures are only explained in debug mode, so new users get them once here.
             // A dialog, so it never pushes the lamp grid out of the way.
             if (!cfg.tipsSeen && !showHints()) {
@@ -250,10 +265,12 @@ fun MainScreen(
                     onTap = { vm.toggleTile(it) },
                     onLongPress = onEditTile,
                 )
-                if (cfg.slots.size > 1) {
+                if (cfg.slots.isNotEmpty()) {
                     Box(
                         Modifier
-                            .align(Alignment.Center)
+                            // Between the lamps; with one lamp in the corner, clear of its bulb.
+                            .align(if (cfg.slots.size > 1) Alignment.Center else Alignment.BottomEnd)
+                            .padding(if (cfg.slots.size > 1) 0.dp else Space.S)
                             .size(48.dp)
                             .clip(CircleShape)
                             .background(if (locked) scheme.primaryContainer else scheme.surfaceContainerHighest)
@@ -276,6 +293,7 @@ fun MainScreen(
             }
 
             // ------------------------------------------------------ selection + lock status
+            // Status only: the lock icon between the lamps is the one place that locks and unlocks.
             Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 val all = selected.size == cfg.slots.size
                 FilterChip(
@@ -315,7 +333,7 @@ fun MainScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Row(
-                    Modifier.clip(CircleShape).then(lockGesture).padding(horizontal = Space.S, vertical = Space.S),
+                    Modifier.padding(horizontal = Space.S),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (lockProgress > 0f) {
@@ -327,14 +345,14 @@ fun MainScreen(
                     } else if (locked) {
                         Icon(Sym.Lock, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                         Gap(Space.XS)
-                        Text(if (showHints()) "Locked · hold 3 s" else "Locked", style = type.labelLarge, color = scheme.primary)
+                        Text(if (showHints()) "Locked · hold the lock 3 s" else "Locked", style = type.labelLarge, color = scheme.primary)
                     } else {
                         // Nothing selected: the state of all lamps, dimmed like the disabled power button.
                         val dim = if (selected.isEmpty()) 0.5f else 1f
                         Dot((if (powerOn) H4.Green else scheme.error).copy(alpha = dim), 8.dp)
                         Gap(Space.S)
                         Text(
-                            (if (powerOn) "On" else "Off") + (if (showHints()) " · hold 3 s to lock" else ""),
+                            if (powerOn) "On" else "Off",
                             style = type.labelMedium, color = scheme.onSurfaceVariant.copy(alpha = dim), maxLines = 1,
                         )
                     }
@@ -347,14 +365,13 @@ fun MainScreen(
             SectionHeader("Colour temperature", hint = "Hold to slide", top = Space.L)
             ColorTempControl(
                 value = focusState().color,
-                enabled = controlsEnabled,
+                enabled = lightEnabled,
                 onChange = { v, final -> vm.setColor(v, final) },
             )
         }
         val controls: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
-            if (landscape) nowCard()
             // ------------------------------------------------------ user presets
-            SectionHeader("Presets", hint = "Hold to save", top = if (landscape) Space.S else Space.M)
+            SectionHeader("Presets", hint = "Hold to save", top = if (landscape) 0.dp else Space.M)
             PresetRow(
                 presets = cfg.presets,
                 lampCount = cfg.slots.size,
@@ -378,15 +395,18 @@ fun MainScreen(
             if (!landscape) colorTemp()
 
             // ------------------------------------------------------ brightness
+            // Landscape: the height that is left goes between the sections, so both panes end level.
+            if (landscape) Spacer(Modifier.weight(1f))
             SectionHeader("Brightness", hint = "Hold to slide", top = if (landscape) Space.M else Space.L)
             BrightnessControl(
                 value = focusState().brightness,
                 tint = lampColor(focusState().color),
-                enabled = controlsEnabled,
+                enabled = lightEnabled,
                 onChange = { v, final -> vm.setBrightness(v, final) },
             )
 
             // ------------------------------------------------------ effects
+            if (landscape) Spacer(Modifier.weight(1f))
             VGap(if (landscape) Space.M else Space.L)
             val eff = shown?.first
             Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
@@ -414,22 +434,42 @@ fun MainScreen(
                     }
                 }
             }
-            VGap(Space.L)
+            VGap(if (landscape) Space.M else Space.L)
         }
-        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Space.Screen)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             if (twoPane) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
-                        lamps(true)
-                        colorTemp()
-                        VGap(Space.M)
+                // Both panes are equally wide. The title bar brings its own side padding, so the right
+                // pane runs to the screen edge and only its controls are inset.
+                val pane = (maxWidth - Space.Screen * 2 - Space.XL) / 2
+                Column(Modifier.fillMaxSize()) {
+                    notices()
+                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                        Column(Modifier.padding(start = Space.Screen).width(pane).fillMaxHeight()) {
+                            lamps(true)
+                            colorTemp()
+                            VGap(Space.M)
+                        }
+                        Gap(Space.XL - Space.Screen)
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            topBar()
+                            BoxWithConstraints(Modifier.weight(1f)) {
+                                Column(
+                                    // Only scrolls when a banner or a very low screen leaves too little room.
+                                    Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                                        .padding(horizontal = Space.Screen),
+                                ) { controls(true) }
+                            }
+                        }
                     }
-                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { controls(true) }
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    lamps(false)
-                    controls(false)
+                    topBar()
+                    notices()
+                    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
+                        lamps(false)
+                        controls(false)
+                    }
                 }
             }
         }
@@ -457,22 +497,26 @@ private fun PowerButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CurrentCard(title: String, label: String, tint: () -> Color, level: () -> Float) {
+private fun CurrentCard(height: Dp, title: String, label: String, tint: () -> Color, level: () -> Float) {
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .height(height)
             .card(fill = scheme.surfaceContainer),
     ) {
-        // Flat swatch of the current lamp colour (no gradient), dimmed with the brightness.
+        // Flat swatch of the current lamp colour (no gradient), dimmed with the brightness; plain dark
+        // grey when the light is off.
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = Space.L)
                 .size(32.dp)
                 .clip(CircleShape)
-                .drawBehind { drawRect(lerp(scheme.surfaceContainerHighest, tint(), 0.25f + 0.75f * level())) },
+                .drawBehind {
+                    val l = level()
+                    drawRect(lerp(scheme.surfaceContainerHighest, tint(), if (l > 0f) 0.25f + 0.75f * l else 0f))
+                },
         )
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = Space.L)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,

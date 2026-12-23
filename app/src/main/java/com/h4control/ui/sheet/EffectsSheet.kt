@@ -48,10 +48,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
@@ -112,7 +115,8 @@ fun EffectsSheet(
     ) {
         // Full height on every tab, so switching tabs never makes the sheet jump.
         Column(Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding()) {
-            SheetHandle()
+            val low = LocalWindowInfo.current.containerDpSize.let { it.width > it.height }
+            SheetHandle(low)
             PrimaryTabRow(
                 selectedTabIndex = tab,
                 containerColor = Color.Transparent,
@@ -151,9 +155,9 @@ fun EffectsSheet(
             val stopCompact: @Composable () -> Unit = {
                 Button(
                     onClick = onStop,
-                    modifier = Modifier.width(88.dp).height(88.dp),
+                    modifier = Modifier.width(88.dp).height(PreviewHeightLandscape),
                     shape = MaterialTheme.shapes.large,
-                    contentPadding = PaddingValues(Space.S),
+                    contentPadding = PaddingValues(Space.XS),
                     colors = stopColors(busy),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -174,21 +178,25 @@ fun EffectsSheet(
                     // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                         Column(Modifier.weight(0.4f).fillMaxHeight()) {
-                            VGap(Space.M)
+                            VGap(Space.S)
                             // Stop sits next to the pinned preview: always on screen, never over the
                             // settings, whatever the screen height (S9 on its side).
                             Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                                Box(Modifier.weight(1f)) { previewCard() }
+                                Box(Modifier.weight(1f)) {
+                                    CompositionLocalProvider(LocalPreviewHeight provides PreviewHeightLandscape) { previewCard() }
+                                }
                                 stopCompact()
                             }
-                            VGap(Space.M)
-                            Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
-                                side(true)
-                                VGap(Space.M)
+                            VGap(Space.S)
+                            BoxWithConstraints(Modifier.weight(1f)) {
+                                val room = maxHeight
+                                Column(Modifier.verticalScroll(sideScroll)) {
+                                    CompositionLocalProvider(LocalSettingsRoom provides room) { side(true) }
+                                }
                             }
                         }
                         Column(Modifier.weight(0.6f).fillMaxHeight()) {
-                            TabBody(current.scrolls, listScroll) { main(true) }
+                            TabBody(current.scrolls, listScroll, bleedStart = 0.dp) { main(true) }
                         }
                     }
                 } else Column(Modifier.fillMaxSize()) {
@@ -215,9 +223,16 @@ fun EffectsSheet(
 /**
  * The part under the pinned preview: scrolls on every tab except Pads (the pads take all the
  * room that is left). Every tab has its own scroll position (kept across rotation).
+ * [bleedStart]: how far the scroll divider runs past the content padding at the start; 0 in the
+ * landscape pane, where the other pane is next to it. At the end it always reaches the sheet's edge.
  */
 @Composable
-private fun ColumnScope.TabBody(scrolls: Boolean, scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
+private fun ColumnScope.TabBody(
+    scrolls: Boolean,
+    scroll: ScrollState,
+    bleedStart: Dp = Space.Screen,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     if (!scrolls) {
         Column(Modifier.weight(1f)) {
             VGap(Space.M)
@@ -232,7 +247,7 @@ private fun ColumnScope.TabBody(scrolls: Boolean, scroll: ScrollState, content: 
             // no gradient fade).
             val edge by animateFloatAsState(if (scroll.value > 0) 1f else 0f, label = "edge")
             Box(Modifier.fillMaxWidth().height(Space.M), contentAlignment = Alignment.BottomCenter) {
-                HorizontalDivider(Modifier.alpha(edge), color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(Modifier.bleed(bleedStart, Space.Screen).alpha(edge), color = MaterialTheme.colorScheme.outlineVariant)
             }
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 content()
@@ -240,6 +255,14 @@ private fun ColumnScope.TabBody(scrolls: Boolean, scroll: ScrollState, content: 
             }
         }
     }
+}
+
+/** Draws wider than the parent by [start] and [end], to reach the edge past the parent's padding. */
+private fun Modifier.bleed(start: Dp, end: Dp) = layout { measurable, constraints ->
+    val extraStart = start.roundToPx()
+    val width = constraints.maxWidth + extraStart + end.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-extraStart, 0) }
 }
 
 /**
@@ -256,9 +279,9 @@ private fun stopColors(busy: Boolean) = MaterialTheme.colorScheme.let { sc ->
 
 /** M3 drag handle with a compact top margin (the default one wastes ~40 dp above the tabs). */
 @Composable
-private fun SheetHandle() {
+private fun SheetHandle(low: Boolean) {
     Box(
-        Modifier.fillMaxWidth().padding(top = Space.S, bottom = Space.XS),
+        Modifier.fillMaxWidth().padding(top = if (low) Space.XS else Space.S, bottom = Space.XS),
         contentAlignment = Alignment.Center,
     ) {
         Box(

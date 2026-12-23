@@ -19,6 +19,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -90,14 +92,17 @@ internal fun LightsOffButton(vm: MainViewModel) {
     val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
     val off = dark.isNotEmpty()
     val content: @Composable RowScope.() -> Unit = {
-        Icon(if (off) Sym.Check else Sym.Lightbulb, null, Modifier.size(ButtonDefaults.IconSize))
+        Icon(if (off) Sym.Check else Sym.LightOff, null, Modifier.size(ButtonDefaults.IconSize))
         Gap(ButtonDefaults.IconSpacing)
         Text("Lights off", style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }
     val m = Modifier.fillMaxWidth().padding(top = Space.M).height(ControlHeight)
         .semantics { stateDescription = if (off) "On" else "Off" }
     if (off) FilledTonalButton(onClick = { vm.c.setLightsOff(false) }, modifier = m, content = content)
-    else OutlinedButton(onClick = { vm.c.setLightsOff(true) }, modifier = m, content = content)
+    else OutlinedButton(
+        onClick = { vm.c.setLightsOff(true) }, modifier = m, content = content,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), // the default outline-variant is hardly visible here
+    )
     SupportingText(
         if (off) "Lights stay off, also after Stop Morse. Stop effects turns them back on."
         else "Turn the lights off first, so you can count the Morse flashes.",
@@ -115,7 +120,8 @@ internal fun MorseSpeed(vm: MainViewModel) {
         onValueChange = { vm.c.setMorseWpm(it.roundToInt()) },
         valueRange = Morse.MIN_WPM.toFloat()..Morse.MAX_WPM.toFloat(),
     )
-    SliderEnds("Slow", "Fast")
+    // Landscape: left out, so SOS, Lights off and the speed fit without scrolling (S9).
+    if (LocalSettingsRoom.current == Dp.Infinity) SliderEnds("Slow", "Fast")
 }
 
 @Composable

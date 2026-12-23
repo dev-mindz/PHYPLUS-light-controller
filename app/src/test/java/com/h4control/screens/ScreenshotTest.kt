@@ -3,11 +3,13 @@ package com.h4control.screens
 import android.Manifest
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -241,6 +244,114 @@ class ScreenshotTest {
         shot("landscape-effects")
     }
 
+    /** Everything on the main screen and the Effects settings fit in landscape without scrolling. */
+    private fun assertLandscapeFits(name: String) {
+        launch()
+        fun bottom(text: String) = compose.onNodeWithText(text, substring = true).fetchSemanticsNode().boundsInRoot
+        val screen = compose.onAllNodes(isRoot()).onFirst().fetchSemanticsNode().size.height
+        fun scrollRanges() = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }
+        assertEquals("main screen scrolls", 0f, scrollRanges().maxOrNull() ?: 0f, 0f)
+        assertEquals("Effects button is 56 dp high", 112f, bottom("Effects & strobe").height, 1f)
+        assertTrue(bottom("Effects & strobe").bottom <= screen)
+        shot("check-landscape-main-$name")
+        openSheet()
+        // The first scrolling part is the settings pane, the second one the effect tiles.
+        assertEquals("effect settings scroll", 0f, scrollRanges().minOrNull() ?: 0f, 0f)
+        shot("check-landscape-effects-$name")
+    }
+
+    // The owner's phones on their side: Galaxy S9, and a 360 dp wide phone such as the S21.
+    @Config(qualifiers = "w846dp-h387dp-land-xhdpi")
+    @Test fun landscapeFitsS9() {
+        assertLandscapeFits("s9")
+        compose.onNodeWithText("Morse").performClick()
+        settle()
+        val ranges = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }
+        assertEquals("Morse scrolls", 0f, ranges.max(), 0f)
+        shot("check-landscape-morse-s9")
+    }
+
+    @Config(qualifiers = "w800dp-h336dp-land-xhdpi")
+    @Test fun landscapeFitsLow() = assertLandscapeFits("low")
+
+    /** Holds the slider with [item] at [x] (0 = left, 1 = right) and shoots the open track. */
+    private fun holdSlider(item: String, x: Float, name: String) {
+        val screen = compose.onAllNodes(isRoot()).onFirst()
+        val b = compose.onNodeWithContentDescription(item, substring = true).fetchSemanticsNode().boundsInRoot
+        val w = screen.fetchSemanticsNode().size.width
+        val at = Offset(32f + (w - 64f) * x, b.center.y)
+        screen.performTouchInput { down(at) }
+        compose.mainClock.advanceTimeBy(600)
+        shot(name)
+        screen.performTouchInput { up() }
+        settle()
+    }
+
+    // Checks: the number on an open slider stays readable where the bar or the edge runs through it.
+    @Test fun sliderText() {
+        launch()
+        holdSlider("6000K White", 0.47f, "check-slider-color")
+        holdSlider("Brightness 100%", 0.11f, "check-slider-brightness-89")
+        holdSlider("Brightness 100%", 0.5f, "check-slider-brightness-50")
+        holdSlider("Brightness 100%", 0.8f, "check-slider-brightness-20")
+    }
+
+    // Checks: with no lamp selected colour, brightness and power are greyed out; a small phone's title fits.
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun nothingSelected() {
+        launch()
+        lateinit var vm: MainViewModel
+        scenario!!.onActivity { vm = ViewModelProvider(it)[MainViewModel::class.java] }
+        main { vm.selectAll() }
+        shot("check-none-selected")
+        main { vm.selectAll() }
+    }
+
+    // Checks: first start on a small phone. The longest chip text fits next to the title; the dots of
+    // empty lamps and the rings of empty presets are visible.
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun firstStart() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario!!.onActivity { c = ViewModelProvider(it)[MainViewModel::class.java].c }
+        runBlocking {
+            withTimeout(10_000) { c.config.first { it.loaded } }
+            c.setTipsSeen().join()
+        }
+        shot("check-first-start")
+    }
+
+    // Checks: locked, the power button still switches the lights; everything off = dark grey "now" dot;
+    // empty lamps and presets are visible.
+    @Test fun lockedPower() {
+        launch()
+        lateinit var vm: MainViewModel
+        scenario!!.onActivity { vm = ViewModelProvider(it)[MainViewModel::class.java] }
+        runBlocking { c.assign(1, null).join() }
+        main { vm.locked.value = true }
+        settle()
+        compose.onNodeWithContentDescription("Lights on").performClick()
+        runBlocking { withTimeout(5_000) { c.config.first { it.offLamps.isNotEmpty() } } }
+        shot("check-locked-off")
+        compose.onNodeWithContentDescription("Lights off").performClick()
+        runBlocking { withTimeout(5_000) { c.config.first { it.offLamps.isEmpty() } } }
+        main { vm.locked.value = false }
+    }
+
+    // Checks: with a single lamp the lock icon is still there (it is the only way to lock and unlock).
+    @Test fun oneLamp() {
+        launch()
+        runBlocking { c.setGrid(1, 1).join() }
+        settle()
+        try {
+            compose.onNodeWithContentDescription("Lock controls").assertIsDisplayed()
+            shot("check-one-lamp")
+        } finally {
+            runBlocking { c.setGrid(1, 2).join() }
+        }
+    }
+
     // Landscape checks: each tab's own settings sit in the left pane under the pinned preview.
     @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
     @Test fun landscapePads() {
@@ -260,6 +371,8 @@ class ScreenshotTest {
         launch()
         openSheet("Music")
         shot("landscape-music")
+        compose.onNodeWithText("Sync delay").performScrollTo()
+        shot("check-landscape-music-scrolled")
     }
 
     @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
@@ -416,6 +529,9 @@ class ScreenshotTest {
         }
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MUSIC } } }
         shot("music")
+        // Scrolled: the divider under the preview runs from edge to edge.
+        compose.onNodeWithText("Sync delay").performScrollTo()
+        shot("check-music-scrolled")
     }
 
     @Test fun morse() {

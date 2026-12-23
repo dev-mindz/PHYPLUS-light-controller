@@ -6,7 +6,7 @@ import com.h4control.effects.*
 internal object RandomFlash : LightEffect(
     title = "RANDOM FLASH",
     subtitle = "Random lamps flash",
-    glyph = Glyph.AUTO_AWESOME,
+    glyph = Glyph.CASINO,
     order = 200,
 ) {
     override suspend fun Lights.play() {

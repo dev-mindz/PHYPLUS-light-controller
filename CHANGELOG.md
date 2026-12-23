@@ -51,6 +51,14 @@ Later versions update normally again.
   test plays every effect on every grid, mode, option and speed and rejects broken ones.
   In Synced mode a drop-in effect is played once and copied to every lamp, so all lamps always do
   the same.
+- Morse: a second tap on SOS stops it. It used to start again.
+- Music and Morse: the start button takes the accent colour while it runs, like an effect that is on, and a
+  tap on it stops it. "Try it" in the custom effect editor does the same.
+- Custom effects: leaving the editor with unsaved work first asks whether to discard it, and Save is greyed
+  out while the effect has no blocks.
+- Effects and Music: every tile has its own icon (Color shift a palette, Random flash a dice; Bass flash,
+  Bass pulse, Bounce and Bass + hats no longer borrow one from Effects). Over 40 more Material Symbols are
+  built in for new effects; the list is in `docs/effects/EFFECT_AUTHORING.md`.
 - Effects: Double tap (only in the test builds) is gone: N× strobe with Flashes on 2 does the same. A
   preset saved with Double tap now plays 2× strobe.
 - Effects: two new effects, Random flash (random lamps flash) and Chase (one lamp runs along the grid).

@@ -6,6 +6,10 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Flat M3 fills: no glows, no gradients.
 - No emoji or unicode glyphs as icons: Material Symbols Rounded via `Sym.X` in `ui/Symbols.kt`
   (built from google/material-design-icons path data; check each file's viewport).
+- What starts something also stops it (owner 2026-12-23): `PlayStopButton` is quiet while off and the accent
+  colour while it runs. The red Stop stays on every tab. SOS keeps its red (emergency), a second tap stops it.
+- Every effect and music mode has its own icon (`EffectConformanceTest` checks it). Free ones: `Glyph`, listed
+  in `docs/effects/EFFECT_AUTHORING.md` chapter 8.
 - Accent colour for chips; lamp colour for selected lamp tiles.
 - Help texts, tile subtitles and gesture hints only show with Debug mode on (`LocalShowHints`);
   errors/status always show. Gesture tips = one-time dialog.

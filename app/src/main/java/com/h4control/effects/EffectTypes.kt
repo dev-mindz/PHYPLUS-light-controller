@@ -21,10 +21,10 @@ enum class MusicMode(
     val glyph: Glyph,
     val flags: ColorFlags = ColorFlags(),
 ) {
-    BASS_FLASH("BASS FLASH", "All flash on the kick", Glyph.BOLT),
-    BASS_PULSE("BASS PULSE", "Brightness = bass", Glyph.WAVES),
-    BOUNCE("BOUNCE", "Kick: left, right, …", Glyph.SWAP_HORIZ),
-    BASS_HATS("BASS + HATS", "Kick yellow, hi-hat white", Glyph.CONTRAST, ColorFlags(multicolor = true)),
+    BASS_FLASH("BASS FLASH", "All flash on the kick", Glyph.SPEAKER),
+    BASS_PULSE("BASS PULSE", "Brightness = bass", Glyph.ECG_HEART),
+    BOUNCE("BOUNCE", "Kick: left, right, …", Glyph.SPORTS_BASKETBALL),
+    BASS_HATS("BASS + HATS", "Kick yellow, hi-hat white", Glyph.ALBUM, ColorFlags(multicolor = true)),
     SPLIT("SPLIT", "Left bass, right hi-hats", Glyph.VERTICAL_SPLIT),
     METER("LEVEL METER", "More volume, more lights", Glyph.EQUALIZER),
 }

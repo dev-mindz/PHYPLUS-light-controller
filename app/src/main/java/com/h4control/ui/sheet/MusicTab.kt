@@ -177,6 +177,10 @@ internal fun MusicTab(
         }
     }
 
+    SectionHeader("Sensitivity", supporting = "${(sens * 100).toInt()}%")
+    BeamSlider(value = sens, onValueChange = { c.setMusicSensitivity(it) })
+    SupportingText("Higher = reacts to softer beats too.")
+
     // Hit length: how long the lights stay on after a bass hit (flash modes).
     val hitMs by c.engine.musicHitMs.collectAsStateWithLifecycle()
     SectionHeader("Hit length", supporting = "${hitMs.toInt()} ms")
@@ -186,9 +190,6 @@ internal fun MusicTab(
     )
     SupportingText("How long the lights stay on after a bass hit (Bass flash, Bounce, Bass + hats).")
 
-    SectionHeader("Sensitivity", supporting = "${(sens * 100).toInt()}%")
-    BeamSlider(value = sens, onValueChange = { c.setMusicSensitivity(it) })
-    SupportingText("Higher = reacts to softer beats too.")
     SectionHeader("Sync delay", supporting = "$delayMs ms")
     BeamSlider(
         value = delayMs.toFloat(), onValueChange = { c.setMusicDelay((it / 10).toInt() * 10) },

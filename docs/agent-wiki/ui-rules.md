@@ -11,6 +11,8 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   errors/status always show. Gesture tips = one-time dialog.
 - Choice rows = connected button groups (`BeamToggleGroup`); tile grids = standard button groups.
 - Lamp preview card (88 dp) pinned at the top of every tab.
+- Scroll divider under that card: full width, edge to edge like the tab row line (owner 2026-12-23). In landscape
+  it starts at the right pane. Music sliders in order: Sensitivity, Hit length, Sync delay.
 - Main screen order: presets, colour temp, brightness. Names in sentence case.
 - Landscape = two panes (no portrait lock). Max content width 640 dp. 48 dp touch targets.
 - Main-screen bulb: lit only when the lamp is connected (`LinkState.READY`) and gives light; else always

@@ -51,7 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
@@ -188,7 +190,7 @@ fun EffectsSheet(
                             }
                         }
                         Column(Modifier.weight(0.6f).fillMaxHeight()) {
-                            TabBody(current.scrolls, listScroll) { main(true) }
+                            TabBody(current.scrolls, listScroll, bleedStart = 0.dp) { main(true) }
                         }
                     }
                 } else Column(Modifier.fillMaxSize()) {
@@ -215,9 +217,16 @@ fun EffectsSheet(
 /**
  * The part under the pinned preview: scrolls on every tab except Pads (the pads take all the
  * room that is left). Every tab has its own scroll position (kept across rotation).
+ * [bleedStart]: how far the scroll divider runs past the content padding at the start; 0 in the
+ * landscape pane, where the other pane is next to it. At the end it always reaches the sheet's edge.
  */
 @Composable
-private fun ColumnScope.TabBody(scrolls: Boolean, scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
+private fun ColumnScope.TabBody(
+    scrolls: Boolean,
+    scroll: ScrollState,
+    bleedStart: Dp = Space.Screen,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     if (!scrolls) {
         Column(Modifier.weight(1f)) {
             VGap(Space.M)
@@ -232,7 +241,7 @@ private fun ColumnScope.TabBody(scrolls: Boolean, scroll: ScrollState, content: 
             // no gradient fade).
             val edge by animateFloatAsState(if (scroll.value > 0) 1f else 0f, label = "edge")
             Box(Modifier.fillMaxWidth().height(Space.M), contentAlignment = Alignment.BottomCenter) {
-                HorizontalDivider(Modifier.alpha(edge), color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(Modifier.bleed(bleedStart, Space.Screen).alpha(edge), color = MaterialTheme.colorScheme.outlineVariant)
             }
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 content()
@@ -240,6 +249,14 @@ private fun ColumnScope.TabBody(scrolls: Boolean, scroll: ScrollState, content: 
             }
         }
     }
+}
+
+/** Draws wider than the parent by [start] and [end], to reach the edge past the parent's padding. */
+private fun Modifier.bleed(start: Dp, end: Dp) = layout { measurable, constraints ->
+    val extraStart = start.roundToPx()
+    val width = constraints.maxWidth + extraStart + end.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-extraStart, 0) }
 }
 
 /**

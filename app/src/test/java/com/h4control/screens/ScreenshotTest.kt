@@ -260,6 +260,8 @@ class ScreenshotTest {
         launch()
         openSheet("Music")
         shot("landscape-music")
+        compose.onNodeWithText("Sync delay").performScrollTo()
+        shot("check-landscape-music-scrolled")
     }
 
     @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
@@ -416,6 +418,9 @@ class ScreenshotTest {
         }
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MUSIC } } }
         shot("music")
+        // Scrolled: the divider under the preview runs from edge to edge.
+        compose.onNodeWithText("Sync delay").performScrollTo()
+        shot("check-music-scrolled")
     }
 
     @Test fun morse() {

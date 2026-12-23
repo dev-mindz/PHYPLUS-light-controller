@@ -100,6 +100,9 @@ Later versions update normally again.
   The APK is now at app/build/outputs/beamctl/release/ (same file name as before).
 - Libraries: AndroidX Activity 1.13.0, Core 1.19.1, Lifecycle 2.11.1, DataStore 1.3.0,
   coroutines 1.11.0; tests on Robolectric 4.18.1 and Roborazzi 1.82.0.
+- Effects sheet: the line that appears under the preview while scrolling runs to the edge of the screen, like
+  the line under the tabs.
+- Music: Sensitivity is now above Hit length.
 
 ## 0.21
 - Main screen: changing colour or brightness glides the lamps there in 0.2 s instead of a hard

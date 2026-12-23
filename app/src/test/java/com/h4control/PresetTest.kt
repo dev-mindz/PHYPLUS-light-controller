@@ -3,6 +3,7 @@ package com.h4control
 import com.h4control.data.EffectSettings
 import com.h4control.data.Preset
 import com.h4control.data.SlotState
+import com.h4control.effects.Effect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -43,6 +44,14 @@ class PresetTest {
         assertTrue(d.power)
         assertNull(d.effect)
         assertNull(d.settings) // keep the current effect settings when applied
+    }
+
+    @Test fun doubleTapPresetBecomesTwoFlashStrobe() {
+        // Double tap was removed; presets saved with it in a test build must still play something.
+        val d = Preset.decode("v2|states=0:100.0:75.0|power=1|fx=DOUBLE_TAP|speed=0.6|mode=SYNCHRONIZED|multi=1|alt=0|inv=0|count=5")!!
+        assertEquals(Effect.TRIPLE_STROBE.name, d.effect)
+        assertEquals(EffectSettings(0.6f, "SYNCHRONIZED", multicolor = true, alternate = false, invert = false, flashCount = 2), d.settings)
+        assertEquals(d, Preset.decode(d.encode()))
     }
 
     @Test fun garbageIsEmpty() {

@@ -76,7 +76,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Per-lamp selection; power on/off for the selected lamps, lock (hold 3 s), triple-tap = panic reset to normal light.
 
 **Effects** (tap = on/off, hold = only while pressed)
-- Wig-wag, N× strobe, Stack, Sweep, Checker, Center out, Top / bottom, Crossfire, Double tap,
+- Wig-wag, N× strobe, Stack, Sweep, Checker, Center out, Top / bottom, Crossfire,
   Cruise strobe, Halogen glow, Dual tone, Turbo ramp, Pulse, Color shift, Rapid strobe, Random flash,
   Chase, firmware flash (HW flash), and DEMO: a showcase that loops through every colour, brightness and effect.
 - Per light or synced, adjustable flash count (1–10), speed.

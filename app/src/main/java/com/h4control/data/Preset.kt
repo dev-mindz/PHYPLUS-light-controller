@@ -79,17 +79,20 @@ data class Preset(
                     flashCount = (kv["count"]?.toIntOrNull() ?: 3).coerceIn(1, 10),
                 )
             }
+            val effect = kv["fx"]?.takeIf { it.isNotBlank() }
+            // Double tap was removed: N× strobe with 2 flashes does the same.
+            val wasDoubleTap = effect == "DOUBLE_TAP"
             return Preset(
                 states = states,
                 power = kv["power"] != "0",
-                effect = kv["fx"]?.takeIf { it.isNotBlank() },
+                effect = if (wasDoubleTap) "TRIPLE_STROBE" else effect,
                 customId = kv["custom"]?.takeIf { it.isNotBlank() },
                 musicMode = kv["music"]?.takeIf { it.isNotBlank() },
                 musicSource = kv["source"]?.takeIf { it.isNotBlank() },
                 morseText = kv["morse"]?.takeIf { it.isNotBlank() },
                 morseRepeat = kv["mrep"] != "0",
                 morseWpm = kv["wpm"]?.toIntOrNull(),
-                settings = settings,
+                settings = if (wasDoubleTap) settings?.copy(flashCount = 2) else settings,
             )
         }
     }

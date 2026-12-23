@@ -1,5 +1,6 @@
 package com.h4control.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,9 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +52,7 @@ import com.h4control.effects.Step
 import com.h4control.effects.StepType
 import com.h4control.effects.Target
 import com.h4control.effects.WAIT_CHOICES
+import com.h4control.ui.sheet.PlayStopButton
 import java.util.UUID
 
 /** Block editor for a user-made effect ("macro"): blocks run top to bottom, then loop. */
@@ -65,18 +64,17 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     val original = remember(effectId) { cfg.customEffects.firstOrNull { it.id == effectId } }
     val id = remember(effectId) { original?.id ?: UUID.randomUUID().toString() }
     var name by remember(effectId) { mutableStateOf(original?.name ?: "My effect ${cfg.customEffects.size + 1}") }
-    val steps = remember(effectId) {
-        mutableStateListOf<Step>().apply {
-            addAll(
-                original?.steps ?: listOf(
-                    Step(StepType.FLASH, Target.Left, 3),
-                    Step(StepType.FLASH, Target.Right, 3),
-                    Step(StepType.WAIT, Target.All, 500),
-                ),
-            )
-        }
+    val startName = remember(effectId) { name }
+    val startSteps = remember(effectId) {
+        original?.steps ?: listOf(
+            Step(StepType.FLASH, Target.Left, 3),
+            Step(StepType.FLASH, Target.Right, 3),
+            Step(StepType.WAIT, Target.All, 500),
+        )
     }
+    val steps = remember(effectId) { mutableStateListOf<Step>().apply { addAll(startSteps) } }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
     var dirty by remember { mutableStateOf(false) }
     fun current() = CustomEffect(id, name.trim().ifEmpty { "My effect" }, steps.toList())
     fun edit(i: Int, s: Step) { steps[i] = s; dirty = true }
@@ -85,12 +83,15 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
         if (running == Effect.CUSTOM) vm.stopEffect()
         onClose()
     }
-    // Back (and the predictive back gesture) is handled by the SlideOverScreen around the editor.
+    // Unsaved work: Back first asks. Without it, Back (and the predictive back gesture) is handled by
+    // the SlideOverScreen around the editor.
+    val unsaved = name != startName || steps.toList() != startSteps
+    BackHandler(enabled = unsaved) { confirmDiscard = true }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        BeamTopBar(if (original == null) "New effect" else "Edit effect", onBack = { close() }) {
+        BeamTopBar(if (original == null) "New effect" else "Edit effect", onBack = { if (unsaved) confirmDiscard = true else close() }) {
             // M3 full-screen dialog: the confirming action is a text button in the top bar.
-            TextButton(onClick = { vm.c.saveCustom(current()); close() }) { Text("Save") }
+            TextButton(onClick = { vm.c.saveCustom(current()); close() }, enabled = steps.isNotEmpty()) { Text("Save") }
             Gap(Space.S)
         }
 
@@ -158,16 +159,9 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             VGap(Space.XL)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val trying = running == Effect.CUSTOM
-                val content: @Composable RowScope.() -> Unit = {
-                    Icon(if (trying) Sym.Stop else Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
-                    Gap(ButtonDefaults.IconSpacing)
-                    Text(if (trying) "Stop" else "Try it", style = MaterialTheme.typography.titleMedium)
-                }
-                // Filled when it starts something, tonal while it runs (same as Flash text / music).
-                if (trying) {
-                    FilledTonalButton(onClick = { vm.stopEffect() }, modifier = Modifier.weight(1f).height(56.dp), content = content)
-                } else {
-                    Button(onClick = { vm.startCustom(current()) }, modifier = Modifier.weight(1f).height(56.dp), content = content)
+                // Accent colour while it runs, same as Flash text and music mode.
+                PlayStopButton(trying, if (trying) "Stop" else "Try it", Modifier.weight(1f)) {
+                    if (trying) vm.stopEffect() else vm.startCustom(current())
                 }
                 if (original != null) {
                     Gap(Space.M)
@@ -205,6 +199,16 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 }
             }
         }
+    }
+
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text("Discard changes?") },
+            text = { Text(if (original == null) "Your new effect is not saved." else "Your changes to this effect are not saved.") },
+            confirmButton = { TextButton(onClick = { confirmDiscard = false; close() }) { Text("Discard") } },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } },
+        )
     }
 
     if (confirmDelete) {

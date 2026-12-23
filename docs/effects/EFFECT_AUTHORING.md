@@ -55,7 +55,7 @@ import com.h4control.effects.*
 internal object SideBurst : LightEffect(
     title = "SIDE BURST",
     subtitle = "Bursts, side by side",
-    glyph = Glyph.FLASH_ON,
+    glyph = Glyph.FLIP,
     order = 300,
     usesFlashCount = true,
 ) {
@@ -91,7 +91,7 @@ Rules for the file:
 |---|---|---|
 | `title` | yes | Tile title. UPPER CASE, at most 14 characters, unique. `#` is replaced by the flash count (`"#x BURST"` → `"3x BURST"`); the only lower case allowed is `x` right after `#`. |
 | `subtitle` | yes | One short line, at most 26 characters (`#` works here too). |
-| `glyph` | yes | Tile icon, one of the list in §8. |
+| `glyph` | yes | Tile icon, a free one from the list in §8. |
 | `order` | no (500) | Tile position. Built-ins use 10–170, DEMO is 900: use **180–899**. Lower = earlier. |
 | `flags` | no | `ColorFlags(multicolor = true)` or `ColorFlags(alternate = true)`, and/or `invert = true`: the colour toggles this effect is built around. See §6. |
 | `usesFlashCount` | no (false) | true if you read `flashCount`: changing it restarts the effect. |
@@ -179,10 +179,28 @@ effects never count as look-alikes.
 
 ## 8. Icons (`glyph`)
 
+Every effect has its **own** icon: no two tiles share one. The names are Material Symbols names
+(look them up in lower case on [fonts.google.com/icons](https://fonts.google.com/icons)). Pick one that
+fits from the **free** list:
+
+`LIGHTBULB`, `REPEAT`, `SHUFFLE`, `BLUR_ON`, `BUBBLE_CHART`, `CELEBRATION`, `ROCKET_LAUNCH`,
+`STAIRS`, `AUTORENEW`, `HUB`, `SENSORS`, `GRADIENT`, `DEBLUR`, `FLUORESCENT`, `HIGHLIGHT`,
+`FLASHLIGHT_ON`, `WB_TWILIGHT`, `LOCAL_FIRE_DEPARTMENT`, `CANDLE`, `HEAT`, `VITAL_SIGNS`,
+`STEPPERS`, `TOLL`, `ANIMATION`, `STAR`, `FLIP`, `SWAP_CALLS`, `AC_UNIT`, `ALL_INCLUSIVE`,
+`BOMB`, `CYCLONE`, `EXPLOSION`, `SIREN`, `TARGET`, `THUNDERSTORM`, `TIMER`, `TORNADO`,
+`TRAFFIC`, `SUNNY`, `DIAMOND`, `GRAIN`, `TRENDING_UP`.
+
+Already in use by an effect or a music mode, so do not pick these:
+
 `SWAP_HORIZ`, `SWAP_VERT`, `FLASH_ON`, `LAYERS`, `LINEAR_SCALE`, `GRID_ON`, `VERTICAL_SPLIT`,
 `AUTO_AWESOME`, `BOLT`, `WAVES`, `CONTRAST`, `SPEED`, `MEMORY`, `TUNE`, `MUSIC_NOTE`,
-`MORE_HORIZ`, `EQUALIZER`, `LIGHTBULB`, `CLOSE`, `REPEAT`, `OPEN_IN_FULL`, `FLARE`,
-`WB_INCANDESCENT`, `DOUBLE_ARROW` (Material Symbols names). No other values exist.
+`MORE_HORIZ`, `EQUALIZER`, `CLOSE`, `OPEN_IN_FULL`, `FLARE`, `WB_INCANDESCENT`, `DOUBLE_ARROW`,
+`PALETTE`, `CASINO`, `SPEAKER`, `ECG_HEART`, `SPORTS_BASKETBALL`, `ALBUM`.
+
+An effect can only use an icon that is built into the app, so no other values work. That is not a
+limit of the design: if a better one exists in the Material Symbols library, use a free one in the
+file and name the symbol you would like next to it when you hand the file in. Adding it to the app
+takes three lines (`Glyph` in `EffectSpec.kt`, `ui/BeamIcons.kt`, `ui/Symbols.kt`).
 
 ## 9. Checks every effect must pass
 
@@ -197,7 +215,7 @@ selection. An effect fails when it:
 - changes one lamp faster than every 30 ms;
 - does not stop cleanly;
 - has a title that is not UPPER CASE, longer than 14 characters or the same as another title,
-  a subtitle longer than 26 characters, or an `order` outside 1–899.
+  a subtitle longer than 26 characters, an icon another tile already has, or an `order` outside 1–899.
 
 The failing check names your effect and the case, for example
 `SIDE_BURST on 1x1 SYNCHRONIZED [invert] speed 1.0: never lit a lamp`.
@@ -259,7 +277,7 @@ override suspend fun Lights.play() {
 
 1. One file, `Name.kt`, holding `internal object Name : LightEffect(` with the package and import above.
 2. Colours are numbers 0 (yellow) … 100 (white), in-between values included; no RGB anywhere.
-3. Title UPPER CASE (≤ 14), subtitle ≤ 26, glyph from §8, `order` a plain number between 180 and 899.
+3. Title UPPER CASE (≤ 14), subtitle ≤ 26, a free glyph from §8, `order` a plain number between 180 and 899.
 4. `play()` is a `forever { … }` with at least one `wait()` in every path through it.
 5. Only lamps from `lamps`, `left`, `right`, `row()`, `column()`, `path` and `rings` are lit.
 6. It works on 1×1 (that is also how it looks in Synced mode), with every toggle and at every speed.

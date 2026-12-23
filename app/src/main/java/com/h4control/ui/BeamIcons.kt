@@ -36,6 +36,52 @@ val Glyph.vector: ImageVector
         Glyph.FLARE -> Sym.Flare
         Glyph.WB_INCANDESCENT -> Sym.WbIncandescent
         Glyph.DOUBLE_ARROW -> Sym.DoubleArrow
+        Glyph.PALETTE -> Sym.Palette
+        Glyph.CASINO -> Sym.Casino
+        Glyph.SPEAKER -> Sym.Speaker
+        Glyph.ECG_HEART -> Sym.EcgHeart
+        Glyph.SPORTS_BASKETBALL -> Sym.SportsBasketball
+        Glyph.ALBUM -> Sym.Album
+        Glyph.SHUFFLE -> Sym.Shuffle
+        Glyph.BLUR_ON -> Sym.BlurOn
+        Glyph.BUBBLE_CHART -> Sym.BubbleChart
+        Glyph.CELEBRATION -> Sym.Celebration
+        Glyph.ROCKET_LAUNCH -> Sym.RocketLaunch
+        Glyph.STAIRS -> Sym.Stairs
+        Glyph.AUTORENEW -> Sym.Autorenew
+        Glyph.HUB -> Sym.Hub
+        Glyph.SENSORS -> Sym.Sensors
+        Glyph.GRADIENT -> Sym.Gradient
+        Glyph.DEBLUR -> Sym.Deblur
+        Glyph.FLUORESCENT -> Sym.Fluorescent
+        Glyph.HIGHLIGHT -> Sym.Highlight
+        Glyph.FLASHLIGHT_ON -> Sym.FlashlightOn
+        Glyph.WB_TWILIGHT -> Sym.WbTwilight
+        Glyph.LOCAL_FIRE_DEPARTMENT -> Sym.LocalFireDepartment
+        Glyph.CANDLE -> Sym.Candle
+        Glyph.HEAT -> Sym.Heat
+        Glyph.VITAL_SIGNS -> Sym.VitalSigns
+        Glyph.STEPPERS -> Sym.Steppers
+        Glyph.TOLL -> Sym.Toll
+        Glyph.ANIMATION -> Sym.Animation
+        Glyph.STAR -> Sym.Star
+        Glyph.FLIP -> Sym.Flip
+        Glyph.SWAP_CALLS -> Sym.SwapCalls
+        Glyph.AC_UNIT -> Sym.AcUnit
+        Glyph.ALL_INCLUSIVE -> Sym.AllInclusive
+        Glyph.BOMB -> Sym.Bomb
+        Glyph.CYCLONE -> Sym.Cyclone
+        Glyph.EXPLOSION -> Sym.Explosion
+        Glyph.SIREN -> Sym.Siren
+        Glyph.TARGET -> Sym.Target
+        Glyph.THUNDERSTORM -> Sym.Thunderstorm
+        Glyph.TIMER -> Sym.Timer
+        Glyph.TORNADO -> Sym.Tornado
+        Glyph.TRAFFIC -> Sym.Traffic
+        Glyph.SUNNY -> Sym.Sunny
+        Glyph.DIAMOND -> Sym.Diamond
+        Glyph.GRAIN -> Sym.Grain
+        Glyph.TRENDING_UP -> Sym.TrendingUp
     }
 
 val Effect.icon: ImageVector get() = spec.glyph.vector

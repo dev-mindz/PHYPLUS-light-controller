@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -22,14 +23,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -237,18 +241,33 @@ internal fun iconToggle(
     onChange: (Boolean) -> Unit,
 ) = GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(18.dp)) }, locked, onLongPress, onChange)
 
-/** Big start / stop action: filled when it starts something, tonal while it runs. */
+/**
+ * Big start / stop action, coloured like an effect tile: quiet surface while off, the accent colour
+ * while it runs (owner's rule: what starts something also stops it). The M3 Expressive toggle button,
+ * so it also changes shape. The red Stop effects button stays the one that stops everything.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, height: Dp = 56.dp, onClick: () -> Unit) {
-    val content: @Composable RowScope.() -> Unit = {
+    val scheme = MaterialTheme.colorScheme
+    ToggleButton(
+        checked = running,
+        onCheckedChange = { onClick() },
+        modifier = modifier.height(height),
+        colors = ToggleButtonDefaults.colors(
+            containerColor = scheme.surfaceContainerHighest,
+            contentColor = scheme.onSurface,
+            checkedContainerColor = scheme.primary,
+            checkedContentColor = scheme.onPrimary,
+        ),
+        // No vertical padding: at 40 dp it left less than one text line, which shrank the label.
+        contentPadding = PaddingValues(horizontal = Space.L),
+    ) {
         Icon(if (running) Sym.Stop else Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
         Gap(ButtonDefaults.IconSpacing)
-        Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-    }
-    if (running) {
-        FilledTonalButton(onClick = onClick, modifier = modifier.height(height), content = content)
-    } else {
-        Button(onClick = onClick, modifier = modifier.height(height), content = content)
+        // Shrinks a little instead of being cut in the narrow landscape pane or with a large font.
+        val style = MaterialTheme.typography.titleMedium
+        Text(label, style = style, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize))
     }
 }
 

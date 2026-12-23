@@ -56,19 +56,18 @@ private fun sendMorse(vm: MainViewModel, snackbar: BeamSnackbar, t: String) {
     if (!vm.c.startMorse(t)) snackbar.show("Nothing to send: use letters, digits or . , ? ! / -")
 }
 
-/** SOS: one tap, keeps the typed text (left pane in landscape, top of the Morse tab in portrait). */
+/** SOS: one tap starts it, the next one stops it; keeps the typed text (left pane in landscape, top of the Morse tab in portrait). */
 @Composable
 internal fun SosButton(vm: MainViewModel, running: Effect?) {
     val snackbar = LocalSnackbar.current
     val sendingText by vm.c.engine.morseText.collectAsStateWithLifecycle()
     val sending = running == Effect.MORSE
-    fun send(t: String) = sendMorse(vm, snackbar, t)
-    // SOS: one tap, keeps the typed text.
     val sosOn = sending && sendingText == "SOS"
     val scheme = MaterialTheme.colorScheme
     Button(
-        onClick = { send("SOS") },
-        modifier = Modifier.fillMaxWidth().height(88.dp),
+        // Stops like Stop Morse: lamps switched off with Lights off stay dark.
+        onClick = { if (sosOn) vm.c.stopMorse() else sendMorse(vm, snackbar, "SOS") },
+        modifier = Modifier.fillMaxWidth().height(88.dp).semantics { stateDescription = if (sosOn) "On" else "Off" },
         shape = MaterialTheme.shapes.extraLarge,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (sosOn) scheme.errorContainer else scheme.error,

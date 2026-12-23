@@ -100,7 +100,7 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
         Modifier.padding(top = Space.S),
     )
     VGap(Space.M)
-    // Tonal: "Start music mode" right under it stays the only filled button.
+    // Tonal: the accent fill right under it means "music mode is on".
     BeamSegmented(
         listOf("Phone audio", "Microphone"),
         if (source == MusicInput.Source.PHONE) 0 else 1,
@@ -121,7 +121,7 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
         Modifier.padding(top = Space.S),
     )
     VGap(Space.M)
-    PlayStopButton(on, if (on) "Stop music mode" else "Start music mode", Modifier.fillMaxWidth(), height = ControlHeight) {
+    PlayStopButton(on, if (on) "Music mode on · tap to stop" else "Start music mode", Modifier.fillMaxWidth(), height = ControlHeight) {
         if (on) vm.stopEffect() else onStart(source)
     }
 }

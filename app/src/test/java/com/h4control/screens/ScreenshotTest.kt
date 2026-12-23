@@ -8,6 +8,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -64,6 +67,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
 
 /**
@@ -223,6 +227,9 @@ class ScreenshotTest {
         main { c.startEffect(Effect.WIG_WAG) }
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
         shot("effects")
+        // Checks: the tiles further down, every one with its own icon.
+        compose.onNodeWithText("Demo").performScrollTo()
+        shot("check-effects-scrolled")
     }
 
     // Landscape (phone on its side): checks the 640 dp max width and how the sheet fits.
@@ -262,6 +269,12 @@ class ScreenshotTest {
         shot("landscape-music")
         compose.onNodeWithText("Sync delay").performScrollTo()
         shot("check-landscape-music-scrolled")
+        main {
+            val cfg = c.config.value
+            c.engine.startMusic({ MusicFrame(0) }, cfg.slots.map { EffectTarget(it.index, it.row, it.col) }, cfg.rows, cfg.cols)
+        }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MUSIC } } }
+        shot("check-landscape-music-on")
     }
 
     @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
@@ -380,6 +393,58 @@ class ScreenshotTest {
         compose.onNodeWithText("New effect").performScrollTo().performClick()
         settle()
         compose.onNodeWithText("Add block").assertExists()
+    }
+
+    // Leaving the editor with unsaved work asks first; Save needs at least one block.
+    @Test fun editorAsksBeforeDiscarding() {
+        launch()
+        openSheet()
+        fun open() {
+            compose.onNodeWithText("New effect").performScrollTo().performClick()
+            settle()
+        }
+        fun back() {
+            compose.onNodeWithContentDescription("Back").performClick()
+            settle()
+        }
+        open()
+        back() // nothing changed: closes right away
+        compose.onNodeWithText("Discard changes?").assertDoesNotExist()
+        compose.onNodeWithText("Add block").assertDoesNotExist()
+        open()
+        repeat(3) {
+            compose.onAllNodesWithContentDescription("Delete block").onFirst().performScrollTo().performClick()
+            settle()
+        }
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        back()
+        compose.onNodeWithText("Discard changes?").assertExists()
+        shot("check-editor-discard")
+        compose.onNodeWithText("Keep editing").performClick()
+        settle()
+        compose.onNodeWithText("Add block").assertExists()
+        // The system back button asks too.
+        ShadowDialog.getShownDialogs().last { it.isShowing }.let { d -> main { d.onBackPressed() } }
+        settle()
+        compose.onNodeWithText("Discard").performClick()
+        settle()
+        compose.onNodeWithText("Add block").assertDoesNotExist()
+    }
+
+    // What starts something also stops it: a second tap on SOS.
+    @Test fun sosTapAgainStops() {
+        launch()
+        openSheet("Morse")
+        main { c.setMorseWpm(5); c.setMorseRepeat(true) }
+        fun sos() = compose.onAllNodes(hasText("SOS") and hasClickAction()).onFirst() // not the preview's text
+        sos().performClick()
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MORSE } } }
+        settle()
+        compose.onNodeWithText("Stop Morse").assertExists()
+        sos().performClick()
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == null } } }
+        settle()
+        compose.onNodeWithText("Flash text").assertExists()
     }
 
     // Checks: first start shows the gestures dialog on top, the lamp grid keeps its size.

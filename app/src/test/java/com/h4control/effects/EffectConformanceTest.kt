@@ -136,6 +136,12 @@ class EffectConformanceTest {
         }
     }
 
+    @Test fun everyTileHasItsOwnIcon() {
+        val icons = Effect.entries.map { it.name to it.spec.glyph } + MusicMode.entries.map { "music ${it.name}" to it.glyph }
+        val shared = icons.groupBy({ it.second }, { it.first }).filterValues { it.size > 1 }
+        assertTrue("same icon, pick a free one (EFFECT_AUTHORING.md, chapter 8): $shared", shared.isEmpty())
+    }
+
     @Test fun theEffectListFollowsOrder() {
         val orders = Effect.entries.map { it.spec.order }
         assertEquals("generated Effect list is not sorted by order", orders.sorted(), orders)

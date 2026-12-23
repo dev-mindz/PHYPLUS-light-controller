@@ -19,3 +19,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-22 | update | testing | Builds of dev are public pre-releases (tag preview-dev-v<version>); other branches stay drafts.
 2026-12-23 | update | ui-rules | Full-width scroll divider in the effects sheet; Music slider order.
 2026-12-23 | update | architecture | Double tap effect removed; how to remove an effect without breaking presets.
+2026-12-23 | update | ui-rules | Start buttons take the accent colour while running, SOS taps off, one icon per tile, editor asks before discarding.

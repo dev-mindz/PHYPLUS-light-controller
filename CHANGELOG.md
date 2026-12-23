@@ -25,6 +25,16 @@ Later versions update normally again.
 - Effects: starting two effects quickly after each other always ends with the last one.
 - Messages at the bottom of the screen are Material 3 snackbars now, also over the effects sheet and
   the custom effect editor.
+- Main screen: only the lock icon between the lamps locks and unlocks (hold 3 s); holding "On" no longer
+  does. With a single lamp the lock icon now shows too. The power button keeps working while locked.
+- Main screen: with no lamp selected, colour and brightness are greyed out.
+- Main screen: the number on an open slider stays readable. The colour bar stops short of it, and on
+  the brightness slider it is black over light and white over dark.
+- Main screen: a gear in the scan chip shows that Settings is behind it.
+- Main screen: the "now" dot is dark grey when the lights are off. The dot of an empty lamp and the rings
+  of empty presets are easier to see. Morse: "Lights off" has a struck-through bulb and a clearer border.
+- Landscape: the main screen and the Effects settings fit without scrolling. The "now" card sits at the
+  top left, with the title and the scan chip next to it.
 - Main screen: a colour, brightness or effect change redraws only the parts that show it.
 - Main screen: a lamp that is not connected always shows the struck-through bulb. It no longer lights up
   for a moment when the colour, brightness or preset changes, or while an effect runs.

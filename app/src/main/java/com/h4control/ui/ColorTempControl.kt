@@ -2,15 +2,13 @@ package com.h4control.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -21,7 +19,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.h4control.ble.Protocol
 import com.h4control.ble.kelvinOf
@@ -61,26 +74,33 @@ fun ColorTempControl(
         onSlide = { f, final -> onChange(colorAt(f), final) },
         track = { f ->
             val v = colorAt(f)
-            BoxWithConstraints(
+            val label = "${kelvinOf(v)}K"
+            val text = rememberTextMeasurer().measure(label, MaterialTheme.typography.titleLarge, maxLines = 1)
+            Spacer(
                 Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(lampColor(100f), lampColor(50f), lampColor(0f)))),
-            ) {
-                val x = maxWidth * f
-                Box(
-                    Modifier
-                        .offset(x = (x - 3.dp).coerceIn(0.dp, maxWidth - 6.dp))
-                        .width(6.dp)
-                        .fillMaxHeight()
-                        .background(Color.Black.copy(alpha = 0.75f)),
-                )
-                Text(
-                    "${kelvinOf(v)}K",
-                    color = Color.Black, style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-            }
+                    .background(Brush.horizontalGradient(listOf(lampColor(100f), lampColor(50f), lampColor(0f))))
+                    .semantics { this.text = AnnotatedString(label) }
+                    .drawBehind {
+                        val at = Offset((size.width - text.size.width) / 2, (size.height - text.size.height) / 2)
+                        val bar = 6.dp.toPx()
+                        // The bar gets its own layer and the outline of the text is cut out of it, so the
+                        // track's gradient shows through as an outline around the number.
+                        drawContext.canvas.saveLayer(size.toRect(), Paint())
+                        drawRect(
+                            Color.Black.copy(alpha = 0.75f),
+                            Offset((size.width * f - bar / 2).coerceIn(0f, size.width - bar), 0f), Size(bar, size.height),
+                        )
+                        drawText(
+                            text, Color.Black, at,
+                            drawStyle = Stroke(12.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                            blendMode = BlendMode.Clear,
+                        )
+                        drawContext.canvas.restore()
+                        drawText(text, Color.Black, at, drawStyle = Fill)
+                    },
+            )
         },
         presets = {
             // Material 3 connected button group (single choice); the parent HoldSlider handles touch.

@@ -88,6 +88,14 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
     val count by vm.flashCount.collectAsStateWithLifecycle()
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
+    // Landscape: everything up to the speed slider must fit without scrolling, so a lower pane gets
+    // smaller gaps, and on a very low screen the speed goes on one line.
+    val room = LocalSettingsRoom.current
+    val gap = when {
+        room >= 264.dp -> Space.M
+        room >= 212.dp -> Space.XS
+        else -> 2.dp
+    }
     // Same button height as the pads toggles (ControlHeight).
     ColorToggles(vm.c.engine.effectToggles) { t, on -> vm.setEffectToggle(t, on) }
     val hint = listOfNotNull(
@@ -96,19 +104,23 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
         "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
     )
     hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
-    VGap(Space.M)
+    VGap(gap)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         BeamStepper("$count", count > 1, count < 10, { vm.setFlashCount(count - 1) }, { vm.setFlashCount(count + 1) })
     }
-    VGap(Space.M)
+    VGap(gap)
     BeamSegmented(
         listOf("Per light", "Synced"),
         if (mode == EffectMode.INDEPENDENT) 0 else 1,
         Modifier.fillMaxWidth(),
         height = ControlHeight,
     ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
-    SpeedSlider(vm, top = Space.M)
+    when {
+        room >= 264.dp -> SpeedSlider(vm, top = Space.M)
+        room >= 212.dp -> SpeedSlider(vm, top = Space.S, ends = false)
+        else -> SpeedRow(vm)
+    }
 }
 
 @Composable

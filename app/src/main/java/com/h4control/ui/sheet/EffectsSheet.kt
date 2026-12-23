@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -114,7 +115,8 @@ fun EffectsSheet(
     ) {
         // Full height on every tab, so switching tabs never makes the sheet jump.
         Column(Modifier.fillMaxWidth().fillMaxHeight().navigationBarsPadding()) {
-            SheetHandle()
+            val low = LocalWindowInfo.current.containerDpSize.let { it.width > it.height }
+            SheetHandle(low)
             PrimaryTabRow(
                 selectedTabIndex = tab,
                 containerColor = Color.Transparent,
@@ -153,9 +155,9 @@ fun EffectsSheet(
             val stopCompact: @Composable () -> Unit = {
                 Button(
                     onClick = onStop,
-                    modifier = Modifier.width(88.dp).height(88.dp),
+                    modifier = Modifier.width(88.dp).height(PreviewHeightLandscape),
                     shape = MaterialTheme.shapes.large,
-                    contentPadding = PaddingValues(Space.S),
+                    contentPadding = PaddingValues(Space.XS),
                     colors = stopColors(busy),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -176,17 +178,21 @@ fun EffectsSheet(
                     // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                         Column(Modifier.weight(0.4f).fillMaxHeight()) {
-                            VGap(Space.M)
+                            VGap(Space.S)
                             // Stop sits next to the pinned preview: always on screen, never over the
                             // settings, whatever the screen height (S9 on its side).
                             Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                                Box(Modifier.weight(1f)) { previewCard() }
+                                Box(Modifier.weight(1f)) {
+                                    CompositionLocalProvider(LocalPreviewHeight provides PreviewHeightLandscape) { previewCard() }
+                                }
                                 stopCompact()
                             }
-                            VGap(Space.M)
-                            Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
-                                side(true)
-                                VGap(Space.M)
+                            VGap(Space.S)
+                            BoxWithConstraints(Modifier.weight(1f)) {
+                                val room = maxHeight
+                                Column(Modifier.verticalScroll(sideScroll)) {
+                                    CompositionLocalProvider(LocalSettingsRoom provides room) { side(true) }
+                                }
                             }
                         }
                         Column(Modifier.weight(0.6f).fillMaxHeight()) {
@@ -273,9 +279,9 @@ private fun stopColors(busy: Boolean) = MaterialTheme.colorScheme.let { sc ->
 
 /** M3 drag handle with a compact top margin (the default one wastes ~40 dp above the tabs). */
 @Composable
-private fun SheetHandle() {
+private fun SheetHandle(low: Boolean) {
     Box(
-        Modifier.fillMaxWidth().padding(top = Space.S, bottom = Space.XS),
+        Modifier.fillMaxWidth().padding(top = if (low) Space.XS else Space.S, bottom = Space.XS),
         contentAlignment = Alignment.Center,
     ) {
         Box(

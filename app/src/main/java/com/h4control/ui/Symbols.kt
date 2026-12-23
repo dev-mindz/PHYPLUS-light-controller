@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Material Symbols Rounded (https://fonts.google.com/icons), weight 400, grade 0, optical size 24.
  * Outlined (fill 0) by default; play / stop / pause, strobe bolts, music note, light bulb and the
- * check circle use fill 1. Path data comes unchanged from google/material-design-icons
+ * check circle and gear use fill 1. Path data comes unchanged from google/material-design-icons
  * (symbols/android/<name>/materialsymbolsrounded), Apache 2.0. Generated: edit the list, not the paths.
  *
  * Replaces the frozen material-icons-extended set (the old Material Icons).
@@ -192,6 +192,9 @@ object Sym {
 
     /** `double_arrow` */
     val DoubleArrow: ImageVector by lazy { symbol("double_arrow", false, "M442,480L287,263Q273,243 283.5,221.5Q294,200 319,200Q329,200 338,204.5Q347,209 352,217L540,480L352,743Q347,751 338,755.5Q329,760 319,760Q295,760 284,738.5Q273,717 287,697L442,480ZM680,480L525,263Q511,243 521.5,221.5Q532,200 557,200Q567,200 576,204.5Q585,209 590,217L778,480L590,743Q585,751 576,755.5Q567,760 557,760Q533,760 522,738.5Q511,717 525,697L680,480Z") }
+
+    /** `settings` (fill 1) */
+    val Settings: ImageVector by lazy { symbol("settings", false, "M433,880Q406,880 386.5,862Q367,844 363,818L354,752Q341,747 329.5,740Q318,733 307,725L245,751Q220,762 195,753Q170,744 156,721L109,639Q95,616 101,590Q107,564 128,547L181,507Q180,500 180,493.5Q180,487 180,480Q180,473 180,466.5Q180,460 181,453L128,413Q107,396 101,370Q95,344 109,321L156,239Q170,216 195,207Q220,198 245,209L307,235Q318,227 330,220Q342,213 354,208L363,142Q367,116 386.5,98Q406,80 433,80L527,80Q554,80 573.5,98Q593,116 597,142L606,208Q619,213 630.5,220Q642,227 653,235L715,209Q740,198 765,207Q790,216 804,239L851,321Q865,344 859,370Q853,396 832,413L779,453Q780,460 780,466.5Q780,473 780,480Q780,487 780,493.5Q780,500 778,507L831,547Q852,564 858,590Q864,616 850,639L802,721Q788,744 763,753Q738,762 713,751L653,725Q642,733 630,740Q618,747 606,752L597,818Q593,844 573.5,862Q554,880 527,880L433,880ZM482,620Q540,620 581,579Q622,538 622,480Q622,422 581,381Q540,340 482,340Q423,340 382.5,381Q342,422 342,480Q342,538 382.5,579Q423,620 482,620Z") }
 
     private fun symbol(name: String, autoMirror: Boolean, pathData: String, viewport: Float = 960f): ImageVector =
         ImageVector.Builder(

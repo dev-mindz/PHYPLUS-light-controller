@@ -143,7 +143,7 @@ private fun LightTile(
             .padding(if (narrow || short) Space.S else Space.M),
     ) {
         val dot = when {
-            !assigned -> scheme.outlineVariant
+            !assigned -> scheme.onSurfaceVariant
             link == LinkState.READY -> H4.Green
             link == LinkState.CONNECTING -> H4.Warn
             else -> scheme.error

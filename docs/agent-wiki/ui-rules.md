@@ -10,10 +10,18 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Help texts, tile subtitles and gesture hints only show with Debug mode on (`LocalShowHints`);
   errors/status always show. Gesture tips = one-time dialog.
 - Choice rows = connected button groups (`BeamToggleGroup`); tile grids = standard button groups.
-- Lamp preview card (88 dp) pinned at the top of every tab.
+- Lamp preview card (88 dp, 76 dp in landscape) pinned at the top of every tab.
 - Scroll divider under that card: full width, edge to edge like the tab row line (owner 2026-12-23). In landscape
   it starts at the right pane. Music sliders in order: Sensitivity, Hit length, Sync delay.
 - Main screen order: presets, colour temp, brightness. Names in sentence case.
+- Main screen lock: only the lock icon (hold 3 s), "On" / "Locked" is status text. The power button always
+  works, also while locked (owner 2026-12-23: safety); triple-tap panic does too. One lamp: lock icon in the
+  tile's corner.
+- Hold sliders keep their gradients and direction (100% / white on the left). Colour: the bar is cut away
+  around the number. Brightness: number black over light, white over dark.
+- Landscape must fit without scrolling (checked in `ScreenshotTest.landscapeFits*`: S9 and a 336 dp
+  high window). Main: "now" card top left, title bar in the right pane. Effects settings pick their gaps
+  from `LocalSettingsRoom`; on the lowest screens the speed is one line.
 - Landscape = two panes (no portrait lock). Max content width 640 dp. 48 dp touch targets.
 - Main-screen bulb: lit only when the lamp is connected (`LinkState.READY`) and gives light; else always
   struck through, also during fades, presets and effects (preview frames).

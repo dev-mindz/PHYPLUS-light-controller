@@ -13,7 +13,7 @@ internal object RandomFlash : LightEffect(
     order = 200,
 ) {
     /** One lamp comes at most this often in a row, so no lamp seems to be stuck. */
-    private const val MAX_IN_A_ROW = 3
+    private const val MAX_IN_A_ROW = 2
 
     override suspend fun Lights.play() {
         var last: Lamp? = null
@@ -50,7 +50,9 @@ internal object RandomFlash : LightEffect(
             }
             // Mostly short pauses, sometimes a long one (squared), never dark for more than 1.5 s.
             val r = random.nextDouble()
-            wait((half * (0.75 + 3.5 * r * r)).toLong().coerceAtMost(1_500))
+            val shortest = half * 0.75
+            val longest = (half * 4.25).coerceAtMost(1_500.0)
+            wait((shortest + (longest - shortest) * r * r).toLong())
         }
     }
 }

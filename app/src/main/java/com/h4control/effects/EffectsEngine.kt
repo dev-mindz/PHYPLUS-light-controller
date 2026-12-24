@@ -118,12 +118,23 @@ class EffectsEngine(
     /** Position in the text that is being flashed now, -1 = none. */
     val morseCursor: StateFlow<Int> = _morseCursor
 
-    fun startMorse(text: String, targets: List<EffectTarget>, rows: Int, cols: Int, handOver: Boolean = false) {
+    private val _morseSos = MutableStateFlow(false)
+    /** True when the Morse text is the SOS button's, false when it is the user's own text (which may say SOS too). */
+    val morseSos: StateFlow<Boolean> = _morseSos
+
+    /** @param typed the user's own text, so not the SOS button, whatever it says. */
+    fun startMorse(
+        text: String, targets: List<EffectTarget>, rows: Int, cols: Int, handOver: Boolean = false, typed: Boolean = false,
+    ) {
         _morseText.value = Morse.sanitize(text)
+        _morseSos.value = !typed && _morseText.value == "SOS"
         start(Effect.MORSE, targets, rows, cols, handOver = handOver)
     }
 
-    private fun morseTitle() = "MORSE · ${_morseText.value.take(16)}"
+    private fun morseTitle(): String {
+        val text = _morseText.value
+        return MORSE_TITLE + if (text.length <= 16) text else text.take(15).trimEnd() + "…"
+    }
 
     internal suspend fun runMorse(t: List<EffectTarget>) {
         val segments = Morse.timeline(_morseText.value)
@@ -220,6 +231,7 @@ class EffectsEngine(
         morseWpm.value = o.morseWpm.value
         morseRepeat.value = o.morseRepeat.value
         _morseText.value = o._morseText.value
+        _morseSos.value = o._morseSos.value
     }
 
     /** Run the same effect again on other lamps (see [start] for [handOver]). */

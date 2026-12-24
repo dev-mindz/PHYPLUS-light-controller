@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
@@ -26,16 +25,23 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,30 +58,44 @@ import com.h4control.ui.Space
 import com.h4control.ui.SupportingText
 import com.h4control.ui.Sym
 import com.h4control.ui.VGap
+import com.h4control.ui.beamTextFieldColors
 import kotlin.math.roundToInt
 
-private fun sendMorse(vm: MainViewModel, snackbar: BeamSnackbar, t: String) {
-    if (!vm.c.startMorse(t)) snackbar.show("Nothing to send: use letters, digits or . , ? ! / -")
+private fun sendMorse(vm: MainViewModel, snackbar: BeamSnackbar, t: String, typed: Boolean) {
+    if (!vm.c.startMorse(t, typed)) snackbar.show("Nothing to send: use letters, digits or . , ? ! / -")
 }
 
-/** SOS: one tap starts it, the next one stops it; keeps the typed text (left pane in landscape, top of the Morse tab in portrait). */
+/** Characters Morse does not know are red. They stay in the text, but are skipped when sending. */
+internal class UnknownInRed(private val red: Color) : VisualTransformation {
+    override fun filter(text: AnnotatedString) = TransformedText(
+        buildAnnotatedString {
+            append(text)
+            text.forEachIndexed { i, ch -> if (!Morse.knows(ch)) addStyle(SpanStyle(color = red), i, i + 1) }
+        },
+        OffsetMapping.Identity,
+    )
+}
+
+/** SOS: one tap starts it, the next one stops it. Bright red either way; keeps the typed text (left pane in landscape, top of the Morse tab in portrait). */
 @Composable
 internal fun SosButton(vm: MainViewModel, running: Effect?) {
     val snackbar = LocalSnackbar.current
-    val sendingText by vm.c.engine.morseText.collectAsStateWithLifecycle()
-    val sending = running == Effect.MORSE
-    val sosOn = sending && sendingText == "SOS"
+    val sos by vm.c.engine.morseSos.collectAsStateWithLifecycle()
+    val sosOn = running == Effect.MORSE && sos
     val scheme = MaterialTheme.colorScheme
     Button(
         // Stops like Stop Morse: lamps switched off with Lights off stay dark.
-        onClick = { if (sosOn) vm.c.stopMorse() else sendMorse(vm, snackbar, "SOS") },
+        onClick = { if (sosOn) vm.c.stopMorse() else sendMorse(vm, snackbar, "SOS", typed = false) },
         modifier = Modifier.fillMaxWidth().height(88.dp).semantics { stateDescription = if (sosOn) "On" else "Off" },
         shape = MaterialTheme.shapes.extraLarge,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (sosOn) scheme.errorContainer else scheme.error,
-            contentColor = if (sosOn) scheme.onErrorContainer else scheme.onError,
-        ),
+        colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
     ) {
+        if (sosOn) {
+            Icon(Sym.Stop, null, Modifier.size(32.dp))
+            Gap(Space.M)
+            Text("Stop SOS", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, maxLines = 1)
+            return@Button
+        }
         Text("SOS", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
         Gap(Space.L)
         Text("· · ·  − − −  · · ·", style = MaterialTheme.typography.titleLarge)
@@ -97,9 +117,10 @@ internal fun LightsOffButton(vm: MainViewModel) {
     }
     val m = Modifier.fillMaxWidth().padding(top = Space.M).height(ControlHeight)
         .semantics { stateDescription = if (off) "On" else "Off" }
-    if (off) FilledTonalButton(onClick = { vm.c.setLightsOff(false) }, modifier = m, content = content)
+    if (off) Button(onClick = { vm.c.setLightsOff(false) }, modifier = m, content = content)
     else OutlinedButton(
         onClick = { vm.c.setLightsOff(true) }, modifier = m, content = content,
+        colors = unselectedButtonColors(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), // the default outline-variant is hardly visible here
     )
     SupportingText(
@@ -131,8 +152,11 @@ internal fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = fals
     val repeat by c.engine.morseRepeat.collectAsStateWithLifecycle()
     val dark by c.darkLamps.collectAsStateWithLifecycle()
     val lightsOff = dark.isNotEmpty()
-    val sending = running == Effect.MORSE
-    fun send(t: String) = sendMorse(vm, snackbar, t)
+    // SOS has its own button: while it runs, Flash text stays what it is and sends the text instead.
+    val sos by c.engine.morseSos.collectAsStateWithLifecycle()
+    val sending = running == Effect.MORSE && !sos
+    fun send(t: String) = sendMorse(vm, snackbar, t, typed = true)
+    val scheme = MaterialTheme.colorScheme
 
     if (!first) VGap(Space.XL)
     OutlinedTextField(
@@ -142,6 +166,8 @@ internal fun MorseTab(vm: MainViewModel, running: Effect?, first: Boolean = fals
         singleLine = true,
         label = { Text("Your text") },
         placeholder = { Text("Type a message") },
+        visualTransformation = remember(scheme.error) { UnknownInRed(scheme.error) },
+        colors = beamTextFieldColors(),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { send(text) }),
     )

@@ -196,7 +196,8 @@ fun EffectsSheet(
                             }
                         }
                         Column(Modifier.weight(0.6f).fillMaxHeight()) {
-                            TabBody(current.scrolls, listScroll, bleedStart = 0.dp) { main(true) }
+                            // Same top as the preview in the left pane.
+                            TabBody(current.scrolls, listScroll, bleedStart = 0.dp, top = Space.S) { main(true) }
                         }
                     }
                 } else Column(Modifier.fillMaxSize()) {
@@ -231,11 +232,13 @@ private fun ColumnScope.TabBody(
     scrolls: Boolean,
     scroll: ScrollState,
     bleedStart: Dp = Space.Screen,
+    /** Gap above the content. */
+    top: Dp = Space.M,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!scrolls) {
         Column(Modifier.weight(1f)) {
-            VGap(Space.M)
+            VGap(top)
             content()
         }
     } else {
@@ -246,7 +249,7 @@ private fun ColumnScope.TabBody(
             // Once the list is scrolled, a divider marks the edge (the M3 scroll edge: a flat line,
             // no gradient fade).
             val edge by animateFloatAsState(if (scroll.value > 0) 1f else 0f, label = "edge")
-            Box(Modifier.fillMaxWidth().height(Space.M), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().height(top), contentAlignment = Alignment.BottomCenter) {
                 HorizontalDivider(Modifier.bleed(bleedStart, Space.Screen).alpha(edge), color = MaterialTheme.colorScheme.outlineVariant)
             }
             Column(Modifier.weight(1f).verticalScroll(scroll)) {

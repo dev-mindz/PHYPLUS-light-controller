@@ -49,10 +49,14 @@ import com.h4control.ble.ServiceDump
 import com.h4control.data.Slot
 import com.h4control.data.SlotState
 import com.h4control.effects.ColorToggle
+import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.MusicMode
 import com.h4control.effects.PreviewFrame
+import com.h4control.effects.Step
+import com.h4control.effects.StepType
+import com.h4control.effects.Target
 import com.h4control.ui.BeamColors
 import com.h4control.ui.DefaultAccent
 import com.h4control.ui.H4Theme
@@ -556,11 +560,141 @@ class ScreenshotTest {
         sos().performClick()
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MORSE } } }
         settle()
-        compose.onNodeWithText("Stop Morse").assertExists()
-        sos().performClick()
+        shot("check-sos-on")
+        compose.onNodeWithText("Flash text").assertExists() // only about the text field
+        compose.onNodeWithText("Stop SOS").performClick()
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == null } } }
         settle()
-        compose.onNodeWithText("Flash text").assertExists()
+        compose.onNodeWithText("Stop SOS").assertDoesNotExist()
+    }
+
+    // Flash text while SOS runs: SOS stops and the text is sent, also when the text is "SOS" itself.
+    // A character Morse does not know is red.
+    @Test fun flashTextReplacesSos() {
+        launch()
+        openSheet("Morse")
+        main { c.setMorseWpm(5); c.setMorseRepeat(true); c.setMorseText("sos") }
+        settle()
+        compose.onAllNodes(hasText("SOS") and hasClickAction()).onFirst().performClick()
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MORSE } } }
+        settle()
+        compose.onNodeWithText("Flash text").performClick()
+        settle()
+        compose.onNodeWithText("Stop SOS").assertDoesNotExist()
+        compose.onNodeWithText("Stop Morse").assertExists()
+        assertEquals(Effect.MORSE, c.engine.running.value)
+        main { c.stopMorse(); c.setMorseText("Hi #1 € there") }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == null } } }
+        shot("check-morse-unknown")
+    }
+
+    /** Runs [block] on another grid; the grid outlives the test, so it goes back to 1x2. */
+    private fun onGrid(rows: Int, cols: Int, block: () -> Unit) {
+        runBlocking {
+            c.setGrid(rows, cols).join()
+            withTimeout(5_000) { c.config.first { it.rows == rows && it.cols == cols } }
+        }
+        settle()
+        try {
+            block()
+        } finally {
+            runBlocking { c.setGrid(1, 2).join() }
+        }
+    }
+
+    // 4x4: every row is in the preview, and positions without a lamp stay dark in it and on the pads.
+    @Test fun emptyPositionsDark() {
+        launch()
+        onGrid(4, 4) {
+            openSheet("Pads")
+            shot("check-pads-4x4")
+            main { c.startEffect(Effect.RAPID_STROBE) }
+            runBlocking { withTimeout(5_000) { c.lampView.first { v -> (0..1).any { v.getValue(it).brightness > 0f } } } }
+            repeat(10) {
+                settle()
+                val v = c.lampView.value
+                assertTrue((2..15).all { v.getValue(it).brightness == 0f })
+            }
+        }
+    }
+
+    // The preview's words get shorter instead of "Pres…" next to four dots in landscape.
+    @Config(qualifiers = "w846dp-h387dp-land-xhdpi")
+    @Test fun landscapeWideGrid() {
+        launch()
+        onGrid(1, 4) {
+            openSheet("Pads")
+            compose.onNodeWithText("Press").assertExists()
+            shot("check-landscape-pads-1x4")
+            compose.onNodeWithText("Effects").performClick()
+            settle()
+            compose.onNodeWithText("Tap").assertExists()
+        }
+    }
+
+    // Opening the editor on an effect that runs and going back leaves it running; trying another
+    // version stops when the editor closes.
+    @Test fun editorKeepsRunning() {
+        launch()
+        val mine = CustomEffect("t1", "Mine", listOf(Step(StepType.FLASH, Target.Left, 3), Step(StepType.OFF), Step(StepType.COLOR)))
+        runBlocking { c.saveCustom(mine).join() }
+        openSheet()
+        try {
+            main { c.startCustom(mine) }
+            runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.CUSTOM } } }
+            fun open() {
+                compose.onNodeWithContentDescription("Edit effect").performScrollTo().performClick()
+                settle()
+            }
+            fun back() {
+                compose.onNodeWithContentDescription("Back").performClick()
+                settle()
+            }
+            open()
+            shot("check-editor")
+            back()
+            assertEquals(Effect.CUSTOM, c.engine.running.value)
+            assertEquals("t1", c.engine.runningCustomId.value)
+            shot("check-custom-running")
+            // Another version tried out: gone with the editor.
+            open()
+            compose.onAllNodesWithContentDescription("Delete block").onFirst().performScrollTo().performClick()
+            settle()
+            compose.onAllNodesWithText("Stop").onLast().performScrollTo().performClick()
+            runBlocking { withTimeout(5_000) { c.engine.running.first { it == null } } }
+            settle()
+            compose.onNodeWithText("Try it").performScrollTo().performClick()
+            runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.CUSTOM } } }
+            back()
+            compose.onNodeWithText("Discard").performClick()
+            settle()
+            runBlocking { withTimeout(5_000) { c.engine.running.first { it == null } } }
+        } finally {
+            runBlocking { c.deleteCustom("t1").join() } // the settings outlive the test
+        }
+    }
+
+    @Config(qualifiers = "w846dp-h387dp-land-xhdpi")
+    @Test fun landscapeEditor() {
+        launch()
+        openSheet()
+        compose.onNodeWithText("New effect").performScrollTo().performClick()
+        settle()
+        shot("check-landscape-editor")
+    }
+
+    // "Flashes per burst" only for effects that have bursts.
+    @Test fun flashesPerBurst() {
+        launch()
+        openSheet()
+        val more = compose.onNodeWithContentDescription("More")
+        more.assertIsEnabled()
+        for ((e, on) in listOf(Effect.WIG_WAG to false, Effect.STACK to true)) {
+            main { c.startEffect(e) }
+            runBlocking { withTimeout(5_000) { c.engine.running.first { it == e } } }
+            settle()
+            if (on) more.assertIsEnabled() else more.assertIsNotEnabled()
+        }
     }
 
     // Checks: first start shows the gestures dialog on top, the lamp grid keeps its size.

@@ -71,7 +71,7 @@ internal fun PadsToggles(vm: MainViewModel, landscape: Boolean = false) {
         // Landscape: the speed slider sits here, between the toggles and Stop, so the pads get
         // the whole right pane.
         val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
-        SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true)
+        SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true, ends = false)
     }
     VGap(Space.L)
 }
@@ -168,7 +168,7 @@ private fun PadGrid(
                                     )
                                     .padding(Space.L),
                             ) {
-                                Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = H4.Muted)
+                                Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = if (lit) H4.Text else H4.Muted)
                                 Text(
                                     slots.getOrNull(i)?.name ?: "",
                                     color = if (lit) H4.Text else H4.Muted,

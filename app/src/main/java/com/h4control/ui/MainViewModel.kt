@@ -175,6 +175,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startCustom(e: CustomEffect) = c.startCustom(e)
 
+    /** The custom effect that ran when the editor opened. */
+    private var ranBeforeEditor: CustomEffect? = null
+
+    /** Call before the custom effect editor opens. */
+    fun enterEditor() {
+        ranBeforeEditor = c.engine.plan?.custom
+    }
+
+    /**
+     * The editor closes: what it tried out stops. The effect that already ran goes on, unless it was
+     * [saved] in another form (then the old version stops).
+     */
+    fun leaveEditor(saved: CustomEffect? = null) {
+        val now = c.engine.plan?.custom ?: return
+        val outdated = saved != null && saved.id == now.id && saved != now
+        if (now != ranBeforeEditor || outdated) stopEffect()
+    }
+
     fun exitPads() = c.exitPads()
     fun pad(index: Int, on: Boolean) = c.pad(index, on)
 

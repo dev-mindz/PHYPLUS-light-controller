@@ -25,6 +25,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.data.Slot
@@ -56,7 +59,6 @@ import com.h4control.ui.sheet.PlayStopButton
 import java.util.UUID
 
 /** Block editor for a user-made effect ("macro"): blocks run top to bottom, then loop. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit) {
     val cfg by vm.config.collectAsStateWithLifecycle()
@@ -79,8 +81,8 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     fun current() = CustomEffect(id, name.trim().ifEmpty { "My effect" }, steps.toList())
     fun edit(i: Int, s: Step) { steps[i] = s; dirty = true }
 
-    fun close() {
-        if (running == Effect.CUSTOM) vm.stopEffect()
+    fun close(saved: CustomEffect? = null) {
+        vm.leaveEditor(saved)
         onClose()
     }
     // Unsaved work: Back first asks. Without it, Back (and the predictive back gesture) is handled by
@@ -91,7 +93,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         BeamTopBar(if (original == null) "New effect" else "Edit effect", onBack = { if (unsaved) confirmDiscard = true else close() }) {
             // M3 full-screen dialog: the confirming action is a text button in the top bar.
-            TextButton(onClick = { vm.c.saveCustom(current()); close() }, enabled = steps.isNotEmpty()) { Text("Save") }
+            TextButton(onClick = { current().let { vm.c.saveCustom(it); close(it) } }, enabled = steps.isNotEmpty()) { Text("Save") }
             Gap(Space.S)
         }
 
@@ -103,6 +105,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 label = { Text("Name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
+                colors = beamTextFieldColors(),
             )
             SupportingText(
                 "Blocks play from top to bottom, then start again. Flash speed follows the effect speed slider. " +
@@ -110,8 +113,8 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                 Modifier.padding(top = Space.S, start = Space.L, end = Space.L),
             )
         }
-        val blockList: @Composable ColumnScope.() -> Unit = {
-            SectionHeader("Blocks")
+        val blockList: @Composable ColumnScope.(top: Dp) -> Unit = { top ->
+            SectionHeader("Blocks", top = top)
 
             steps.forEachIndexed { i, st ->
                 BlockCard(
@@ -144,7 +147,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
         }
         val addBlock: @Composable ColumnScope.() -> Unit = {
             SectionHeader("Add block")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
+            ChipRows {
                 StepType.entries.forEach { t ->
                     AssistChip(
                         onClick = { steps.add(Step(t)); dirty = true },
@@ -185,24 +188,27 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // Portrait and each landscape pane keep their own position: a list scrolled in portrait must
+            // not push the name field half out of view after turning the phone.
+            val listScroll = rememberScrollState()
             val scroll = rememberScrollState()
+            val blockScroll = rememberScrollState()
             if (twoPane) {
                 // Landscape: name, add block and the buttons on the left, the block list on the right.
-                val blockScroll = rememberScrollState()
                 Row(Modifier.fillMaxSize().padding(horizontal = Space.Screen), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                     Column(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(scroll)) {
                         nameBox(); addBlock(); actions(); VGap(Space.XL)
                     }
                     Column(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(blockScroll)) {
-                        blockList(); VGap(Space.XL)
+                        blockList(NameBoxTop); VGap(Space.XL)
                     }
                 }
                 ScrollEdge(scroll, blockScroll)
             } else {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Space.Screen)) {
-                    nameBox(); blockList(); addBlock(); actions(); VGap(Space.XXL)
+                Column(Modifier.fillMaxSize().verticalScroll(listScroll).padding(horizontal = Space.Screen)) {
+                    nameBox(); blockList(Space.XL); addBlock(); actions(); VGap(Space.XXL)
                 }
-                ScrollEdge(scroll)
+                ScrollEdge(listScroll)
             }
         }
     }
@@ -212,7 +218,11 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             onDismissRequest = { confirmDiscard = false },
             title = { Text("Discard changes?") },
             text = { Text(if (original == null) "Your new effect is not saved." else "Your changes to this effect are not saved.") },
-            confirmButton = { TextButton(onClick = { confirmDiscard = false; close() }) { Text("Discard") } },
+            confirmButton = { 
+                TextButton(onClick = { confirmDiscard = false; close() }) {
+                    Text("Discard", color = MaterialTheme.colorScheme.error)
+                }
+             },
             dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } },
         )
     }
@@ -222,7 +232,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             onDismissRequest = { confirmDelete = false },
             icon = { Icon(Sym.Delete, null) },
             title = { Text("Delete \"${original?.name}\"?") },
-            text = { Text("This effect and the presets that use it will no longer play it.") },
+            text = { Text("Presets that use this effect will stop working.") },
             confirmButton = {
                 TextButton(onClick = { vm.c.deleteCustom(id); confirmDelete = false; close() }) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
@@ -233,6 +243,23 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
     }
 }
 
+/** Where the outline of the name field starts: "Blocks" next to it (landscape) starts there too. */
+private val NameBoxTop = Space.L
+
+/**
+ * Chips that wrap onto the next line with the same 8 dp between them across and down. A chip normally
+ * takes 48 dp of height for its touch target, which put the lines too far apart; it still reacts to a
+ * touch just outside it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipRows(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
+            content()
+        }
+    }
+
 /** Sentence-case name of a block type ("On", not "ON"). */
 private val StepType.title: String get() = label.lowercase().replaceFirstChar { it.uppercase() }
 
@@ -241,7 +268,7 @@ private val StepType.icon: ImageVector
     get() = when (this) {
         StepType.FLASH -> Sym.Bolt
         StepType.ON -> Sym.Lightbulb
-        StepType.OFF -> Sym.PowerSettingsNew
+        StepType.OFF -> Sym.LightOff
         StepType.WAIT -> Sym.HourglassEmpty
         StepType.COLOR -> Sym.Palette
     }
@@ -258,7 +285,6 @@ private fun targetLabel(t: Target, slots: List<Slot>): String = when (t) {
     is Target.Slot -> slots.getOrNull(t.index)?.name ?: "Lamp ${t.index + 1}"
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BlockCard(
     index: Int,
@@ -310,7 +336,7 @@ private fun BlockCard(
                     }
                     // Single lamps only when the grid has more than the two halves (or the block uses one).
                     val lamps = if (slots.size > 2 || step.target is Target.Slot) slots.map { Target.Slot(it.index) } else emptyList()
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                    ChipRows {
                         (groupTargets + lamps).forEach { t ->
                             ChoiceChip(targetLabel(t, slots), step.target == t) { onChange(step.copy(target = t)) }
                         }
@@ -330,7 +356,7 @@ private fun BlockCard(
                     }
                     StepType.COLOR -> {
                         VGap(Space.S)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                        ChipRows {
                             COLOR_CHOICES.forEach { (v, label) -> ChoiceChip(displayName(label), step.value == v) { onChange(step.copy(value = v)) } }
                         }
                     }

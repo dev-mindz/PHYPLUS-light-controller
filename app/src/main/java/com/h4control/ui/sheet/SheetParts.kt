@@ -24,11 +24,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -84,6 +86,9 @@ private val PreviewHeight = 88.dp
 /** Landscape: a little lower, so the tab's settings under it fit without scrolling. */
 internal val PreviewHeightLandscape = 76.dp
 
+/** Room inside the preview card, the same in both orientations. */
+private val PreviewInner = 64.dp
+
 /** Height of the preview card in the current layout. */
 internal val LocalPreviewHeight = compositionLocalOf { PreviewHeight }
 
@@ -94,9 +99,9 @@ internal val LocalPreviewHeight = compositionLocalOf { PreviewHeight }
 internal val LocalSettingsRoom = compositionLocalOf { Dp.Infinity }
 
 /**
- * Height of the setting buttons under the preview (toggles, per light / synced, sound source,
- * start music): the M3 small button size (40 dp; the touch target stays 48 dp), the same on
- * Effects, Pads and Music in both orientations.
+ * Height of the setting buttons under the preview (toggles, per light / synced, sound source): the
+ * M3 small button size (40 dp; the touch target stays 48 dp), the same on Effects, Pads and Music
+ * in both orientations. Start and stop buttons are 56 dp.
  */
 internal val ControlHeight = 40.dp
 
@@ -159,20 +164,34 @@ internal fun EffectPreviewCard(
         val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
         val dark by vm.c.darkLamps.collectAsStateWithLifecycle()
         val lightsOff = dark.isNotEmpty()
-        Text(
-            when {
-                // Only on the Pads tab: leaving it fades the pads out, the label switches at once.
-                pads && padsTab -> if (padsStrobe) "Pads · strobe" else "Pads"
-                running != null && !pads -> runningTitle?.let(::displayName) ?: displayName(running.title)
-                padsTab -> "Press a pad"
-                // What the lamps do: short, it fits next to Stop in landscape.
-                morseTab -> if (lightsOff) "Lights off" else "Lights on"
-                else -> "Tap an effect"
-            },
-            color = if ((running != null && !pads) || (pads && padsTab)) H4.Accent else H4.Muted,
-            style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        // The label, and a shorter word for where it does not fit (landscape next to a wide grid).
+        val (label, short) = when {
+            // Only on the Pads tab: leaving it fades the pads out, the label switches at once.
+            pads && padsTab -> if (padsStrobe) "Pads · strobe" to "Strobe" else "Pads" to "Pads"
+            running != null && !pads -> (runningTitle?.let(::displayName) ?: displayName(running.title)).let { it to it }
+            padsTab -> "Press a pad" to "Press"
+            // What the lamps do.
+            morseTab -> if (lightsOff) "Lights off" to "Off" else "Lights on" to "On"
+            else -> "Tap an effect" to "Tap"
+        }
+        PreviewLabel(label, short, if ((running != null && !pads) || (pads && padsTab)) H4.Accent else H4.Muted)
         if (!hasLights) Text("No lights assigned", style = MaterialTheme.typography.labelSmall, color = H4.Muted, maxLines = 1)
+    }
+}
+
+/** [text], or [short] where the whole text does not fit; a name without a shorter word shrinks a little first. */
+@Composable
+private fun PreviewLabel(text: String, short: String, color: Color) {
+    BoxWithConstraints {
+        val style = MaterialTheme.typography.titleMedium
+        val measurer = rememberTextMeasurer()
+        val fits = remember(text, style, constraints.maxWidth) {
+            measurer.measure(text, style, maxLines = 1, softWrap = false).size.width <= constraints.maxWidth
+        }
+        Text(
+            if (fits) text else short, color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
+        )
     }
 }
 
@@ -189,11 +208,15 @@ internal fun PreviewShell(
 ) {
     Row(
         Modifier.fillMaxWidth().height(LocalPreviewHeight.current).card(fill = MaterialTheme.colorScheme.surfaceContainerHighest)
-            // 88 dp - 2 x 12 or 76 dp - 2 x 6: 64 dp of room inside for three lines of text.
-            .padding(horizontal = Space.L, vertical = (LocalPreviewHeight.current - 64.dp) / 2),
+            // 88 dp - 2 x 12 or 76 dp - 2 x 6: the same room inside for three lines of text.
+            .padding(horizontal = Space.L, vertical = (LocalPreviewHeight.current - PreviewInner) / 2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MiniGrid(rows, cols, preview, dot = if (rows * cols > 8) 14.dp else 20.dp, gap = 12.dp)
+        // Many rows: smaller dots and gaps, so every row fits the card.
+        val dot = if (rows * cols > 8) 14.dp else 20.dp
+        val dotGap = 12.dp
+        val fit = (PreviewInner / (dot * rows + dotGap * (rows - 1))).coerceAtMost(1f)
+        MiniGrid(rows, cols, preview, dot = dot * fit, gap = dotGap * fit)
         Gap(Space.L)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, content = content)
     }
@@ -245,7 +268,7 @@ internal fun SpeedSlider(
         value = speed,
         onValueChange = { vm.speed.value = it },
     )
-    if (ends) SliderEnds("Slow", "Rave")
+    if (ends) SliderEnds("Slow", "Fast")
 }
 
 /** Effect speed on a single line, for a landscape pane too low for [SpeedSlider]. */
@@ -296,7 +319,6 @@ internal fun PlayStopButton(
             checkedContainerColor = scheme.primary,
             checkedContentColor = scheme.onPrimary,
         ),
-        // No vertical padding: at 40 dp it left less than one text line, which shrank the label.
         contentPadding = PaddingValues(horizontal = Space.L),
     ) {
         Icon(if (running) Sym.Stop else Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
@@ -309,7 +331,7 @@ internal fun PlayStopButton(
 
 /**
  * On/off toggle that sits next to a 56 dp action button: same height and full shape, outlined when
- * off and tonal-filled with a check when on (the Material 3 toggle-button pattern).
+ * off and filled with the accent and a check when on.
  */
 @Composable
 internal fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
@@ -320,11 +342,16 @@ internal fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Bool
     }
     val m = modifier.height(56.dp).semantics { stateDescription = if (on) "On" else "Off" }
     if (on) {
-        FilledTonalButton(onClick = { onChange(false) }, modifier = m, content = content)
+        Button(onClick = { onChange(false) }, modifier = m, content = content)
     } else {
-        OutlinedButton(onClick = { onChange(true) }, modifier = m, content = content)
+        OutlinedButton(onClick = { onChange(true) }, modifier = m, colors = unselectedButtonColors(), content = content)
     }
 }
+
+/** An outlined button that is not chosen: the normal text colour instead of M3's accent text. */
+@Composable
+internal fun unselectedButtonColors() =
+    ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
 
 /** "Slow … Fast" labels under a slider. */
 @Composable
@@ -336,7 +363,10 @@ internal fun SliderEnds(start: String, end: String) {
     }
 }
 
-/** Multicolor toggle: a half white / half yellow dot, the two lamp colours. */
+/**
+ * Multicolor toggle: a two-tone dot in the button's own text colour, like the icons next to it
+ * (dark on a light accent, light on a dark button).
+ */
 internal fun multicolorToggle(
     on: Boolean,
     locked: Boolean = false,
@@ -344,8 +374,9 @@ internal fun multicolorToggle(
     onChange: (Boolean) -> Unit,
 ) =
     GroupToggle("Multicolor", on, locked = locked, onLongPress = onLongPress, icon = {
+        val color = LocalContentColor.current
         Box(
             Modifier.size(14.dp).clip(CircleShape)
-                .background(Brush.horizontalGradient(0.5f to H4.CoolWhite, 0.5f to H4.Lamp)),
+                .background(Brush.horizontalGradient(0.5f to color, 0.5f to color.copy(alpha = 0.45f))),
         )
     }, onChange = onChange)

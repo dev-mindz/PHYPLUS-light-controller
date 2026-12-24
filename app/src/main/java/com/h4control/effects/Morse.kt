@@ -1,5 +1,8 @@
 package com.h4control.effects
 
+/** Start of the title of a running Morse message; the text after it stays in capitals. */
+const val MORSE_TITLE = "MORSE · "
+
 /**
  * International Morse code, as on/off timing for the lamps.
  *
@@ -25,6 +28,9 @@ object Morse {
         '-' to "-....-", '@' to ".--.-.", '&' to ".-...", '\'' to ".----.", '(' to "-.--.",
         ')' to "-.--.-", '+' to ".-.-.",
     )
+
+    /** False for a character that is left out when sending (a space is known: the gap between words). */
+    fun knows(ch: Char): Boolean = ch.isWhitespace() || ch.uppercase().any { it in TABLE }
 
     /** Upper case, only characters Morse knows, single spaces, at most [MAX_LENGTH]. */
     fun sanitize(text: String): String =

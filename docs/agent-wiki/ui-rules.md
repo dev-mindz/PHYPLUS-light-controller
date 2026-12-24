@@ -21,6 +21,12 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   in `Design.kt`, only visible once scrolled.
 - Chips are round (`CircleShape`), - / + come from `BeamStepper` (grey outline, faded at the limit), a locked
   control fades as a whole (alpha before the background) and its section title fades with it (`SectionHeader(enabled)`). Side margin 16 dp (`Space.Screen`), also in landscape.
+- Chosen = accent (`primary` / `onPrimary`), not chosen = white text (`onSurface`), never a tonal tint; a start
+  button gets the accent only while it runs (owner 2026-12-24). `ChoiceChip`, `BeamToggleGroup`, `RunButton`.
+- What you see ends on the margin line, not the invisible padding: `textOnStartEdge` / `textOnEndEdge` for text
+  buttons. Wrapping chips or small buttons: `ChipFlow` (8 dp across and down). Outlined: `BeamOutlinedButton`.
+- Pencils: 18 dp, 15 dp from the tile's edge, on the main screen and in Settings.
+- The Debug screen is open exactly when `debugOpen` is true; whatever turns Debug off in there closes it too.
 - UI text says "Color", never "Colour" (owner 2026-12-23). Status text is a dot + plain text, not a pill.
 - Text on an accent or lamp colour: `contentColorOn` (highest contrast; black on every accent preset).
 - Main screen order: presets, colour temp, brightness. Names in sentence case.
@@ -45,7 +51,8 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   than 88 dp (landscape, 2+ rows): bulb and name side by side.
 - Messages = M3 snackbars, dark (surface-bright; owner 2026-12-23), never Toasts: `LocalSnackbar.current.show(text)` (`ui/Snackbars.kt`). The
   sheet and the effect editor are windows of their own, so each has a `BeamSnackbarHost`; a new
-  full-window layer needs one too. They sit above Stop / the Effects button, never over it.
+  full-window layer needs one too. On the main screen they lie over the Effects button (owner 2026-12-24: never
+  over brightness), in the sheet above Stop. 16 dp margin, 16 dp corners, 56 dp high, a tap dismisses.
 - Sliders keep the M3 Expressive shape. Custom colours (accent dialog) paint a gradient through the
   default `SliderDefaults.Track` as a mask; never replace the thumb or track shape.
 - Main screen: `live` / `preview` / `fading` change many times a second. Read them only in the part

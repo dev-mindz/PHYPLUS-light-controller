@@ -53,7 +53,7 @@ fun DebugScreen(vm: MainViewModel, startTab: DebugTab = DebugTab.LOG, onBack: ()
         }
         when (tab) {
             0 -> LogTab()
-            1 -> ToolsTab(vm)
+            1 -> ToolsTab(vm, onDebugOff = { vm.c.setDebug(false); onBack() })
             2 -> TestTab(vm)
             else -> DiagnoseTab(vm)
         }

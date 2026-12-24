@@ -15,14 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.TestRunner
 import com.h4control.ble.BleLog
+import com.h4control.ui.sheet.PlayStopButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -78,11 +75,7 @@ internal fun TestTab(vm: MainViewModel) {
             VGap(Space.S)
         }
         if (!st.running) {
-            Button(onClick = { runner.start() }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Icon(Sym.PlayArrow, null)
-                Gap(ButtonDefaults.IconSpacing)
-                Text("Start test sequence", style = type.titleMedium)
-            }
+            PlayStopButton(running = false, "Start test sequence", Modifier.fillMaxWidth()) { runner.start() }
         } else {
             GroupCard {
                 // Runner step text is "3/9  Low end": show the counter as a label above the name.
@@ -100,23 +93,21 @@ internal fun TestTab(vm: MainViewModel) {
                     VGap(Space.L)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
                         q.options.filter { it != TestRunner.REPEAT }.forEach { o ->
-                            FilledTonalButton(onClick = { runner.answer(o) }, modifier = Modifier.height(48.dp)) {
+                            RunButton(running = false, onClick = { runner.answer(o) }, modifier = Modifier.height(48.dp)) {
                                 Text(answerLabel(o), style = type.labelLarge)
                             }
                         }
                     }
                     if (TestRunner.REPEAT in q.options) {
                         VGap(Space.S)
-                        OutlinedButton(onClick = { runner.answer(TestRunner.REPEAT) }) {
+                        BeamOutlinedButton(onClick = { runner.answer(TestRunner.REPEAT) }) {
                             IconLabel(Sym.Replay, "Repeat step")
                         }
                     }
                 }
-                VGap(Space.L)
-                HorizontalDivider(color = scheme.outlineVariant)
-                VGap(Space.S)
-                TextButton(onClick = { runner.cancel() }) { IconLabel(Sym.Close, "Cancel test") }
             }
+            VGap(Space.L)
+            PlayStopButton(running = true, "Stop test sequence", Modifier.fillMaxWidth()) { runner.cancel() }
         }
         if (saved != null && !st.running) {
             SectionHeader("Last report")

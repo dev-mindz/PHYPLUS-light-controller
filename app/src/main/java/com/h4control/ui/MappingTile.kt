@@ -82,7 +82,7 @@ internal fun MappingTile(
                 compact = compact,
                 modifier = Modifier.weight(1f),
             )
-            if (!compact) IconButton(onClick = onEdit) { Icon(Sym.Edit, "Rename", tint = H4.Muted) }
+            if (!compact) Pencil("Rename", onEdit)
         }
     } else {
         val dot: @Composable () -> Unit = {
@@ -98,7 +98,7 @@ internal fun MappingTile(
                 .card(fill = if (targeted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                 .semantics { onLongClick("Rename") { onEdit(); true } }
                 .clickable(onClick = onClick)
-                .padding(start = start, end = if (compact) start else Space.XS),
+                .padding(start = start, end = if (compact) start else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!compact) {
@@ -120,11 +120,15 @@ internal fun MappingTile(
             )
             // No lamp / blink icon here (owner's choice): the list is obviously lamps and the name needs the room.
             // Blink stays in the lamp's edit dialog.
-            if (!compact) IconButton(onClick = onEdit) {
-                Icon(Sym.Edit, "Edit", tint = H4.Muted, modifier = Modifier.size(20.dp))
-            }
+            if (!compact) Pencil("Edit", onEdit)
         }
     }
+}
+
+/** Same size and distance to the tile's edge as on the main screen (18 dp, 15 dp from the edge). */
+@Composable
+private fun Pencil(description: String, onClick: () -> Unit) = IconButton(onClick = onClick) {
+    Icon(Sym.Edit, description, tint = H4.Muted, modifier = Modifier.size(18.dp))
 }
 
 /**

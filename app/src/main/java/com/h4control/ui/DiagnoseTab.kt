@@ -1,6 +1,5 @@
 package com.h4control.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,11 +20,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -93,7 +88,7 @@ private fun Busy(mac: String, step: String, onCancel: () -> Unit) {
             VGap(Space.XS)
             SupportingText("Read-only: nothing is sent to the device.", always = true)
             VGap(Space.M)
-            OutlinedButton(onClick = onCancel) { IconLabel(Sym.Close, "Cancel") }
+            BeamOutlinedButton(onClick = onCancel) { IconLabel(Sym.Close, "Cancel") }
         }
     }
 }
@@ -121,14 +116,14 @@ private fun DeviceList(
                     Modifier.padding(top = Space.S),
                 )
                 Row(Modifier.padding(top = Space.M), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalButton(onClick = onScan) {
+                    RunButton(running = scanning, onClick = onScan) {
                         IconLabel(
                             if (scanning) Sym.Stop else Sym.Bluetooth,
                             if (scanning) "Stop scan" else "Scan all devices",
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onSort, enabled = devices.size > 1) {
+                    TextButton(onClick = onSort, enabled = devices.size > 1, modifier = Modifier.textOnEndEdge()) {
                         IconLabel(Sym.Sort, "Sort by signal")
                     }
                 }
@@ -229,7 +224,7 @@ private fun ReportView(r: BulbReport) {
             Button(onClick = { shareText(context, "beamctl-diagnosis", text) }, Modifier.weight(1f)) {
                 IconLabel(Sym.Share, "Share text")
             }
-            OutlinedButton(
+            BeamOutlinedButton(
                 onClick = { shareText(context, "beamctl-diagnosis", BulbReportFormat.json(r), ext = "json") },
                 Modifier.weight(1f),
             ) { IconLabel(Sym.DataObject, "Share JSON") }

@@ -7,6 +7,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
+/** [DebugTools.rateTest] while the write speed test runs. */
+const val RATE_RUNNING = "running…"
+
 /** Debug screen tools: the raw console, the write-rate test and the header of a log export. */
 class DebugTools(private val c: LightController) {
     /** Send exact bytes to one lamp (or every assigned lamp when mac is null). */
@@ -53,11 +56,11 @@ class DebugTools(private val c: LightController) {
     }
 
     fun runRateTest(seconds: Int = 5) {
-        if (rateTest.value == "running…") return
+        if (rateTest.value == RATE_RUNNING) return
         c.scope.launch {
             c.stopAllForTest()
             if (c.config.value.assignedMacs.isEmpty()) { rateTest.value = "No lamps assigned"; return@launch }
-            rateTest.value = "running…"
+            rateTest.value = RATE_RUNNING
             rateTest.value = measureRate(seconds).joinToString("\n") { it.line() }
             c.restoreSolid()
         }

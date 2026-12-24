@@ -3,6 +3,8 @@ package com.h4control.ui
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +44,25 @@ internal fun IconLabel(icon: ImageVector, label: String) {
     Icon(icon, null, Modifier.size(ButtonDefaults.IconSize))
     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
     Text(label)
+}
+
+/** Button that starts or answers something: quiet grey with white text, the accent colour only while it runs. */
+@Composable
+internal fun RunButton(
+    running: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding, content: @Composable RowScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = contentPadding,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (running) scheme.primary else scheme.surfaceContainerHighest,
+            contentColor = if (running) scheme.onPrimary else scheme.onSurface,
+        ),
+        content = content,
+    )
 }
 
 /** Save text in the cache and open Android's share sheet (WhatsApp, mail, Drive, Claude app, …). */

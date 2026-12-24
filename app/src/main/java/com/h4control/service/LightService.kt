@@ -19,6 +19,7 @@ import com.h4control.H4App
 import com.h4control.MainActivity
 import com.h4control.R
 import com.h4control.ble.BleLog
+import com.h4control.ui.displayName
 
 /**
  * Keeps the process (and therefore the BLE effect loops) alive while an effect runs,
@@ -92,11 +93,12 @@ class LightService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("${com.h4control.BuildConfig.APP_NAME}: $effectName running")
-            .setContentText("Tap Stop to return to solid driving lights")
+            // Android already shows the app's name above this.
+            .setContentTitle("${displayName(effectName)} running")
+            .setContentText("Open to stop")
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(0, "STOP", stop)
+            .addAction(0, "Stop", stop) // only visible once the notification is expanded
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }

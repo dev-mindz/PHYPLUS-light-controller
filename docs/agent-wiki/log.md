@@ -22,3 +22,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-24 | update | ui-rules | Lock icon only, power never locked, readable slider numbers, landscape without scrolling.
 2026-12-23 | update | ui-rules | Start buttons take the accent colour while running, SOS taps off, one icon per tile, editor asks before discarding.
 2026-12-23 | update | ui-rules, testing | Settings/Debug/shared style round: ScrollEdge, round chips, dark snackbars, hold = rename in Settings, "Color" spelling.
+2026-12-24 | update | ui-rules | Settings/Debug details: accent = chosen or running, margin line, ChipFlow, snackbar over the Effects button.

@@ -281,12 +281,15 @@ internal fun iconToggle(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun PlayStopButton(running: Boolean, label: String, modifier: Modifier, height: Dp = 56.dp, onClick: () -> Unit) {
+internal fun PlayStopButton(
+    running: Boolean, label: String, modifier: Modifier, height: Dp = 56.dp, enabled: Boolean = true, onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     ToggleButton(
         checked = running,
         onCheckedChange = { onClick() },
         modifier = modifier.height(height),
+        enabled = enabled,
         colors = ToggleButtonDefaults.colors(
             containerColor = scheme.surfaceContainerHighest,
             contentColor = scheme.onSurface,

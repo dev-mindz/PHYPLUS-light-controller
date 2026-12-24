@@ -29,6 +29,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
@@ -73,10 +74,12 @@ fun SectionHeader(
     /** Gesture hint ("Hold to slide"): shown on the right only in debug mode. */
     hint: String? = null,
     top: Dp = Space.XL,
+    /** False fades the title and the hint like the controls under it. */
+    enabled: Boolean = true,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().padding(top = top, bottom = Space.S),
+        modifier.fillMaxWidth().padding(top = top, bottom = Space.S).alpha(if (enabled) 1f else 0.4f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val right = supporting ?: hint?.takeIf { LocalShowHints.current }

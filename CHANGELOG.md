@@ -40,7 +40,8 @@ Later versions update normally again.
   the custom effect editor.
 - Main screen: only the lock icon between the lamps locks and unlocks (hold 3 s); holding "On" no longer
   does. With a single lamp the lock icon now shows too. The power button keeps working while locked.
-- Main screen: with no lamp selected, colour and brightness are greyed out.
+- Main screen: with no lamp selected, color and brightness are greyed out, titles included. While the app is
+  locked, the titles of the presets, color and brightness go grey too.
 - Main screen: the number on an open slider stays readable. The colour bar stops short of it, and on
   the brightness slider it is black over light and white over dark.
 - Main screen: the scan chip reads "Scan · Set up", and its gear shows that Settings is behind it.
@@ -67,8 +68,8 @@ Later versions update normally again.
 - Morse: a second tap on SOS stops it. It used to start again.
 - Music and Morse: the start button takes the accent colour while it runs, like an effect that is on, and a
   tap on it stops it. "Try it" in the custom effect editor does the same.
-- Custom effects: leaving the editor with unsaved work first asks whether to discard it, and Save is greyed
-  out while the effect has no blocks.
+- Custom effects: leaving the editor with unsaved work first asks whether to discard it, and Save and
+  "Try it" are greyed out while the effect has no blocks. "Changed while playing" no longer stays after a restart.
 - Effects and Music: every tile has its own icon (Color shift a palette, Random flash a dice; Bass flash,
   Bass pulse, Bounce and Bass + hats no longer borrow one from Effects). Over 40 more Material Symbols are
   built in for new effects; the list is in `docs/effects/EFFECT_AUTHORING.md`.

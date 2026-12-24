@@ -161,8 +161,9 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val trying = running == Effect.CUSTOM
                 // Accent colour while it runs, same as Flash text and music mode.
-                PlayStopButton(trying, if (trying) "Stop" else "Try it", Modifier.weight(1f)) {
-                    if (trying) vm.stopEffect() else vm.startCustom(current())
+                // Greyed out without blocks, like Save; an effect that is still playing can always be stopped.
+                PlayStopButton(trying, if (trying) "Stop" else "Try it", Modifier.weight(1f), enabled = trying || steps.isNotEmpty()) {
+                    if (trying) vm.stopEffect() else { dirty = false; vm.startCustom(current()) }
                 }
                 if (original != null) {
                     Gap(Space.M)

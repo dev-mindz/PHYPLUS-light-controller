@@ -192,7 +192,7 @@ fun MainScreen(
                     trailingIcon = { Icon(Sym.Settings, "Settings", Modifier.size(AssistChipDefaults.IconSize)) },
                     shape = CircleShape,
                     colors = AssistChipDefaults.assistChipColors(
-                        labelColor = statusColor, trailingIconContentColor = scheme.onSurface,
+                        labelColor = statusColor, trailingIconContentColor = statusColor,
                     ),
                     border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
                 )
@@ -362,7 +362,7 @@ fun MainScreen(
         }
         // Landscape: under the lamps on the left pane, so the right pane fits without scrolling.
         val colorTemp: @Composable ColumnScope.() -> Unit = {
-            SectionHeader("Color temperature", hint = "Hold to slide", top = Space.L)
+            SectionHeader("Color temperature", hint = "Hold to slide", top = Space.L, enabled = lightEnabled)
             ColorTempControl(
                 value = focusState().color,
                 enabled = lightEnabled,
@@ -371,7 +371,7 @@ fun MainScreen(
         }
         val controls: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
             // ------------------------------------------------------ user presets
-            SectionHeader("Presets", hint = "Hold to save", top = if (landscape) 0.dp else Space.M)
+            SectionHeader("Presets", hint = "Hold to save", top = if (landscape) 0.dp else Space.M, enabled = controlsEnabled)
             PresetRow(
                 presets = cfg.presets,
                 lampCount = cfg.slots.size,
@@ -397,7 +397,7 @@ fun MainScreen(
             // ------------------------------------------------------ brightness
             // Landscape: the height that is left goes between the sections, so both panes end level.
             if (landscape) Spacer(Modifier.weight(1f))
-            SectionHeader("Brightness", hint = "Hold to slide", top = if (landscape) Space.M else Space.L)
+            SectionHeader("Brightness", hint = "Hold to slide", top = if (landscape) Space.M else Space.L, enabled = lightEnabled)
             BrightnessControl(
                 value = focusState().brightness,
                 tint = lampColor(focusState().color),

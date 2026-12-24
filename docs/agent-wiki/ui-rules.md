@@ -20,7 +20,7 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Same line under the title bar (or Debug's tabs) of Settings, Debug and the effect editor: `ScrollEdge(scroll)`
   in `Design.kt`, only visible once scrolled.
 - Chips are round (`CircleShape`), - / + come from `BeamStepper` (grey outline, faded at the limit), a locked
-  control fades as a whole (alpha before the background). Side margin 16 dp (`Space.Screen`), also in landscape.
+  control fades as a whole (alpha before the background) and its section title fades with it (`SectionHeader(enabled)`). Side margin 16 dp (`Space.Screen`), also in landscape.
 - UI text says "Color", never "Colour" (owner 2026-12-23). Status text is a dot + plain text, not a pill.
 - Text on an accent or lamp colour: `contentColorOn` (highest contrast; black on every accent preset).
 - Main screen order: presets, colour temp, brightness. Names in sentence case.

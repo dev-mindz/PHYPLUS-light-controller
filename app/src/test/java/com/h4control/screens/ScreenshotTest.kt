@@ -532,6 +532,7 @@ class ScreenshotTest {
             settle()
         }
         compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Try it").assertIsNotEnabled()
         back()
         compose.onNodeWithText("Discard changes?").assertExists()
         shot("check-editor-discard")

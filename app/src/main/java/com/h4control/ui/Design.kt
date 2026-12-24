@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.h4control.effects.MORSE_TITLE
 
 /**
  * Material 3 spacing scale (4 dp base, 8 dp grid). Use these instead of loose dp values so
@@ -204,10 +205,11 @@ fun ScrollEdge(vararg scrolls: ScrollableState) {
 /**
  * Sentence case for names stored in capitals ("WIG-WAG" → "Wig-wag", "BASS + HATS" → "Bass + hats"),
  * as Material 3 labels use. Abbreviations stay in capitals (SOS, HW); ordinary short words do not
- * ("CENTER OUT" → "Center out", "RAPID STROBE" → "Rapid strobe").
+ * ("CENTER OUT" → "Center out", "RAPID STROBE" → "Rapid strobe"). So does the text of a Morse message.
  */
 fun displayName(s: String): String =
-    s.split(" ").joinToString(" ") { w -> if (w in ABBREVIATIONS) w else w.lowercase() }
+    if (s.startsWith(MORSE_TITLE)) "Morse · " + s.removePrefix(MORSE_TITLE)
+    else s.split(" ").joinToString(" ") { w -> if (w in ABBREVIATIONS) w else w.lowercase() }
         .replaceFirstChar { it.uppercase() }
 
 private val ABBREVIATIONS = setOf("SOS", "HW", "BLE", "LED", "PIN", "MAC")

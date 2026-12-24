@@ -4,6 +4,7 @@ import com.h4control.data.EffectSettings
 import com.h4control.data.Preset
 import com.h4control.data.SlotState
 import com.h4control.effects.Morse
+import com.h4control.ui.displayName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +16,13 @@ class MorseTest {
         assertEquals("HI THERE", Morse.sanitize("  hi   th#ere\n"))
         assertEquals(".... .. / -", Morse.code("hi t"))
     }
+
+    @Test fun knownCharacters() {
+        assertTrue("aZ 5?\nß".all { Morse.knows(it) })
+        assertTrue("#€=é".none { Morse.knows(it) })
+    }
+
+    @Test fun titleKeepsCapitals() = assertEquals("Morse · HELP ME…", displayName("MORSE · HELP ME…"))
 
     @Test fun timingOfSos() {
         val t = Morse.timeline("SOS")

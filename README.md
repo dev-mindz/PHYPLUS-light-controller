@@ -105,7 +105,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
   follow-the-mode and hold-to-lock (Bass + hats: Multicolor = kick yellow, hi-hat white).
 
 **Morse code**
-- One-tap SOS button (tap again to stop), or type your own text (letters, digits, common punctuation).
+- One-tap SOS button (tap again to stop), or type your own text (letters, digits, common punctuation);
+  characters Morse does not know turn red.
 - Lights off button: the lamps stay dark between sends so you can count the flashes; Stop effects
   turns them back on.
 - All lamps flash it together in their own colour; the current letter is highlighted while sending.

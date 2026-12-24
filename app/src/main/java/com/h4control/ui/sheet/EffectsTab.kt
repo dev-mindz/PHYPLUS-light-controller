@@ -83,7 +83,7 @@ import com.h4control.ui.showHints
  * pads toggles): colour toggles, flashes per burst, per light / synced and the effect speed.
  */
 @Composable
-internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
+internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean, running: Effect?) {
     val mode by vm.mode.collectAsStateWithLifecycle()
     val count by vm.flashCount.collectAsStateWithLifecycle()
     val invert by vm.invert.collectAsStateWithLifecycle()
@@ -105,9 +105,20 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
     )
     hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
     VGap(gap)
+    // Greyed out while an effect runs that has no bursts.
+    val counts = usesFlashCount(running)
+    val scheme = MaterialTheme.colorScheme
+    val faded = scheme.onSurface.copy(alpha = 0.38f)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Flashes per burst", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        BeamStepper("$count", count > 1, count < 10, { vm.setFlashCount(count - 1) }, { vm.setFlashCount(count + 1) })
+        Text(
+            "Flashes per burst", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
+            color = if (counts) scheme.onSurface else faded,
+        )
+        BeamStepper(
+            "$count", counts && count > 1, counts && count < 10,
+            { vm.setFlashCount(count - 1) }, { vm.setFlashCount(count + 1) },
+            valueColor = if (counts) scheme.primary else faded,
+        )
     }
     VGap(gap)
     BeamSegmented(
@@ -121,6 +132,15 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean) {
         room >= 212.dp -> SpeedSlider(vm, top = Space.S, ends = false)
         else -> SpeedRow(vm)
     }
+}
+
+/**
+ * Whether "Flashes per burst" does something for [running]. Yes when no effect runs (it is for the
+ * next one) and for the DEMO, which plays the burst effects too.
+ */
+internal fun usesFlashCount(running: Effect?): Boolean = when (running) {
+    null, Effect.MUSIC, Effect.MORSE, Effect.DEMO -> true
+    else -> running.spec.usesFlashCount
 }
 
 @Composable
@@ -173,7 +193,7 @@ internal fun EffectsTab(
                         modifier = Modifier.weight(1f).height(96.dp),
                         shape = RoundedCornerShape(Corner.XLI),
                         colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     ) {
                         Column(
                             Modifier.fillMaxSize(),
@@ -186,17 +206,22 @@ internal fun EffectsTab(
                         }
                     }
                 } else {
+                    val active = running == Effect.CUSTOM && runningCustomId == ce.id
                     Box(Modifier.weight(1f)) {
                         EffectTile(
                             Effect.CUSTOM.icon, ce.name, "${ce.steps.size} blocks",
-                            active = running == Effect.CUSTOM && runningCustomId == ce.id,
+                            active = active,
                             modifier = Modifier.fillMaxWidth(),
                             onStart = { vm.startCustom(ce) }, onStop = { vm.stopEffect() },
                         )
                         IconButton(
                             onClick = { onEditCustom(ce.id) },
                             modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
-                        ) { Icon(Sym.MoreVert, "Edit effect", tint = H4.Muted, modifier = Modifier.size(18.dp)) }
+                        ) {
+                            // On the accent fill of a running effect: the same colour as its name.
+                            val tint = if (active) MaterialTheme.colorScheme.onPrimary else H4.Muted
+                            Icon(Sym.MoreVert, "Edit effect", tint = tint, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }
@@ -336,7 +361,7 @@ internal object EffectsSheetTab : SheetTab {
     override fun owns(running: Effect, padMode: Boolean) = !padMode && running != Effect.MUSIC && running != Effect.MORSE
 
     @Composable
-    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) = EffectSettings(s.vm, s.multicolor)
+    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) = EffectSettings(s.vm, s.multicolor, s.running)
 
     @Composable
     override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = EffectsTab(

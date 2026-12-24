@@ -273,7 +273,7 @@ class MainActivity : ComponentActivity() {
             EffectsSheet(
                 vm,
                 onDismiss = { effectsOpen = false },
-                onEditCustom = { id -> customEdit = id ?: "" },
+                onEditCustom = { id -> vm.enterEditor(); customEdit = id ?: "" },
                 onStartMusic = { startMusic(it) },
             )
         }
@@ -284,7 +284,7 @@ class MainActivity : ComponentActivity() {
             SlideOverScreen(
                 onClosed = {
                     customEdit = null
-                    if (vm.c.engine.running.value == Effect.CUSTOM) vm.stopEffect()
+                    vm.leaveEditor() // closed with the back gesture
                 },
             ) { close ->
                 CustomEffectEditor(vm, editing.ifEmpty { null }, onClose = close)

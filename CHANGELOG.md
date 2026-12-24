@@ -26,6 +26,22 @@ Later versions update normally again.
 - Main screen: long lamp names are shortened in the middle. The percentage on a bright tile is readable, the
   pencils sit at the same distance from the edge in every grid, and the text lines up on the right.
 - Main screen: empty positions no longer ask for a Sync. Both open sliders show their number in the same style.
+- Effects sheet: the preview shows every row of a 4x4 grid (row 4 was missing), and positions without a lamp stay
+  dark in the preview and on the pads. Where a hint does not fit it gets a shorter word instead of "Pres…".
+- Morse: SOS stays bright red while it runs and says "Stop SOS". "Flash text" is only about your own text: while SOS
+  runs, it stops SOS and sends the text. A character Morse does not know is red in the text field.
+- Morse: a running message is named in capitals, with "…" when it is cut.
+- Custom effects: opening an effect that runs and going back leaves it running. "Discard" is red, the "Off" block has
+  the struck-through bulb, the delete question says what happens to presets, and wrapped chips are 8 dp apart.
+- Effects: "Flashes per burst" is greyed out while the running effect does not use it.
+- Effects, Pads and Music: the chosen sound source, Repeat and "Lights off" use the accent color like every chosen
+  button. The Multicolor icon has the color of the button's text. The number of a lit pad and the three dots on a
+  running effect are easier to read, and "New effect" has a clearer border.
+- Effects and Pads: the speed slider runs from "Slow" to "Fast", as on Morse. "Start music mode" is as high as
+  "Flash text" and Stop.
+- Landscape: the left and right part of the effects sheet and the custom effect editor start at the same height, and
+  the name field no longer slides half out of view after turning the phone.
+- Text fields: closing the keyboard ends typing, so the field no longer keeps the accent color.
 - Settings: with 3 or more columns the lamp tiles have no pencil, so the names fit. Hold a tile to rename
   it, as on the main screen; hold and drag still swaps two lamps.
 - Settings: the color code of a custom accent color can be typed. A wrong or too dark code turns the field

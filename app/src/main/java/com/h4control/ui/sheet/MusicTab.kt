@@ -80,8 +80,8 @@ internal fun MusicPreviewCard(
 }
 
 /**
- * Right under the preview in both orientations: colour toggles, sound source and the start / stop
- * button, all at the pads' button height (ControlHeight).
+ * Right under the preview in both orientations: colour toggles and sound source at the pads' button
+ * height (ControlHeight), then the start / stop button.
  */
 @Composable
 internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInput.Source) -> Unit) {
@@ -100,13 +100,11 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
         Modifier.padding(top = Space.S),
     )
     VGap(Space.M)
-    // Tonal: the accent fill right under it means "music mode is on".
     BeamSegmented(
         listOf("Phone audio", "Microphone"),
         if (source == MusicInput.Source.PHONE) 0 else 1,
         Modifier.fillMaxWidth(),
         height = ControlHeight,
-        tonal = true,
     ) {
         val s = if (it == 0) MusicInput.Source.PHONE else MusicInput.Source.MIC
         if (s != source) {
@@ -121,7 +119,7 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
         Modifier.padding(top = Space.S),
     )
     VGap(Space.M)
-    PlayStopButton(on, if (on) "Music mode on · tap to stop" else "Start music mode", Modifier.fillMaxWidth(), height = ControlHeight) {
+    PlayStopButton(on, if (on) "Music mode on · tap to stop" else "Start music mode", Modifier.fillMaxWidth()) {
         if (on) vm.stopEffect() else onStart(source)
     }
 }

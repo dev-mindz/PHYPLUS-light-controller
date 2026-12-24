@@ -43,7 +43,7 @@ Later versions update normally again.
 - Main screen: with no lamp selected, colour and brightness are greyed out.
 - Main screen: the number on an open slider stays readable. The colour bar stops short of it, and on
   the brightness slider it is black over light and white over dark.
-- Main screen: a gear in the scan chip shows that Settings is behind it.
+- Main screen: the scan chip reads "Scan · Set up", and its gear shows that Settings is behind it.
 - Main screen: the "now" dot is dark grey when the lights are off. The dot of an empty lamp and the rings
   of empty presets are easier to see. Morse: "Lights off" has a struck-through bulb and a clearer border.
 - Landscape: the main screen and the Effects settings fit without scrolling. The "now" card sits at the

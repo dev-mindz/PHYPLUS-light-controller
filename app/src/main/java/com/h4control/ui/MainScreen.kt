@@ -186,7 +186,7 @@ fun MainScreen(
             BeamTopBar(com.h4control.BuildConfig.APP_NAME) {
                 AssistChip(
                     onClick = { onOpenSetup(null) },
-                    label = { Text(if (assigned == 0) "Set up · Scan" else "$ready/$assigned · Scan", style = type.labelLarge) },
+                    label = { Text(if (assigned == 0) "Scan · Set up" else "$ready/$assigned · Scan", style = type.labelLarge) },
                     leadingIcon = { Dot(dotColor, 8.dp) },
                     // The gear shows that Settings is behind this chip.
                     trailingIcon = { Icon(Sym.Settings, "Settings", Modifier.size(AssistChipDefaults.IconSize)) },

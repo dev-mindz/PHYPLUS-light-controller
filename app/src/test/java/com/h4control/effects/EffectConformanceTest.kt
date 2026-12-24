@@ -147,6 +147,32 @@ class EffectConformanceTest {
         assertEquals("generated Effect list is not sorted by order", orders.sorted(), orders)
     }
 
+    @Test fun randomFlashIsNotLeftRightLeftRight() {
+        // On two lamps: the same lamp can come twice, pauses differ, and there are double and triple strobes.
+        val frames = play(Effect.RANDOM_FLASH, 1, 2, EffectMode.INDEPENDENT, emptySet(), DEFAULT_SPEED, ms = 20_000)
+        val lit = HashSet<Int>()
+        val flashes = ArrayList<Triple<Long, Long, Set<Int>>>() // on, off, lamps
+        var since = 0L
+        var shown = emptySet<Int>()
+        for ((time, fs) in frames.groupBy { it.time }.toSortedMap()) {
+            fs.forEach { if (it.brightness > 0f) lit += it.lamp else lit -= it.lamp }
+            if (lit == shown) continue
+            if (shown.isNotEmpty()) flashes += Triple(since, time, shown)
+            since = time
+            shown = lit.toSet()
+        }
+        val pauses = flashes.zipWithNext { a, b -> b.first - a.second }
+        assertTrue("only a few different pauses: $pauses", pauses.toSet().size > 10)
+        // Flashes at most 70 ms apart are one strobe.
+        val groups = ArrayList<MutableList<Set<Int>>>()
+        flashes.forEachIndexed { i, f -> if (i > 0 && pauses[i - 1] <= 70) groups.last() += f.third else groups += mutableListOf(f.third) }
+        for (n in 1..3) assertTrue("no strobe of $n: $groups", groups.any { it.size == n && it.toSet().size == 1 })
+        val turns = groups.map { it.first() }.zipWithNext()
+        assertTrue("never the same lamp twice", turns.any { (a, b) -> a == b })
+        assertTrue("never another lamp", turns.any { (a, b) -> a != b })
+        assertTrue("left and right both flash", flashes.map { it.third }.containsAll(listOf(setOf(0), setOf(1))))
+    }
+
     @Test fun lookAlikesAreFoundByPlayingTheEffect() {
         // CHASE on 1x2 is "left, right, left …" just like WIG-WAG; on 2x2 it is its own thing.
         assertEquals(Effect.WIG_WAG, duplicateEffectOf(Effect.CHASE, 1, 2, EffectMode.INDEPENDENT))

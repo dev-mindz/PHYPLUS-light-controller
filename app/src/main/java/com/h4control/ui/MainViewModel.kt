@@ -18,7 +18,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val config = c.config
     val live = c.live
     val links = c.bus.links
-    val running = c.engine.running
+    /** What runs, also on a lamp that kept it on its own: the same state for every part of the app. */
+    val running = c.fx.running
     val preview = c.preview
     val speed = c.engine.speed
     val mode = c.engine.mode
@@ -60,12 +61,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         c.selectionChanged(if (selectedIndices().size == config.value.slots.size) emptySet() else null)
     }
 
+    /** Selected positions that hold a lamp: an empty position has nothing to sync. */
+    fun syncable(cfg: AppConfig = config.value): List<Int> = selectedIndices(cfg).filter { cfg.slots[it].mac != null }
+
     /**
      * Sync chip: the lamps selected later take over the light and the effect of the lamp that
      * was selected first.
      */
     fun syncSelection() {
-        val sel = selectedIndices()
+        val sel = syncable()
         if (sel.size < 2) return
         val ref = selectOrder.firstOrNull { it in sel } ?: sel.min()
         c.syncTo(ref, (sel - ref).toSet())
@@ -97,18 +101,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setBrightness(b: Float, final: Boolean) =
         selectedIndices().let { sel -> c.setBrightness(sel, b, final, base = firstSelected(sel)) }
 
-    /** Lamps the power button switches: the selected ones (nothing selected = the button is off-limits). */
-    fun powerTargets(cfg: AppConfig = config.value): List<Int> = selectedIndices(cfg)
+    /** Lamps the power button switches: the selected ones, or every lamp when none is selected. */
+    fun powerTargets(cfg: AppConfig = config.value): List<Int> =
+        selectedIndices(cfg).ifEmpty { cfg.slots.indices.toList() }
 
-    /** On when at least one selected lamp is on (nothing selected: any lamp). */
-    fun powerOn(cfg: AppConfig = config.value): Boolean =
-        powerTargets(cfg).ifEmpty { cfg.slots.indices.toList() }.any { cfg.isOn(it) }
+    /** On when at least one of the lamps the power button switches is on. */
+    fun powerOn(cfg: AppConfig = config.value): Boolean = powerTargets(cfg).any { cfg.isOn(it) }
 
-    /** Power button: switches only the selected lamps; does nothing when none is selected. */
+    /** Power button: always works, also with no lamp selected (then it switches every lamp). */
     fun togglePower() {
         val cfg = config.value
-        val t = powerTargets(cfg)
-        if (t.isNotEmpty()) c.setPower(!powerOn(cfg), t)
+        c.setPower(!powerOn(cfg), powerTargets(cfg))
     }
 
     /** A tile was tapped: the unlocked colour toggles follow the effect, then it starts. */
@@ -152,8 +155,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val musicAlternate = c.engine.musicAlternate
     val musicInvert = c.engine.musicInvert
 
-    val runningTitle = c.engine.runningTitle
-    val runningCustomId = c.engine.runningCustomId
+    val runningTitle = c.fx.runningTitle
+    val runningCustomId = c.fx.runningCustomId
     val flashCount = c.engine.flashCount
     val invert = c.engine.invert
     val padsInvert = c.engine.padsInvert

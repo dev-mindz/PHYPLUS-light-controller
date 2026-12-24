@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,16 @@ import com.h4control.data.Preset
 import com.h4control.effects.PreviewFrame
 import kotlin.math.roundToInt
 
+/** What [PresetRow] must not forget when the phone turns: the preset tapped last and the open "Save preset" dialog. */
+class PresetRowMemory(val tapped: MutableState<Int?>, val confirm: MutableState<Int?>)
+
+@Composable
+fun rememberPresetRowMemory(): PresetRowMemory {
+    val tapped = rememberSaveable { mutableStateOf<Int?>(null) }
+    val confirm = rememberSaveable { mutableStateOf<Int?>(null) }
+    return remember(tapped, confirm) { PresetRowMemory(tapped, confirm) }
+}
+
 /**
  * Four user presets: tap = apply, hold = "save the current state here?" (OK / CANCEL).
  * A preset holds the whole state: lights, colour, brightness and the running effect / music mode.
@@ -63,18 +74,21 @@ fun PresetRow(
     isActive: (Preset) -> Boolean,
     /** Live effect frame of the first lamp, or null when no effect runs. Only read while an effect preset is lit. */
     liveFrame: () -> PreviewFrame? = { null },
+    /** State of the row. The caller keeps it: portrait and landscape are different layouts, so what the row remembers itself is gone after a turn. */
+    memory: PresetRowMemory,
     onApply: (Int) -> Unit,
     onSave: (Int) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    var confirm by remember { mutableStateOf<Int?>(null) }
-    var tapped by rememberSaveable { mutableStateOf<Int?>(null) }
+    var confirm by memory.confirm
+    var tapped by memory.tapped
 
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         presets.forEachIndexed { n, p ->
             val states = p?.states?.filterKeys { it < lampCount }.orEmpty()
-            val first = states.values.firstOrNull()
+            // The light the preset stands for: that of its first lamp that is on.
+            val first = states.filterKeys { it !in p?.offLamps.orEmpty() }.values.firstOrNull() ?: states.values.firstOrNull()
             val active by remember(p, isActive) { derivedStateOf { p != null && isActive(p) } }
             val shown = p != null && tapped == n && active
             val frame = if (shown && p.effect != null) liveFrame() else null
@@ -104,6 +118,7 @@ fun PresetRow(
                     .weight(1f)
                     .height(56.dp) // same height as colour temperature and brightness
                     .alpha(if (enabled) 1f else 0.4f) // locked: the whole button fades, as in HoldSlider
+                    .absorbTaps(!enabled)
                     .clip(shape)
                     .background(bg)
                     .combinedClickable(
@@ -142,7 +157,7 @@ fun PresetRow(
             title = { Text("Save preset P${n + 1}?") },
             text = {
                 Text(
-                    "Saves everything as it is now: lights on/off, color and brightness of every light, " +
+                    "Saves everything as it is now: on/off, color and brightness of every light, " +
                         "the running effect or music mode and its settings" +
                         (if (presets.getOrNull(n) != null) ". Replaces what P${n + 1} holds now." else "."),
                 )

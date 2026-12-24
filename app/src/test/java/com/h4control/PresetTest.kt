@@ -37,6 +37,37 @@ class PresetTest {
         assertNull(d.effect)
     }
 
+    @Test fun perLampStateRoundTrip() {
+        // Left runs wig-wag on its own, right is off, and lamp 3 sends Morse at the same time.
+        val s = states + (2 to SlotState(50f, 60f))
+        val p = Preset(
+            states = s, power = true, off = setOf(1), effect = "WIG_WAG", effectLamps = setOf(0),
+            settings = EffectSettings(0.4f, "INDEPENDENT", false, false, false, 3),
+            others = listOf(
+                Preset(
+                    s.filterKeys { it == 2 }, effect = "MORSE", effectLamps = setOf(2), morseText = "SOS", morseWpm = 12,
+                    settings = EffectSettings(0.9f, "SYNCHRONIZED", true, false, true, 5),
+                ),
+            ),
+        )
+        val d = Preset.decode(p.encode())!!
+        assertEquals(p, d)
+        assertEquals(setOf(1), d.offLamps)
+        assertEquals(setOf(0), d.runsOn)
+        assertEquals(setOf(2), d.others.single().runsOn)
+        // Every lamp on is something else than "not stored".
+        assertEquals(emptySet<Int>(), Preset.decode(Preset(states, off = emptySet()).encode())!!.off)
+    }
+
+    @Test fun presetsFromBeforePerLampPowerStillLoad() {
+        val on = Preset.decode("v2|states=0:100.0:75.0;1:0.0:40.0|power=1|fx=WIG_WAG|speed=0.4|mode=INDEPENDENT|multi=0|alt=0|inv=0|count=3")!!
+        assertEquals(emptySet<Int>(), on.offLamps)
+        assertEquals(setOf(0, 1), on.runsOn) // the effect ran on every lamp
+        val off = Preset.decode("v2|states=0:100.0:75.0;1:0.0:40.0|power=0")!!
+        assertEquals(setOf(0, 1), off.offLamps)
+        assertTrue(off.runsOn.isEmpty())
+    }
+
     @Test fun oldPresetsStillLoad() {
         // Format of 0.18: colour + brightness only.
         val d = Preset.decode("0:100.0:75.0;1:0.0:40.0")!!

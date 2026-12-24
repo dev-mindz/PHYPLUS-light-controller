@@ -2,7 +2,12 @@ package com.h4control.screens
 
 import android.Manifest
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -11,10 +16,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -27,6 +34,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -54,9 +62,12 @@ import com.h4control.effects.EffectTarget
 import com.h4control.effects.MusicMode
 import com.h4control.effects.PreviewFrame
 import com.h4control.ui.BeamColors
+import com.h4control.ui.BeamSnackbar
 import com.h4control.ui.DefaultAccent
 import com.h4control.ui.H4Theme
 import com.h4control.ui.LightGrid
+import com.h4control.ui.LocalSnackbar
+import com.h4control.ui.MainScreen
 import com.h4control.ui.MainViewModel
 import com.h4control.ui.SetupScreen
 import kotlinx.coroutines.cancel
@@ -552,7 +563,8 @@ class ScreenshotTest {
         launch()
         openSheet("Morse")
         main { c.setMorseWpm(5); c.setMorseRepeat(true) }
-        fun sos() = compose.onAllNodes(hasText("SOS") and hasClickAction()).onFirst() // not the preview's text
+        fun sos() = // Only the button has an on / off state: not the preview, the text field or "SOS · Open" behind the sheet.
+            compose.onNode(hasText("SOS") and hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
         sos().performClick()
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MORSE } } }
         settle()
@@ -964,5 +976,216 @@ class ScreenshotTest {
         launch()
         blueAccent()
         shot("main-accent")
+    }
+
+    private fun vm(): MainViewModel {
+        lateinit var vm: MainViewModel
+        scenario!!.onActivity { vm = ViewModelProvider(it)[MainViewModel::class.java] }
+        return vm
+    }
+
+    private fun await(what: String, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!condition()) {
+            assertTrue("timeout: $what", System.currentTimeMillis() < end)
+            Thread.sleep(20)
+            ShadowLooper.idleMainLooper()
+        }
+        settle()
+    }
+
+    private fun withGrid(rows: Int, cols: Int, block: () -> Unit) {
+        launch()
+        runBlocking { c.setGrid(rows, cols).join() }
+        settle()
+        try {
+            block()
+        } finally {
+            runBlocking { c.setGrid(1, 2).join() }
+        }
+    }
+
+    // Checks: 16 lamps. Dot, bulb and name, no percentage; on its side only dot and name.
+    @Config(qualifiers = "w411dp-h797dp-xhdpi")
+    @Test fun grid4x4() = withGrid(4, 4) {
+        compose.onAllNodesWithText("75%").fetchSemanticsNodes().let { assertEquals("only the brightness button", 1, it.size) }
+        shot("check-grid-4x4")
+    }
+
+    @Config(qualifiers = "w846dp-h387dp-land-xhdpi")
+    @Test fun landscapeGrid4x4() = withGrid(4, 4) { shot("check-landscape-grid-4x4") }
+
+    @Config(qualifiers = "w846dp-h387dp-land-xhdpi")
+    @Test fun landscapeGrid2x2() = withGrid(2, 2) { shot("check-landscape-grid-2x2") }
+
+    // Checks: a long name keeps its first and last letters; empty positions do not ask for a Sync.
+    @Test fun longNames() = withGrid(1, 4) {
+        runBlocking {
+            c.rename(0, "KLightPlusFrontLeft117A2B").join()
+            c.rename(1, "Front right fog lamp").join()
+        }
+        main { c.setBrightness(listOf(0, 1), 40f, true) } // the empty positions 3 and 4 keep 100 %
+        settle()
+        try {
+            compose.onNodeWithText("Sync").assertDoesNotExist()
+            shot("check-long-names")
+            runBlocking { c.setGrid(1, 2).join() }
+            shot("check-long-names-1x2")
+        } finally {
+            runBlocking { c.rename(0, null).join(); c.rename(1, null).join() }
+        }
+    }
+
+    // A preset is a copy: a lamp that was off stays off, and it works on all its lamps, whatever is selected.
+    @Test fun presetIsAnExactCopy() {
+        launch()
+        val vm = vm()
+        main { vm.toggleTile(0); vm.togglePower() } // only the right lamp is selected: it goes off
+        await("right off") { c.config.value.offLamps == setOf(1) }
+        runBlocking { c.presets.savePreset(1).join() }
+        main { vm.selectAll(); vm.toggleTile(1) } // only the left lamp selected
+        compose.onNodeWithContentDescription("Preset 4", substring = true).performClick() // wig-wag on both
+        await("wig-wag on both lamps") { (0..1).all { c.fx.effectOf(it) == Effect.WIG_WAG } }
+        assertEquals(emptySet<Int>(), c.config.value.offLamps)
+        assertTrue(c.presets.presetActive(c.config.value.presets[3]!!))
+        compose.onNodeWithContentDescription("Preset 2", substring = true).performClick()
+        await("solid, right off again") { c.config.value.offLamps == setOf(1) && c.fx.engines().isEmpty() }
+        assertTrue(c.presets.presetActive(c.config.value.presets[1]!!))
+        shot("check-preset-right-off")
+
+        // Different things at once: left strobes on its own, right sends Morse.
+        main { c.startEffect(Effect.RAPID_STROBE, setOf(0)) }
+        await("strobe") { c.fx.effectOf(0) == Effect.RAPID_STROBE }
+        main { vm.toggleTile(0); vm.toggleTile(1); c.startMorse("SOS") } // now only right is selected
+        await("Morse next to it") { c.fx.effectOf(0) == Effect.RAPID_STROBE && c.fx.effectOf(1) == Effect.MORSE }
+        runBlocking { c.presets.savePreset(2).join() }
+        main { c.panic() }
+        await("panic") { c.fx.engines().isEmpty() && c.config.value.offLamps.isEmpty() }
+        compose.onNodeWithContentDescription("Preset 3", substring = true).performClick()
+        await("both effects back") { c.fx.effectOf(0) == Effect.RAPID_STROBE && c.fx.effectOf(1) == Effect.MORSE }
+        assertTrue(c.presets.presetActive(c.config.value.presets[2]!!))
+        main { c.panic(); if (vm.selection.value != null) vm.selectAll() }
+        await("panic") { c.fx.engines().isEmpty() }
+    }
+
+    // Starting an effect while the lights are off shows "On", and one press on power makes it dark.
+    @Test fun effectSwitchesPowerOn() {
+        launch()
+        val vm = vm()
+        main { vm.togglePower() }
+        await("off") { !c.config.value.powerOn }
+        main { vm.startEffect(Effect.WIG_WAG) }
+        await("on") { c.config.value.offLamps.isEmpty() && c.engine.running.value == Effect.WIG_WAG }
+        compose.onNodeWithText("On").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Lights on").performClick()
+        await("dark") { !c.config.value.powerOn && c.fx.engines().isEmpty() }
+        // With no lamp selected the power button works on every lamp.
+        main { vm.selectAll() }
+        settle()
+        compose.onNodeWithContentDescription("Lights off").performClick()
+        await("all on") { c.config.value.offLamps.isEmpty() }
+        compose.onNodeWithContentDescription("Lights on").performClick()
+        await("all off") { !c.config.value.powerOn }
+        main { vm.selectAll(); c.panic() }
+        await("back") { c.config.value.powerOn }
+    }
+
+    // Every lamp deselected and selected again: "now" card, tiles and bottom button still agree.
+    @Test fun runningAfterReselect() {
+        launch()
+        val vm = vm()
+        main { vm.startEffect(Effect.WIG_WAG) }
+        await("wig-wag") { c.engine.running.value == Effect.WIG_WAG }
+        for (i in listOf(0, 1, 0, 1)) { main { vm.toggleTile(i) }; settle() }
+        compose.onNodeWithText("Wig-wag · ", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Effect running").assertIsDisplayed()
+        shot("check-reselect")
+        main { vm.stopEffect() }
+        await("stopped") { c.fx.engines().isEmpty() }
+    }
+
+    // Locked: Effects stays shut (also with a second finger while the lock is held), the effect goes on,
+    // greyed-out controls catch their taps, and a triple tap on the background still resets everything.
+    @Test fun lockedMeansLocked() {
+        launch()
+        val vm = vm()
+        main { c.startMorse("SOS") }
+        await("Morse") { c.engine.running.value == Effect.MORSE }
+        compose.onNodeWithText("SOS").assertIsDisplayed() // "SOS · Open", nothing cut
+        val root = compose.onAllNodes(isRoot()).onFirst()
+        val open = compose.onNodeWithText("SOS").fetchSemanticsNode().boundsInRoot.center
+        val lock = compose.onNodeWithContentDescription("Lock controls").fetchSemanticsNode().boundsInRoot.center
+        fun sheetOpen() = compose.onAllNodesWithText("Stop effects", substring = true).fetchSemanticsNodes().isNotEmpty()
+
+        root.performTouchInput { down(0, lock) }
+        Thread.sleep(100)
+        compose.mainClock.advanceTimeBy(100)
+        root.performTouchInput { down(1, open); up(1) }
+        settle()
+        assertTrue("Effects opened while the lock was held", !sheetOpen())
+        root.performTouchInput { up(0) }
+        settle()
+
+        main { vm.locked.value = true }
+        shot("check-locked-running")
+        fun tripleTap(at: Offset) {
+            repeat(3) { root.performTouchInput { down(at); up() } }
+            settle()
+        }
+        tripleTap(open)
+        tripleTap(compose.onNodeWithContentDescription("Brightness 50%").fetchSemanticsNode().boundsInRoot.center)
+        tripleTap(compose.onNodeWithContentDescription("Preset 2", substring = true).fetchSemanticsNode().boundsInRoot.center)
+        tripleTap(compose.onNodeWithText("Select all").fetchSemanticsNode().boundsInRoot.center)
+        tripleTap(compose.onNodeWithText("Stop").fetchSemanticsNode().boundsInRoot.center)
+        assertTrue("Effects opened while locked", !sheetOpen())
+        assertEquals("a grey button ended the effect", Effect.MORSE, c.engine.running.value)
+        tripleTap(compose.onNodeWithText("Color temperature").fetchSemanticsNode().boundsInRoot.center)
+        await("panic reset") { c.fx.engines().isEmpty() }
+
+        // Already on the Effects page when the lock closes: the page goes away and stays away.
+        main { vm.locked.value = false }
+        settle()
+        openSheet()
+        assertTrue(sheetOpen())
+        main { vm.locked.value = true }
+        settle()
+        assertTrue("Effects stayed open", !sheetOpen())
+        main { vm.locked.value = false }
+        settle()
+        assertTrue("Effects came back", !sheetOpen())
+    }
+
+    // Turning the phone keeps the colour of the tapped preset and the open "Save preset" dialog.
+    @Test fun turningKeepsPreset() {
+        launch()
+        val vm = vm()
+        val wide = mutableStateOf(false)
+        scenario!!.onActivity { a ->
+            a.setContent {
+                H4Theme {
+                    CompositionLocalProvider(LocalSnackbar provides remember { BeamSnackbar(c.scope) }) {
+                        Box(Modifier.requiredSize(if (wide.value) 860.dp else 400.dp, if (wide.value) 400.dp else 800.dp)) {
+                            MainScreen(vm, {}, {}, {}, {}, {}, {})
+                        }
+                    }
+                }
+            }
+        }
+        settle()
+        compose.onNodeWithContentDescription("Preset 1", substring = true).performClick()
+        settle()
+        main { wide.value = true }
+        settle()
+        compose.onNodeWithContentDescription("Preset 1", substring = true).assertIsSelected()
+        main { wide.value = false }
+        settle()
+        compose.onNodeWithContentDescription("Preset 2", substring = true).performTouchInput { longClick() }
+        settle()
+        compose.onNodeWithText("Save preset P2?").assertIsDisplayed()
+        main { wide.value = true }
+        settle()
+        compose.onNodeWithText("Save preset P2?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        settle()
     }
 }

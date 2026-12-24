@@ -68,6 +68,7 @@ import com.h4control.ble.LinkState
 import com.h4control.ble.kelvinOf
 import com.h4control.data.Slot
 import com.h4control.data.SlotState
+import com.h4control.effects.Effect
 import com.h4control.effects.PreviewFrame
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -82,7 +83,7 @@ fun MainScreen(
     onOpenDebug: () -> Unit,
     onEditTile: (Slot) -> Unit,
     onPanic: () -> Unit,
-    onStartMusic: (MusicInput.Source) -> Unit = {},
+    onStartMusic: (MusicInput.Source, lamps: Set<Int>) -> Unit = { _, _ -> },
 ) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     // These change on every step of a slider drag, fade or effect. They are read only inside the parts
@@ -132,6 +133,7 @@ fun MainScreen(
         cfg
     }
     var lockProgress by remember { mutableFloatStateOf(0f) }
+    val presetMemory = rememberPresetRowMemory()
     // Lock and unlock both need a 3-second hold, so a pocket touch can't change it.
     val lockGesture = Modifier.holdFor(
         durationMs = 3_000,
@@ -197,8 +199,8 @@ fun MainScreen(
                     border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
                 )
                 Gap(Space.S)
-                // Also works while the app is locked: the lights must always go on and off.
-                PowerButton(powerOn, enabled = selected.isNotEmpty()) { vm.togglePower() }
+                // Always works, also locked or with no lamp selected: the lights must always go on and off.
+                PowerButton(powerOn) { vm.togglePower() }
                 Gap(Space.S)
             }
         }
@@ -266,28 +268,34 @@ fun MainScreen(
                     onLongPress = onEditTile,
                 )
                 if (cfg.slots.isNotEmpty()) {
-                    Box(
-                        Modifier
+                    // Lies on top of the tiles: M3 elevation level 3 (as a floating button) sets it apart.
+                    Surface(
+                        shape = CircleShape,
+                        color = if (locked) scheme.primaryContainer else scheme.surfaceContainerHighest,
+                        contentColor = if (locked) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
                             // Between the lamps; with one lamp in the corner, clear of its bulb.
                             .align(if (cfg.slots.size > 1) Alignment.Center else Alignment.BottomEnd)
                             .padding(if (cfg.slots.size > 1) 0.dp else Space.S)
                             .size(48.dp)
-                            .clip(CircleShape)
-                            .background(if (locked) scheme.primaryContainer else scheme.surfaceContainerHighest)
-                            .drawBehind {
+                            .then(lockGesture),
+                    ) {
+                        Box(
+                            Modifier.fillMaxSize().drawBehind {
                                 if (lockProgress > 0f) drawArc(
                                     H4.Accent, -90f, 360f * lockProgress, false,
                                     style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
                                 )
-                            }
-                            .then(lockGesture),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Sym.Lock, "Lock controls",
-                            tint = if (locked) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                if (locked) Sym.Lock else Sym.LockOpen,
+                                if (locked) "Unlock controls" else "Lock controls",
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -305,15 +313,16 @@ fun MainScreen(
                         { Icon(Sym.Check, null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                     } else null,
                     shape = CircleShape,
+                    modifier = Modifier.absorbTaps(!controlsEnabled),
                 )
                 Gap(Space.M)
                 Text("${selected.size} of ${cfg.slots.size}", style = type.labelLarge, color = scheme.onSurfaceVariant)
                 // Selected lamps show different light or run different effects: one tap brings the
                 // lamps selected later in line with the one that was selected first.
-                val outOfSync by remember(selected) {
+                val outOfSync by remember(selected, cfg) {
                     derivedStateOf {
                         lightsChanged()
-                        val inSel = selected.filter { it in cfg.slots.indices }
+                        val inSel = vm.syncable(cfg)
                         val states = inSel.map(stateOf)
                         inSel.size > 1 && !padMode && (
                             states.any { abs(it.color - states[0].color) > 0.5f || abs(it.brightness - states[0].brightness) > 0.5f } ||
@@ -329,13 +338,12 @@ fun MainScreen(
                         label = { Text("Sync", style = type.labelLarge) },
                         leadingIcon = { Icon(Sym.Refresh, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
                         shape = CircleShape,
+                        modifier = Modifier.absorbTaps(!controlsEnabled),
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                Row(
-                    Modifier.padding(horizontal = Space.S),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                // Ends on the side margin, like the cards and buttons above and below it.
+                Row(Modifier.padding(start = Space.S), verticalAlignment = Alignment.CenterVertically) {
                     if (lockProgress > 0f) {
                         val left = ceil(3f - lockProgress * 3f).toInt().coerceAtLeast(0)
                         Text(
@@ -347,13 +355,12 @@ fun MainScreen(
                         Gap(Space.XS)
                         Text(if (showHints()) "Locked · hold the lock 3 s" else "Locked", style = type.labelLarge, color = scheme.primary)
                     } else {
-                        // Nothing selected: the state of all lamps, dimmed like the disabled power button.
-                        val dim = if (selected.isEmpty()) 0.5f else 1f
-                        Dot((if (powerOn) H4.Green else scheme.error).copy(alpha = dim), 8.dp)
+                        // Nothing selected: the state of all lamps, as the power button then switches them all.
+                        Dot(if (powerOn) H4.Green else scheme.error, 8.dp)
                         Gap(Space.S)
                         Text(
                             if (powerOn) "On" else "Off",
-                            style = type.labelMedium, color = scheme.onSurfaceVariant.copy(alpha = dim), maxLines = 1,
+                            style = type.labelLarge, color = scheme.onSurfaceVariant, maxLines = 1,
                         )
                     }
                 }
@@ -371,7 +378,11 @@ fun MainScreen(
         }
         val controls: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape ->
             // ------------------------------------------------------ user presets
-            SectionHeader("Presets", hint = "Hold to save", top = if (landscape) 0.dp else Space.M, enabled = controlsEnabled)
+            SectionHeader(
+                "Presets", hint = "Hold to save",
+                // The chips above are 8 dp lower than they look: with this it is 16 dp, as above the other titles.
+                top = if (landscape) 0.dp else Space.S, enabled = controlsEnabled,
+            )
             PresetRow(
                 presets = cfg.presets,
                 lampCount = cfg.slots.size,
@@ -384,11 +395,12 @@ fun MainScreen(
                         snackbar.show("Empty. Hold to save the current state as P${n + 1}")
                     } else {
                         val r = vm.c.presets.applyPreset(n)
-                        r.startMusic?.let(onStartMusic)
+                        r.startMusic?.let { src -> onStartMusic(src, r.musicLamps) }
                         r.message?.let(snackbar::show)
                     }
                 },
                 onSave = { n -> vm.c.presets.savePreset(n) },
+                memory = presetMemory,
             )
 
             // ------------------------------------------------------ colour temperature
@@ -408,24 +420,35 @@ fun MainScreen(
             // ------------------------------------------------------ effects
             if (landscape) Spacer(Modifier.weight(1f))
             VGap(if (landscape) Space.M else Space.L)
-            val eff = shown?.first
+            val eff = shown?.effect
             Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                 FilledTonalButton(
-                    onClick = onOpenEffects,
-                    enabled = controlsEnabled || eff != null,
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    // Not while a finger holds the lock either: the page would open just before the app locks.
+                    onClick = { if (lockProgress == 0f) onOpenEffects() },
+                    enabled = controlsEnabled,
+                    modifier = Modifier.weight(1f).height(56.dp).absorbTaps(!controlsEnabled),
                 ) {
-                    Text(
-                        if (eff != null) "${displayName(shown?.second ?: eff.title)} running · Open" else "Effects & strobe",
-                        style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    if (eff == null) {
+                        Text("Effects & strobe", style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else {
+                        // A long name is cut, "Open" never is. Morse shows just its text, as it was typed.
+                        val title = shown?.title ?: eff.title
+                        Text(
+                            if (eff == Effect.MORSE) title.removePrefix("MORSE · ") else displayName(title),
+                            Modifier.weight(1f, fill = false),
+                            style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(" · Open", style = type.titleMedium, maxLines = 1)
+                    }
                 }
                 // While an effect runs: Stop right here (same as Stop in the Effects sheet), no
                 // need for the panic triple-tap.
                 AnimatedVisibility(eff != null) {
                     Button(
                         onClick = { vm.stopEffect() },
-                        modifier = Modifier.height(56.dp),
+                        // Locked: the effect goes on; the power button and the triple tap still end it.
+                        enabled = controlsEnabled,
+                        modifier = Modifier.height(56.dp).absorbTaps(!controlsEnabled),
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
                     ) {
                         Icon(Sym.Stop, null, Modifier.size(ButtonDefaults.IconSize))
@@ -477,12 +500,11 @@ fun MainScreen(
 }
 
 @Composable
-private fun PowerButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    // Switches the selected lamps; disabled (M3 38 % content) while nothing is selected.
+private fun PowerButton(on: Boolean, onClick: () -> Unit) {
+    // Switches the selected lamps, or every lamp while none is selected. Never disabled.
     FilledIconToggleButton(
         checked = on,
         onCheckedChange = { onClick() },
-        enabled = enabled,
         modifier = Modifier.semantics { contentDescription = if (on) "Lights on" else "Lights off" },
         colors = IconButtonDefaults.filledIconToggleButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -490,7 +512,7 @@ private fun PowerButton(on: Boolean, enabled: Boolean, onClick: () -> Unit) {
         ),
     ) {
         PowerIcon(
-            (if (on) H4.Green else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = if (enabled) 1f else 0.38f),
+            if (on) H4.Green else MaterialTheme.colorScheme.onSurfaceVariant,
             Modifier.size(20.dp),
         )
     }

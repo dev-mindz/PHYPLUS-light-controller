@@ -1,6 +1,7 @@
 package com.h4control.effects
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -8,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
@@ -43,20 +45,33 @@ class LampEffects(
         combine((list + lead).map { it.running }) { r -> r.filterNotNull().toSet() }
     }.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
+    /** A running effect as the app names it: effect, title and custom effect id of the same engine. */
+    data class Shown(val effect: Effect, val title: String?, val customId: String?)
+
     /**
      * What the app names as running: the selection's effect, or else an effect a lamp kept on its
-     * own (e.g. the selected lamps were switched off). Effect and title of the same engine.
+     * own (e.g. every lamp was deselected and selected again). The whole screen reads this one
+     * state ([running], [runningTitle], [runningCustomId]), so no part can say something else.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val shown: StateFlow<Pair<Effect, String?>?> = detached.flatMapLatest { list ->
+    val shown: StateFlow<Shown?> = detached.flatMapLatest { list ->
         val engines = listOf(lead) + list
-        combine(engines.flatMap { listOf<StateFlow<Any?>>(it.running, it.runningTitle) }) { v ->
-            engines.indices.firstNotNullOfOrNull { i -> (v[2 * i] as Effect?)?.let { it to v[2 * i + 1] as String? } }
+        combine(engines.flatMap { listOf<StateFlow<Any?>>(it.running, it.runningTitle, it.runningCustomId) }) { v ->
+            engines.indices.firstNotNullOfOrNull { i ->
+                (v[3 * i] as Effect?)?.let { Shown(it, v[3 * i + 1] as String?, v[3 * i + 2] as String?) }
+            }
         }
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
+    val running: StateFlow<Effect?> = shown.map { it?.effect }.stateIn(scope, SharingStarted.Eagerly, null)
+    val runningTitle: StateFlow<String?> = shown.map { it?.title }.stateIn(scope, SharingStarted.Eagerly, null)
+    val runningCustomId: StateFlow<String?> = shown.map { it?.customId }.stateIn(scope, SharingStarted.Eagerly, null)
+
     /** True while some effect or the pads drive lamp [index]. */
     fun owns(index: Int): Boolean = lead.owns(index) || detached.value.any { it.owns(index) }
+
+    /** Every engine that was told to run something, the selection's one first. */
+    fun engines(): List<EffectsEngine> = (listOf(lead) + detached.value).filter { it.plan != null }
 
     /** The engine whose effect lamp [index] runs, or null for solid light. */
     fun engineOf(index: Int): EffectsEngine? =
@@ -89,7 +104,8 @@ class LampEffects(
         val stay = p.targets - leaving.toSet()
         val handOver = detach(leaving)
         if (stay.isEmpty()) {
-            scope.launch { if (handOver) lead.stopHandOver() else lead.stop() }
+            // Undispatched: takes its place in the lead's queue now, so it can never stop an effect started after it.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { if (handOver) lead.stopHandOver() else lead.stop() }
         } else {
             lead.retarget(stay, handOver)
         }
@@ -122,9 +138,18 @@ class LampEffects(
     private fun detach(leaving: List<EffectTarget>): Boolean {
         val p = lead.plan ?: return false
         if (leaving.isEmpty() || lead.padMode.value) return false
+        startOwn { e ->
+            e.copySettingsFrom(lead)
+            e.start(p.effect, leaving, p.rows, p.cols, p.custom)
+        }
+        log("lamps ${leaving.map { it.index + 1 }} keep ${p.effect} on their own")
+        return true
+    }
+
+    /** An effect next to the selection's one, in an engine of its own; [start] sets it up and starts it. */
+    fun startOwn(start: (EffectsEngine) -> Unit) {
         val e = EffectsEngine(scope, output, clock)
-        e.copySettingsFrom(lead)
-        e.start(p.effect, leaving, p.rows, p.cols, p.custom)
+        start(e)
         detached.update { it + e }
         // A detached effect that ends by itself (Morse sent once) drops out of the list.
         scope.launch {
@@ -132,8 +157,6 @@ class LampEffects(
             e.running.first { it == null }
             detached.update { it - e }
         }
-        log("lamps ${leaving.map { it.index + 1 }} keep ${p.effect} on their own")
-        return true
     }
 
     /** Lamps [idx] leave whatever detached effect they run (another effect takes them over). */

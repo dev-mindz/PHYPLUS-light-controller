@@ -1,6 +1,7 @@
 package com.h4control
 
 import android.content.Context
+import com.h4control.audio.MusicFrame
 import com.h4control.audio.MusicInput
 import com.h4control.ble.BleLog
 import com.h4control.ble.BulbDiagnoser
@@ -127,7 +128,7 @@ class LightController(context: Context) {
 
     /** What the notification names as running: the shown effect, else the pads. */
     fun notificationTitle(): String? =
-        shown.value?.let { (e, t) -> t ?: e.title } ?: if (engine.padMode.value) "PADS" else null
+        shown.value?.let { it.title ?: it.effect.title } ?: if (engine.padMode.value) "PADS" else null
 
     /** Every effect that runs on some lamp. */
     val runningAll: StateFlow<Set<Effect>> = fx.runningAll
@@ -162,17 +163,12 @@ class LightController(context: Context) {
         prefs.morseRepeat = on
     }
 
-    /** Text that MORSE is sending (for presets). */
-    internal var lastMorse: String? = null
-        private set
-
-    /** Flash [text] in Morse code on all lamps. @return false when nothing in it can be sent. */
-    fun startMorse(text: String = morseText.value): Boolean {
+    /** Flash [text] in Morse code on [lamps] (null = the selection). @return false when nothing in it can be sent. */
+    fun startMorse(text: String = morseText.value, lamps: Set<Int>? = null): Boolean {
         val clean = Morse.sanitize(text)
         if (clean.isEmpty()) return false
         val cfg = config.value
-        lastMorse = clean
-        val t = effectTargets()
+        val t = startTargets(lamps)
         engine.startMorse(clean, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
         return true
     }
@@ -212,24 +208,27 @@ class LightController(context: Context) {
         prefs.musicSensitivity = musicSensitivity.value
     }
 
-    /** Capture is running: hand the beat to the engine. */
-    private fun startMusicEffect() {
+    /** The sound as the effects see it, [musicDelayMs] late. */
+    internal val musicFeed: () -> MusicFrame = { music.frameAt(musicDelayMs.value) }
+
+    /** Capture is running: hand the beat to the engine. [lamps]: null = the selection. */
+    internal fun startMusicEffect(lamps: Set<Int>? = null) {
         val cfg = config.value
-        val t = effectTargets()
-        engine.startMusic({ music.frameAt(musicDelayMs.value) }, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
+        val t = startTargets(lamps)
+        engine.startMusic(musicFeed, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
     }
 
     /** Mic: needs RECORD_AUDIO (asked by the activity). */
-    fun startMusicMic(): Boolean {
+    fun startMusicMic(lamps: Set<Int>? = null): Boolean {
         if (!music.startMic()) return false
-        startMusicEffect()
+        startMusicEffect(lamps)
         return true
     }
 
     /** Phone output (system Visualizer): needs RECORD_AUDIO too. */
-    fun startMusicPhone(): Boolean {
+    fun startMusicPhone(lamps: Set<Int>? = null): Boolean {
         if (!music.startPhone()) return false
-        startMusicEffect()
+        startMusicEffect(lamps)
         return true
     }
 
@@ -434,6 +433,17 @@ class LightController(context: Context) {
     }
 
     /**
+     * Targets for an effect that starts now, on [lamps] (null = the selection). Starting an effect
+     * switches its lamps on, so the power button shows "On" and one press makes everything dark.
+     */
+    private fun startTargets(lamps: Set<Int>?): List<EffectTarget> {
+        val t = if (lamps == null) effectTargets() else allTargets().filter { it.index in lamps }
+        val idx = t.map { it.index }.toSet()
+        if (config.value.offLamps.any { it in idx }) scope.launch { repo.switchOn(idx) }
+        return t
+    }
+
+    /**
      * Selection changed on the main screen. A lamp that is deselected keeps the selection's
      * effect as it is (own engine). A lamp that is selected keeps doing what it does too: nothing
      * is sent until the next action in the app (an effect, a colour, …) or the Sync chip.
@@ -517,19 +527,20 @@ class LightController(context: Context) {
         }
     }
 
-    fun startEffect(effect: Effect) {
+    /** @param lamps null = the selection. */
+    fun startEffect(effect: Effect, lamps: Set<Int>? = null) {
         val cfg = config.value
-        val t = effectTargets()
+        val t = startTargets(lamps)
         engine.start(effect, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
     }
 
     internal var lastCustom: CustomEffect? = null
         private set
 
-    fun startCustom(e: CustomEffect) {
+    fun startCustom(e: CustomEffect, lamps: Set<Int>? = null) {
         val cfg = config.value
         lastCustom = e
-        val t = effectTargets()
+        val t = startTargets(lamps)
         engine.startCustom(e, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
     }
 
@@ -555,8 +566,8 @@ class LightController(context: Context) {
 
     /**
      * Stop button, tapping the running effect again and notification "Stop": every effect on every
-     * lamp ends and the lamps go back to the main screen's state from before the effect, power
-     * included (power off before the effect = lamps off again). The lamps switched off on the
+     * lamp ends and the lamps go back to the light set on the main screen (starting an effect switched
+     * them on, see [startTargets]). The lamps switched off on the
      * Morse tab get their light back; [keepDark] (Stop Morse) leaves those lamps dark.
      */
     fun stopEffect(keepDark: Boolean = false) {
@@ -578,6 +589,40 @@ class LightController(context: Context) {
     internal suspend fun stopAllForTest() {
         stopDetached(fade = false)
         engine.stop(fade = false)
+    }
+
+    /**
+     * For presets: power, colour and brightness of lamps [states] become exactly this, and they leave
+     * their effect, except lamps [keep] of the selection's effect (the next effect takes those over).
+     * Lamps outside [states] keep doing what they do.
+     * @return the lamps an effect or the pads drove: they still need [showSolid] unless a new effect starts on them.
+     */
+    internal suspend fun takeOver(states: Map<Int, SlotState>, off: Set<Int>, keep: Set<Int>): Set<Int> {
+        val idx = states.keys
+        val driven = idx.filter { fx.owns(it) }.toSet()
+        dark.value = dark.value - idx
+        val newOff = config.value.offLamps - idx + off
+        if (newOff != config.value.offLamps) {
+            repo.setOffLamps(newOff)
+            // Everything that sends light reads the power state from the config.
+            withTimeoutOrNull(1_000) { config.first { it.offLamps == newOff } }
+        }
+        if (engine.padMode.value) engine.stopPads(fade = false)
+        commit(states)
+        val blinking = idx.filter { fx.effectOf(it)?.spec?.firmware == true }
+        fx.release(idx - keep)
+        if (blinking.isNotEmpty()) {
+            // The lamp flashes by itself: leaving the effect is not enough, it has to be told to stop.
+            output.hwFlash(blinking, false)
+            delay(150)
+        }
+        return driven
+    }
+
+    /** Lamps [idx] run nothing (any more): once their effect has let go, they show their light. */
+    internal suspend fun showSolid(idx: Set<Int>) {
+        withTimeoutOrNull(1_000) { while (idx.any { fx.owns(it) }) delay(10) }
+        fadeStates(idx.filterNot { ownsLamp(it) }.associateWith { stateOf(it) })
     }
 
     /** Stop Morse (next to Repeat): lamps switched off with Lights off stay dark. */

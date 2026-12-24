@@ -38,3 +38,11 @@ fun Modifier.holdFor(
         if (!done && System.currentTimeMillis() - t0 < 400) onShortTap()
     }
 }
+
+/**
+ * A greyed-out control still catches its taps ([active] = it is disabled), so they do not fall through
+ * to the background and count for the triple-tap panic reset. A drag still scrolls the page.
+ */
+fun Modifier.absorbTaps(active: Boolean): Modifier = if (!active) this else pointerInput(Unit) {
+    awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() }
+}

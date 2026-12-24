@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,9 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.h4control.ble.LinkState
+import com.h4control.data.MAX_DIM
 import com.h4control.data.Slot
 import com.h4control.data.SlotState
 import com.h4control.effects.PreviewFrame
@@ -79,6 +81,8 @@ fun LightGrid(
                             narrow = tileW < NarrowTile,
                             short = tileH < ShortTile,
                             flat = tileH < FlatTile,
+                            low = tileH < LowTile,
+                            percent = !(rows == MAX_DIM && cols == MAX_DIM) && (tileH >= PercentTile || tileW >= NarrowTile),
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             onTap = { onTap(slot.index) },
                             onLongPress = { onLongPress(slot) },
@@ -110,6 +114,10 @@ private fun LightTile(
     short: Boolean,
     /** Very low (landscape with 2+ rows): bulb and name in one row. */
     flat: Boolean,
+    /** Lowest tile (4 rows in landscape): only the dot and the name. */
+    low: Boolean,
+    /** Room for the brightness next to the dot (never in 4x4). */
+    percent: Boolean,
     modifier: Modifier,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
@@ -129,6 +137,10 @@ private fun LightTile(
     val level = (brightness / 100f).coerceIn(0f, 1f)
     // Only a connected lamp can give light. Without this, a fade or effect lit the bulb of a missing lamp.
     val on = level > 0f && link == LinkState.READY
+    val textColor = if (assigned) scheme.onSurface else scheme.onSurfaceVariant
+    val pad = if (narrow || short) Space.S else Space.M
+    // Narrow and very low (4x4 in portrait): a small bulb above a small name, dot in the corner.
+    val tiny = flat && narrow && !percent
     Box(
         modifier
             // Selected = tonal accent fill (no outline), the same "on" language as the button groups.
@@ -139,8 +151,9 @@ private fun LightTile(
                 fill = if (selected) lerp(scheme.surfaceContainerHigh, tint, if (on) 0.18f + 0.17f * level else 0.12f)
                 else scheme.surfaceContainerHigh,
             )
+            .absorbTaps(!enabled)
             .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress)
-            .padding(if (narrow || short) Space.S else Space.M),
+            .padding(horizontal = pad, vertical = if (low) 0.dp else if (tiny) Space.XS else pad),
     ) {
         val dot = when {
             !assigned -> scheme.onSurfaceVariant
@@ -148,24 +161,40 @@ private fun LightTile(
             link == LinkState.CONNECTING -> H4.Warn
             else -> scheme.error
         }
+        if (low) {
+            Row(Modifier.fillMaxSize().padding(horizontal = Space.XS), verticalAlignment = Alignment.CenterVertically) {
+                Dot(dot, 8.dp)
+                Gap(Space.S)
+                if (enabled) TileName(slot.name, type.titleSmall.copy(color = textColor))
+            }
+            return@Box
+        }
         // Fixed height: the dot must not jump when the % label appears / disappears.
-        Row(Modifier.height(24.dp).padding(start = Space.XS), verticalAlignment = Alignment.CenterVertically) {
+        // Next to a pencil the dot sits as far from the edges as the pencil does.
+        val inset = if (narrow) Space.XS else Space.L - pad
+        Row(Modifier.offset(y = if (narrow || flat) 0.dp else Space.M - pad).height(24.dp).padding(start = inset), verticalAlignment = Alignment.CenterVertically) {
             Dot(dot, 8.dp)
             Gap(Space.S)
-            Text(if (on) "${brightness.roundToInt()}%" else "", style = type.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+            // Same colour as the name: grey is unreadable on the tile of a selected, bright lamp.
+            if (on && percent) Text("${brightness.roundToInt()}%", style = type.labelMedium, color = textColor, maxLines = 1)
         }
-        if (!narrow) IconButton(
-            onClick = onLongPress,
-            enabled = enabled,
-            modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.S, y = (-Space.S)).size(40.dp),
-        ) {
-            Icon(Sym.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        // Locked (not enabled): no pencil and no name, so it is clear at a glance that the tiles do nothing.
+        if (!narrow && enabled) {
+            // The icon sits PencilEdge from the top and the right of the tile, whatever the tile's padding.
+            val out = pad - (PencilEdge - (PencilTouch - PencilIcon) / 2)
+            IconButton(
+                onClick = onLongPress,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = out, y = -out).size(PencilTouch),
+            ) {
+                Icon(Sym.Edit, "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(PencilIcon))
+            }
         }
-        if (flat) {
+        if (flat && !tiny) {
             // Too low for bulb above name (landscape, 2+ rows): bulb and name side by side,
             // centred in the whole tile.
             Row(
-                Modifier.fillMaxSize().padding(horizontal = Space.S),
+                // On a wide tile a long name stays clear of the pencil.
+                Modifier.fillMaxSize().padding(horizontal = if (narrow) Space.S else Space.XXL),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -174,20 +203,17 @@ private fun LightTile(
                     tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
                     modifier = Modifier.size(20.dp),
                 )
-                Gap(Space.XS)
-                BasicText(
-                    slot.name,
-                    style = type.titleSmall.copy(color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = type.titleSmall.fontSize),
-                )
+                if (enabled) {
+                    Gap(Space.XS)
+                    TileName(slot.name, type.titleSmall.copy(color = textColor))
+                }
             }
             return@Box
         }
         // Below the 24 dp status row, centred in the room that is left. Short tiles (2+ rows on a
         // phone) get a smaller bulb and a name that shrinks, so the name is never cut off.
         Column(
-            Modifier.fillMaxSize().padding(top = 24.dp),
+            Modifier.fillMaxSize().padding(top = if (tiny) 0.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -197,32 +223,63 @@ private fun LightTile(
                 tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
                 modifier = Modifier.size(
                     when {
+                        tiny -> 18.dp
                         short -> 22.dp
                         compact -> 28.dp
                         else -> 40.dp
                     },
                 ),
             )
-            VGap(if (short) Space.XS else Space.S)
-            val nameStyle = (if (compact || short) type.titleSmall else type.titleMedium)
-                .copy(color = if (assigned) scheme.onSurface else scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            if (narrow || short) {
-                // Shrinks (down to 10 sp) instead of being cut; two lines only where there is room.
-                BasicText(
-                    slot.name, style = nameStyle, maxLines = if (short) 1 else 2, overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = nameStyle.fontSize),
+            VGap(if (tiny) 0.dp else if (short) Space.XS else Space.S)
+            // Locked: invisible instead of gone, so the bulb stays where it is.
+            Column(Modifier.alpha(if (enabled) 1f else 0f), horizontalAlignment = Alignment.CenterHorizontally) {
+                val nameStyle = (if (tiny) type.labelMedium else if (compact || short) type.titleSmall else type.titleMedium)
+                    .copy(color = textColor, textAlign = TextAlign.Center)
+                TileName(slot.name, nameStyle, shrink = narrow || short, twoLines = narrow && !short)
+                // The dimmed bulb already says "not assigned" where there is no room for the text.
+                if (!assigned && !short) Text(
+                    if (narrow) "Not set" else "Not assigned", style = type.labelSmall, color = scheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-            } else {
-                Text(slot.name, style = nameStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            // The dimmed bulb already says "not assigned" where there is no room for the text.
-            if (!assigned && !short) Text(
-                if (narrow) "Not set" else "Not assigned", style = type.labelSmall, color = scheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
+
+/**
+ * Name of a lamp. Too long: first smaller ([shrink], down to 10 sp), then over two lines where there is
+ * room, and else cut in the middle, so the first and the last letters stay: names often differ only there.
+ */
+@Composable
+private fun TileName(name: String, style: TextStyle, shrink: Boolean = true, twoLines: Boolean = false) {
+    // Own fitting: automatic text sizes stop at the first size that can be cut in the middle.
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val measurer = rememberTextMeasurer()
+        val width = constraints.maxWidth
+        val lines = if (twoLines) 2 else 1
+        val whole = remember(name, style, width, lines, shrink) {
+            val sizes = if (shrink) style.fontSize.value.toInt() downTo MIN_NAME_SP else listOf(style.fontSize.value.toInt())
+            sizes.map { style.copy(fontSize = it.sp) }.firstOrNull { s ->
+                // Never break inside a word.
+                name.split(" ").all { measurer.measure(it, s, maxLines = 1).size.width <= width } &&
+                    !measurer.measure(name, s, maxLines = lines, constraints = Constraints(maxWidth = width)).hasVisualOverflow
+            }
+        }
+        if (whole != null) Text(name, style = whole, maxLines = lines)
+        else Text(
+            name, style = if (shrink) style.copy(fontSize = MIN_NAME_SP.sp) else style,
+            maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+        )
+    }
+}
+
+/** Smallest text size of a lamp name. */
+private const val MIN_NAME_SP = 10
+
+/** Pencil on a tile: the same icon size and the same distance from the edge in every grid. */
+private val PencilIcon = 18.dp
+private val PencilTouch = 40.dp
+private val PencilEdge = 15.dp
 
 /** Below this tile width (3+ columns on a phone) a lamp tile switches to its narrow layout. */
 private val NarrowTile = 136.dp
@@ -232,3 +289,9 @@ private val ShortTile = 132.dp
 
 /** Below this tile height there is no room for bulb above name: they sit side by side. */
 private val FlatTile = 88.dp
+
+/** Below this height the brightness would run through the bulb and the name of a narrow tile. */
+private val PercentTile = 76.dp
+
+/** Below this tile height not even the bulb fits: dot and name in one row. */
+private val LowTile = 40.dp

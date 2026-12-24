@@ -1,5 +1,11 @@
 package com.h4control.ui
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
@@ -118,7 +124,7 @@ fun BeamToggleGroup(
     val scheme = MaterialTheme.colorScheme
     val colors = ToggleButtonDefaults.colors(
         containerColor = scheme.surfaceContainerHighest,
-        contentColor = scheme.onSurfaceVariant,
+        contentColor = scheme.onSurface,
         checkedContainerColor = if (tonal) scheme.secondaryContainer else scheme.primary,
         checkedContentColor = if (tonal) scheme.onSecondaryContainer else scheme.onPrimary,
     )
@@ -221,9 +227,13 @@ fun MaxContentWidth(content: @Composable () -> Unit) {
 /** Landscape two-pane layout: wider than tall and at least 600 dp wide. */
 val BoxWithConstraintsScope.twoPane: Boolean get() = maxWidth > maxHeight && maxWidth >= 600.dp
 
-/** M3 filter chip used as a single choice: a check icon when selected. Round, like every chip in the app. */
+/**
+ * M3 filter chip used as a single choice: a check icon when selected. Round, like every chip in the app.
+ * Coloured like the button groups: the accent when selected, else white text.
+ */
 @Composable
 fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     FilterChip(
         selected = selected,
         onClick = onClick,
@@ -232,8 +242,57 @@ fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
             { Icon(Sym.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
         } else null,
         shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            labelColor = scheme.onSurface,
+            selectedContainerColor = scheme.primary,
+            selectedLabelColor = scheme.onPrimary,
+            selectedLeadingIconColor = scheme.onPrimary,
+        ),
+        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = scheme.outline),
     )
 }
+
+/**
+ * Chips or small buttons that wrap onto the next line, with the same 8 dp gap across and down. Compose
+ * normally reserves 48 dp of height for each one, which made the gap between two rows twice as big;
+ * the area that takes a touch still reaches past the edge.
+ */
+@Composable
+fun ChipFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        FlowRow(
+            modifier,
+            horizontalArrangement = Arrangement.spacedBy(Space.S),
+            verticalArrangement = Arrangement.spacedBy(Space.S),
+        ) { content() }
+    }
+}
+
+/** M3 outlined button with white text and the grey outline of "Blink" and the - / + buttons. */
+@Composable
+fun BeamOutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface),
+        border = BorderStroke(1.dp, scheme.outline),
+        contentPadding = contentPadding,
+        content = content,
+    )
+}
+
+/**
+ * For a text button at the start or end of a row: moves it out by its own 12 dp padding, so its text
+ * (what you see) is on the margin line instead of its invisible edge.
+ */
+fun Modifier.textOnStartEdge(): Modifier = offset(x = (-12).dp)
+fun Modifier.textOnEndEdge(): Modifier = offset(x = 12.dp)
 
 /**
  * [-] value [+] with outlined icon buttons, and an optional [label] on the left (then the row

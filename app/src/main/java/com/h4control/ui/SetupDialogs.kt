@@ -56,7 +56,7 @@ fun TileEditDialog(
                     Spacer(Modifier.height(8.dp))
                     BlinkButton(blinkState, onBlink)
                 }
-                Row(Modifier.padding(top = 8.dp)) {
+                Row(Modifier.padding(top = 8.dp).textOnStartEdge()) {
                     TextButton(onClick = onReassign) { Text(if (slot.mac == null) "Assign device" else "Reassign") }
                     if (slot.mac != null) TextButton(onClick = onUnassign) { Text("Unassign", color = H4.Red) }
                 }

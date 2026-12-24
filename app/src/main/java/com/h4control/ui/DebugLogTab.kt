@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,8 +78,8 @@ internal fun LogTab() {
             color = if (paused) scheme.primary else scheme.onSurfaceVariant,
         )
     }
-    val pause: @Composable () -> Unit = {
-        TextButton(onClick = { paused = !paused }) {
+    val pause: @Composable (Modifier) -> Unit = { m ->
+        TextButton(onClick = { paused = !paused }, modifier = m) {
             Icon(if (paused) Sym.PlayArrow else Sym.Pause, null, Modifier.size(ButtonDefaults.IconSize))
             Gap(ButtonDefaults.IconSpacing)
             Text(if (paused) "Resume" else "Pause")
@@ -114,23 +113,23 @@ internal fun LogTab() {
                 Column(
                     Modifier.width(232.dp).fillMaxHeight().verticalScroll(filterScroll),
                 ) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+                    ChipFlow(Modifier.padding(top = Space.S)) {
                         filters.forEach { (key, label) -> ChoiceChip(label, filter == key) { filter = key } }
                     }
                     VGap(Space.S)
                     status()
-                    pause()
+                    pause(Modifier.textOnStartEdge())
                 }
                 console(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.L))
             }
         } else Column(Modifier.fillMaxSize()) {
             // The same M3 filter chips as in landscape: as wide as their label, wrapping onto the next line.
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.S)) {
+            ChipFlow(Modifier.fillMaxWidth().padding(vertical = Space.S)) {
                 filters.forEach { (key, label) -> ChoiceChip(label, filter == key) { filter = key } }
             }
             Row(Modifier.padding(vertical = Space.XS), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { status() }
-                pause()
+                pause(Modifier.textOnEndEdge())
             }
             console(Modifier.fillMaxSize().padding(bottom = Space.L))
         }

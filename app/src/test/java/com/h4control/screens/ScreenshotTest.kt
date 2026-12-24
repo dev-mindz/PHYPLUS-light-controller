@@ -72,6 +72,9 @@ import com.h4control.ui.H4Theme
 import com.h4control.ui.LightGrid
 import com.h4control.ui.LocalSnackbar
 import com.h4control.ui.MainScreen
+import android.app.Notification
+import com.h4control.service.LightService
+import org.robolectric.Robolectric
 import com.h4control.ui.MainViewModel
 import com.h4control.ui.SetupScreen
 import kotlinx.coroutines.cancel
@@ -934,7 +937,13 @@ class ScreenshotTest {
         launch()
         compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
         settle()
+        // White stays white: the dialog opens with the real colour, not one that was made more colourful.
+        compose.onNodeWithContentDescription("White").performScrollTo().performClick()
+        runBlocking { withTimeout(5_000) { c.config.first { it.accent == 0xFFE5E7EB.toInt() } } }
+        settle()
         compose.onNodeWithContentDescription("Custom color").performScrollTo().performClick()
+        settle()
+        compose.onNodeWithText("#E5E7EB").assertExists()
         shot("check-accent-dialog")
         // The colour code can be typed: a wrong or too dark one blocks Use, a good one is used exactly.
         val field = compose.onNodeWithText("Color code")
@@ -1019,6 +1028,82 @@ class ScreenshotTest {
         scenario!!.onActivity { ViewModelProvider(it)[MainViewModel::class.java].locked.value = true }
         shot("check-locked")
         scenario!!.onActivity { ViewModelProvider(it)[MainViewModel::class.java].locked.value = false }
+    }
+
+    // Turning Debug off inside the Debug screen closes that screen for real: turning it on again in
+    // Settings must not bring it back.
+    @Test fun debugOffClosesScreen() {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        try {
+            compose.onNodeWithText("Open log").performClick()
+            settle()
+            compose.onNodeWithText("Tools").performClick()
+            settle()
+            compose.onNodeWithText("Turn debug mode off").performScrollTo().performClick()
+            runBlocking { withTimeout(5_000) { c.config.first { !it.debug } } }
+            settle()
+            openSettings()
+            compose.onNodeWithText("Debug mode").performScrollTo()
+            runBlocking { c.setDebug(true).join() }
+            settle()
+            compose.onNodeWithText("Debug mode").assertExists()
+            compose.onNodeWithText("Turn debug mode off").assertDoesNotExist()
+        } finally {
+            runBlocking { c.setDebug(false).join() }
+        }
+    }
+
+    // The status or Assign button of every nearby lamp ends on the card's margin, Blink in one column.
+    @Test fun nearbyLampsLineUp() {
+        launch()
+        openSettings()
+        main {
+            c.bus.demoScan(
+                listOf(
+                    ScannedDevice(left, "KLightPlus1A2B3C", -52, true),
+                    ScannedDevice("C0:FF:EE:77:88:99", "KLightPlus778899", -71, true),
+                ),
+            )
+        }
+        settle()
+        fun rights(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().map { it.boundsInRoot.right }
+        val blinks = rights("Blink")
+        assertEquals(2, blinks.size)
+        assertEquals(blinks[0], blinks[1], 1f)
+        assertEquals(rights("Connected").single(), rights("Assign").single(), 1f)
+    }
+
+    // The log filters: 8 dp between the chips, across and down.
+    @Test fun debugFilterGaps() {
+        launch()
+        runBlocking { c.setDebug(true).join() }
+        settle()
+        try {
+            compose.onNodeWithText("Open log").performClick()
+            settle()
+            fun chip(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+            val dp8 = 16f // xhdpi
+            assertEquals(dp8, chip("TX").left - chip("All").right, 1f)
+            assertEquals(dp8, chip("Scan").top - chip("All").bottom, 1f)
+        } finally {
+            runBlocking { c.setDebug(false).join() }
+        }
+    }
+
+    // The Android notification names the effect as the app does, and the app itself only once.
+    @Test fun notification() {
+        launch()
+        val app = ApplicationProvider.getApplicationContext<H4App>()
+        app.controller.startEffect(Effect.TRIPLE_STROBE)
+        runBlocking { withTimeout(10_000) { app.controller.shown.first { it != null } } }
+        val service = Robolectric.buildService(LightService::class.java).create().startCommand(0, 1).get()
+        val shown = shadowOf(service).lastForegroundNotification
+        assertEquals("3x strobe running", shown.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("Open to stop", shown.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals("Stop", shown.actions.single().title)
+        app.controller.stopEffect()
     }
 
     // Clear log asks first.

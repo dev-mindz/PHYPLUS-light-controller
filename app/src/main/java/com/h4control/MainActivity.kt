@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,18 +58,20 @@ import com.h4control.ui.CustomEffectEditor
 import com.h4control.ui.DebugScreen
 import com.h4control.ui.DebugTab
 import com.h4control.ui.DefaultAccent
-import com.h4control.ui.sheet.EffectsSheet
 import com.h4control.ui.H4
 import com.h4control.ui.H4Theme
 import com.h4control.ui.LocalShowHints
 import com.h4control.ui.LocalSnackbar
 import com.h4control.ui.MainScreen
-import com.h4control.ui.MaxContentWidth
 import com.h4control.ui.MainViewModel
+import com.h4control.ui.MaxContentWidth
 import com.h4control.ui.SetupScreen
 import com.h4control.ui.SlideOverScreen
 import com.h4control.ui.SnackbarLayer
+import com.h4control.ui.SnackbarMargin
+import com.h4control.ui.Space
 import com.h4control.ui.TileEditDialog
+import com.h4control.ui.sheet.EffectsSheet
 import com.h4control.ui.twoPane
 
 /** The full screens; the effects sheet and the editor slide in over [MAIN]. */
@@ -219,7 +222,7 @@ class MainActivity : ComponentActivity() {
         // Material 3 shared-axis (X) transition between the full screens: forward slides in from the
         // right, back slides out to the right. Main = level 0, the other screens = level 1.
         val screen = when {
-            debugOpen && cfg.debug -> Screen.DEBUG
+            debugOpen -> Screen.DEBUG
             setupOpen -> Screen.SETUP
             else -> Screen.MAIN
         }
@@ -261,12 +264,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            // On the main screen above the Effects / Stop row; in landscape over the lamp pane.
+            // On the main screen over the Effects button at the bottom, so it never covers brightness or
+            // colour. In landscape that button is in the right pane, 4 dp wider than half the screen.
             val onMain = screen == Screen.MAIN
             BeamSnackbarHost(
                 SnackbarLayer.SCREEN,
-                if (onMain && twoPane) Modifier.align(Alignment.BottomStart).fillMaxWidth(0.5f)
-                else Modifier.align(Alignment.BottomCenter).padding(bottom = if (onMain) 72.dp else 0.dp),
+                if (onMain && twoPane) Modifier.align(Alignment.BottomEnd).width(maxWidth / 2 + Space.XS)
+                else Modifier.align(Alignment.BottomCenter).padding(bottom = if (onMain) Space.L - SnackbarMargin else 0.dp),
             )
         }
         if (screen == Screen.MAIN && effectsOpen && !locked) {

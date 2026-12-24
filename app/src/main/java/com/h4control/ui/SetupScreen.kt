@@ -3,8 +3,8 @@ package com.h4control.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,12 +19,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,8 +55,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -117,7 +120,12 @@ fun SetupScreen(
     Column(Modifier.fillMaxSize().background(scheme.surface)) {
         BeamTopBar("Settings", onBack = onDone) {
             // M3 top app bar actions are icon or text buttons, not filled ones.
-            TextButton(onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) }) {
+            // White until it scans, then the accent, like every start button. The bar's own 4 dp and the
+            // button's 12 dp put the text on the 16 dp margin.
+            TextButton(
+                onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) },
+                colors = ButtonDefaults.textButtonColors(contentColor = if (scanning) scheme.primary else scheme.onSurface),
+            ) {
                 Icon(
                     if (scanning) Sym.Stop else Sym.Bluetooth, null,
                     Modifier.size(ButtonDefaults.IconSize),
@@ -125,7 +133,6 @@ fun SetupScreen(
                 Gap(ButtonDefaults.IconSpacing)
                 Text(if (scanning) "Stop scan" else "Scan")
             }
-            Gap(Space.S)
         }
         val lampsPane: @Composable ColumnScope.() -> Unit = {
             PaneTitle("Lamps")
@@ -238,7 +245,7 @@ fun SetupScreen(
             if (results.size > 1) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { SupportingText("New devices are added at the bottom.") }
-                    TextButton(onClick = { vm.sortBySignal() }) { Text("Sort by signal") }
+                    TextButton(onClick = { vm.sortBySignal() }, modifier = Modifier.textOnEndEdge()) { Text("Sort by signal") }
                 }
                 VGap(Space.S)
             }
@@ -249,6 +256,18 @@ fun SetupScreen(
                     else "No devices found. Tap Scan, or turn on \"Show all\" if your lights don't advertise a known lamp service (FF01 / FFD5).",
                     style = type.bodyMedium, color = scheme.onSurfaceVariant,
                 )
+            }
+            // The status or Assign button takes the same width on every card, so Blink is in the same place too.
+            val targetName = target?.let { cfg.slots.getOrNull(it)?.name }
+            val assignLabel = if (targetName != null) "Assign to $targetName" else "Assign"
+            val anyFree = results.any { d -> cfg.slots.none { it.mac == d.mac } }
+            val measurer = rememberTextMeasurer()
+            val lastWidth = with(LocalDensity.current) {
+                fun width(text: String) = measurer.measure(text, type.labelLarge, maxLines = 1).size.width.toDp()
+                maxOf(
+                    width("Connecting…") + STATUS_DOT + Space.S,
+                    if (anyFree) width(assignLabel) + ASSIGN_PADDING * 2 else 0.dp,
+                ).coerceAtMost(168.dp) // a long lamp name: that button alone gets wider
             }
             results.forEach { d -> key(d.mac) {
                 val slot = cfg.slots.firstOrNull { it.mac == d.mac }
@@ -295,12 +314,15 @@ fun SetupScreen(
                         Spacer(Modifier.weight(1f))
                         BlinkButton(identifying[d.mac]) { vm.c.identify(d.mac) }
                         Gap(8.dp)
-                        when {
-                            slot != null && state == LinkState.READY -> LinkStatus("Connected", H4.Green)
-                            slot != null -> LinkStatus("Connecting…", H4.Warn)
-                            else -> FilledTonalButton(onClick = { assign(d.mac, d.name) }) {
-                                val tName = target?.let { cfg.slots.getOrNull(it)?.name }
-                                Text(if (tName != null) "Assign to $tName" else "Assign", maxLines = 1)
+                        Box(Modifier.widthIn(min = lastWidth), contentAlignment = Alignment.CenterEnd) {
+                            when {
+                                slot != null && state == LinkState.READY -> LinkStatus("Connected", H4.Green)
+                                slot != null -> LinkStatus("Connecting…", H4.Warn)
+                                else -> RunButton(
+                                    running = false,
+                                    onClick = { assign(d.mac, d.name) },
+                                    contentPadding = PaddingValues(horizontal = ASSIGN_PADDING),
+                                ) { Text(assignLabel, maxLines = 1) }
                             }
                         }
                     }
@@ -359,12 +381,12 @@ fun SetupScreen(
                 VGap(Space.M)
                 // Side by side where both labels fit, else below each other. No weight: equal halves cut the labels.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-                    OutlinedButton(onClick = { onOpenDebug(DebugTab.LOG) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+                    BeamOutlinedButton(onClick = { onOpenDebug(DebugTab.LOG) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
                         Icon(Sym.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
                         Gap(ButtonDefaults.IconSpacing)
                         Text("Debug screen", maxLines = 1)
                     }
-                    OutlinedButton(onClick = { onOpenDebug(DebugTab.TEST) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+                    BeamOutlinedButton(onClick = { onOpenDebug(DebugTab.TEST) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
                         Icon(Sym.PlayArrow, null, Modifier.size(ButtonDefaults.IconSize))
                         Gap(ButtonDefaults.IconSpacing)
                         Text("Test sequence", maxLines = 1)
@@ -429,13 +451,21 @@ private fun PaneTitle(text: String, top: Dp = Space.S) {
 }
 
 @Composable
-private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) =
+private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
     // Label left, [-] value [+] right: the same stepper as "Flashes per burst" on the Effects tab.
-    BeamStepper(
-        "$value", value > 1, value < MAX_DIM, { onChange(value - 1) }, { onChange(value + 1) },
-        Modifier.fillMaxWidth().heightIn(min = 56.dp), label = label,
-        decDescription = "Fewer ${label.lowercase()}", incDescription = "More ${label.lowercase()}",
-    )
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        BeamStepper(
+            "$value", value > 1, value < MAX_DIM, { onChange(value - 1) }, { onChange(value + 1) },
+            // The + is a 40 dp circle in a 48 dp touch area: 4 dp out puts the circle on the margin.
+            Modifier.offset(x = Space.XS),
+            decDescription = "Fewer ${label.lowercase()}", incDescription = "More ${label.lowercase()}",
+        )
+    }
+}
 
 @Composable
 internal fun BlinkButton(state: String?, onClick: () -> Unit) {
@@ -461,12 +491,15 @@ internal fun BlinkButton(state: String?, onClick: () -> Unit) {
 /** Link state of an assigned lamp: a dot and plain text, so it does not look like the button next to it. */
 @Composable
 private fun LinkStatus(text: String, color: Color) {
-    Row(Modifier.padding(horizontal = Space.S), verticalAlignment = Alignment.CenterVertically) {
-        Dot(color)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Dot(color, STATUS_DOT)
         Gap(Space.S)
         Text(text, color = color, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
+
+private val STATUS_DOT = 9.dp
+private val ASSIGN_PADDING = 24.dp
 
 /** The public repository (main branch), opened from the version line at the bottom of Settings. */
 private const val SOURCE_URL = "https://github.com/dev-mindz/PHYPLUS-light-controller"

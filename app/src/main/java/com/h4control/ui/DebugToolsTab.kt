@@ -2,8 +2,6 @@ package com.h4control.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,10 +14,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -40,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.H4App
+import com.h4control.RATE_RUNNING
 import com.h4control.ble.BleLog
 import com.h4control.ble.DEFAULT_KINGTO_PIN
 import com.h4control.ble.KingtoProtocol
@@ -47,9 +44,8 @@ import com.h4control.ble.LinkState
 import com.h4control.ble.Protocol
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ToolsTab(vm: MainViewModel) {
+internal fun ToolsTab(vm: MainViewModel, onDebugOff: () -> Unit) {
     val context = LocalContext.current
     val cfg by vm.config.collectAsStateWithLifecycle()
     val links by vm.links.collectAsStateWithLifecycle()
@@ -104,7 +100,7 @@ internal fun ToolsTab(vm: MainViewModel) {
 
         // ------------------------------------------------ target
         SectionHeader("Send to")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
+        ChipFlow {
             ChoiceChip("All lamps", target == null) { target = null }
             assigned.forEach { s -> ChoiceChip(s.name, target == s.mac) { target = s.mac } }
         }
@@ -183,7 +179,7 @@ internal fun ToolsTab(vm: MainViewModel) {
             )
             VGap(Space.M)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { vm.c.debugTools.runRateTest(5) }) {
+                RunButton(running = rate == RATE_RUNNING, onClick = { vm.c.debugTools.runRateTest(5) }) {
                     Icon(Sym.Speed, null, Modifier.size(ButtonDefaults.IconSize))
                     Gap(ButtonDefaults.IconSpacing)
                     Text("Run 5s test")
@@ -233,7 +229,7 @@ internal fun ToolsTab(vm: MainViewModel) {
             }
         }
         VGap(Space.L)
-        OutlinedButton(onClick = { vm.c.setDebug(false) }, modifier = Modifier.fillMaxWidth()) {
+        BeamOutlinedButton(onClick = onDebugOff, modifier = Modifier.fillMaxWidth()) {
             Icon(Sym.BugReport, null, Modifier.size(ButtonDefaults.IconSize))
             Gap(ButtonDefaults.IconSpacing)
             Text("Turn debug mode off")
@@ -243,10 +239,9 @@ internal fun ToolsTab(vm: MainViewModel) {
 }
 
 /** Wrapping row of outlined command buttons (sentence-case labels). */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CommandRow(vararg commands: Pair<String, () -> Unit>) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S), verticalArrangement = Arrangement.spacedBy(Space.S)) {
-        commands.forEach { (label, run) -> OutlinedButton(onClick = run) { Text(label) } }
+    ChipFlow {
+        commands.forEach { (label, run) -> BeamOutlinedButton(onClick = run) { Text(label) } }
     }
 }

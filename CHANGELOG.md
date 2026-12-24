@@ -42,6 +42,17 @@ Later versions update normally again.
 - Landscape: the left and right part of the effects sheet and the custom effect editor start at the same height, and
   the name field no longer slides half out of view after turning the phone.
 - Text fields: closing the keyboard ends typing, so the field no longer keeps the accent color.
+- Settings: the custom accent color opens with the real color (white stays white) and saturation goes down to 0%.
+- Settings: everything on the right ends on the same line, "Blink" is in one column, and the accent colors
+  fill two whole rows. Pencils have the same size and place as on the main screen; "Reassign" lines up.
+- Settings and Debug: the chosen button or chip has the accent color, the others have white text. Buttons that
+  start something (test sequence, speed test, scan) only get the accent color while it runs.
+- Debug: turning Debug mode off inside the Debug screen closes that screen for real. It no longer comes back
+  by itself when Debug mode is turned on in Settings.
+- Debug: chips and buttons on two rows sit as close below each other as next to each other.
+- Messages at the bottom line up with the rest, have round corners, and on the main screen lie over the
+  Effects button instead of the brightness buttons. A tap removes them.
+- Notification: "6x strobe running" with "Open to stop", with the name as written in the app.
 - Settings: with 3 or more columns the lamp tiles have no pencil, so the names fit. Hold a tile to rename
   it, as on the main screen; hold and drag still swaps two lamps.
 - Settings: the color code of a custom accent color can be typed. A wrong or too dark code turns the field

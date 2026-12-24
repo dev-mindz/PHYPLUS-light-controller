@@ -85,9 +85,12 @@ fun AccentColorSetting(
         "Color of buttons, switches and highlights. Lamp colors on screen stay true.",
         Modifier.padding(bottom = Space.M),
     )
+    // Two full rows of five, spread over the width: both start and end on the margin line.
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Space.M),
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(Space.M),
+        maxItemsInEachRow = (AccentPresets.size + 1) / 2,
     ) {
         AccentPresets.forEach { (name, color) ->
             Swatch(
@@ -107,7 +110,7 @@ fun AccentColorSetting(
             plus = isPreset,
         ) {
             val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(currentColor.toArgb(), it) }
-            editing.value = listOf(hsv[0], hsv[1].coerceAtLeast(0.2f), hsv[2].coerceAtLeast(0.5f))
+            editing.value = hsv.toList()
         }
     }
     editing.value?.let { (h, sv, v) ->
@@ -227,11 +230,11 @@ private fun CustomAccentDialog(
                     top = Space.L,
                 ) { slide(it * 360f, sat, value) }
                 PickerSlider(
-                    "Saturation", "${(sat * 100).roundToInt()} %", sat, picked,
+                    "Saturation", "${(sat * 100).roundToInt()}%", sat, picked,
                     track = listOf(hsvColor(hue, 0f, value), hsvColor(hue, 1f, value)),
-                ) { slide(hue, it.coerceAtLeast(0.05f), value) }
+                ) { slide(hue, it, value) }
                 PickerSlider(
-                    "Brightness", "${(value * 100).roundToInt()} %", value, picked,
+                    "Brightness", "${(value * 100).roundToInt()}%", value, picked,
                     track = listOf(hsvColor(hue, sat, 0f), hsvColor(hue, sat, 1f)),
                 ) { slide(hue, sat, it.coerceAtLeast(MIN_ACCENT_VALUE)) }
                 SupportingText(

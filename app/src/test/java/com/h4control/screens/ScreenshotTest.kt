@@ -1360,6 +1360,11 @@ class ScreenshotTest {
         assertEquals("a grey button ended the effect", Effect.MORSE, c.engine.running.value)
         tripleTap(compose.onNodeWithText("Color temperature").fetchSemanticsNode().boundsInRoot.center)
         await("panic reset") { c.fx.engines().isEmpty() }
+        // Its message lies over the Effects button: the first tap there only takes the message away.
+        settle()
+        compose.onNodeWithText("Panic reset", substring = true).performClick()
+        settle()
+        assertTrue("Effects opened through the message", !sheetOpen())
 
         // Already on the Effects page when the lock closes: the page goes away and stays away.
         main { vm.locked.value = false }

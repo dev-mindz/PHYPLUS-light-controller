@@ -62,7 +62,7 @@ import com.h4control.ui.beamTextFieldColors
 import kotlin.math.roundToInt
 
 private fun sendMorse(vm: MainViewModel, snackbar: BeamSnackbar, t: String, typed: Boolean) {
-    if (!vm.c.startMorse(t, typed)) snackbar.show("Nothing to send: use letters, digits or . , ? ! / -")
+    if (!vm.c.startMorse(t, typed = typed)) snackbar.show("Nothing to send: use letters, digits or . , ? ! / -")
 }
 
 /** Characters Morse does not know are red. They stay in the text, but are skipped when sending. */

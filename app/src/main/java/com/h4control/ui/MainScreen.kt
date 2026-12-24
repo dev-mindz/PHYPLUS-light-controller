@@ -118,7 +118,7 @@ fun MainScreen(
     val padMode by vm.padMode.collectAsStateWithLifecycle()
     // Every lamp that runs an effect animates, also lamps outside the selection.
     val previewOf: (Int) -> PreviewFrame? = { i ->
-        (if (allRunning.isNotEmpty() || padMode) preview.value[i] else null) ?: fading.value[i]
+        if (allRunning.isNotEmpty() || padMode) preview.value[i] else null
     }
     // Which lamps run together and which preset is on also depend on controller fields that are not
     // observable: reading this in a derivedStateOf checks them again on every light or effect change.
@@ -260,6 +260,7 @@ fun MainScreen(
                     cfg.rows, cfg.cols, cfg.slots,
                     stateOf = stateOf,
                     previewOf = previewOf,
+                    fadeOf = { fading.value[it] },
                     isOn = cfg::isOn,
                     linkOf = { mac -> mac?.let { links[it]?.state } },
                     selected = selected,

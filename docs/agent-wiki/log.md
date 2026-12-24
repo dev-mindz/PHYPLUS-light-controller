@@ -24,3 +24,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-23 | update | ui-rules, testing | Settings/Debug/shared style round: ScrollEdge, round chips, dark snackbars, hold = rename in Settings, "Color" spelling.
 2026-12-24 | update | effects-and-selection, ui-rules | Exact-copy presets, one running state, effect start = power on, lock closes Effects, 4x4 tiles, absorbTaps.
 2026-12-24 | update | ui-rules | Settings/Debug details: accent = chosen or running, margin line, ChipFlow, snackbar over the Effects button.
+2026-12-24 | update | ui-rules, effects-and-selection | Effects and pads preview on every tile and dot, whatever is connected; taps go through main-screen messages.

@@ -661,14 +661,13 @@ class LightController(context: Context) {
 
     /**
      * What every lamp shows right now: the effect frame, else dark (Morse Lights off), else its solid
-     * light (off when power is off or no lamp is assigned). The Effects sheet preview shows this.
+     * light (off when power is off). The Effects sheet preview shows this. Positions without a lamp play
+     * along: everything can be tried and previewed, whatever is connected (owner's rule).
      */
     val lampView: StateFlow<Map<Int, PreviewFrame>> =
         combine(fx.preview, config, _live, dark, _fading) { pv, cfg, live, d, fade ->
             cfg.slots.associate { slot ->
                 val st = live[slot.index] ?: slot.state
-                // An empty position has no lamp: always dark, also while an effect or the pads run.
-                if (slot.mac == null) return@associate slot.index to PreviewFrame(st.color, 0f)
                 slot.index to (pv[slot.index] ?: fade[slot.index] ?: PreviewFrame(st.color, if (cfg.isOn(slot.index) && slot.index !in d) st.brightness else 0f))
             }
         }.stateIn(scope, SharingStarted.Eagerly, emptyMap())

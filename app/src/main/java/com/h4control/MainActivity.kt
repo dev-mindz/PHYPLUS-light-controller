@@ -72,6 +72,7 @@ import com.h4control.ui.SnackbarMargin
 import com.h4control.ui.Space
 import com.h4control.ui.TileEditDialog
 import com.h4control.ui.sheet.EffectsSheet
+import com.h4control.ui.shareTouches
 import com.h4control.ui.twoPane
 
 /** The full screens; the effects sheet and the editor slide in over [MAIN]. */
@@ -248,6 +249,7 @@ class MainActivity : ComponentActivity() {
                     onDone = { setupOpen = false; setupFocus = null },
                     onEdit = { editIndex = it.index },
                     onOpenDebug = { debugTab = it; debugOpen = true },
+                    bluetoothOn = btOn,
                 )
                 Screen.MAIN -> MainScreen(
                     vm, banner,
@@ -263,14 +265,15 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val onMain = screen == Screen.MAIN
+        BoxWithConstraints(Modifier.fillMaxSize().then(if (onMain) Modifier.shareTouches() else Modifier)) {
             // On the main screen over the Effects button at the bottom, so it never covers brightness or
             // colour. In landscape that button is in the right pane, 4 dp wider than half the screen.
-            val onMain = screen == Screen.MAIN
             BeamSnackbarHost(
                 SnackbarLayer.SCREEN,
                 if (onMain && twoPane) Modifier.align(Alignment.BottomEnd).width(maxWidth / 2 + Space.XS)
                 else Modifier.align(Alignment.BottomCenter).padding(bottom = if (onMain) Space.L - SnackbarMargin else 0.dp),
+                tapThrough = onMain,
             )
         }
         if (screen == Screen.MAIN && effectsOpen && !locked) {

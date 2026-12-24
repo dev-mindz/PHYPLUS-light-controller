@@ -75,7 +75,7 @@ fun ColorTempControl(
         track = { f ->
             val v = colorAt(f)
             val label = "${kelvinOf(v)}K"
-            val text = rememberTextMeasurer().measure(label, MaterialTheme.typography.titleLarge, maxLines = 1)
+            val text = rememberTextMeasurer().measure(label, HoldSliderValueStyle, maxLines = 1)
             Spacer(
                 Modifier
                     .fillMaxSize()

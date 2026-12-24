@@ -25,7 +25,10 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Text on an accent or lamp colour: `contentColorOn` (highest contrast; black on every accent preset).
 - Main screen order: presets, colour temp, brightness. Names in sentence case.
 - Main screen lock: only the lock icon (hold 3 s), "On" / "Locked" is status text. The power button always
-  works, also while locked (owner 2026-12-23: safety); triple-tap panic does too. One lamp: lock icon in the
+  works, also while locked (owner 2026-12-23: safety); triple-tap panic does too. Locked: Effects cannot be opened
+  in any way (also not with a second finger while the lock is held) and Stop is grey, the effect goes on; names and
+  pencils on the tiles are hidden (owner 2026-12-24). Open padlock = unlocked. The lock stays in the middle of
+  every grid, with elevation level 3. A disabled control uses `absorbTaps`, so it never counts for the triple tap. One lamp: lock icon in the
   tile's corner.
 - Hold sliders keep their gradients and direction (100% / white on the left). Colour: the bar is cut away
   around the number. Brightness: number black over light, white over dark.
@@ -42,7 +45,10 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   as the tile's click, a trembling one as the end of the drag.
 - Lamp tiles narrower than 136 dp (3+ columns): no edit pencil (hold = rename). Tiles lower than
   132 dp (2+ rows): smaller bulb, one-line name that auto-shrinks, no "Not assigned" line. Lower
-  than 88 dp (landscape, 2+ rows): bulb and name side by side.
+  than 88 dp (landscape, 2+ rows): bulb and name side by side. 4x4: no percentage; below 40 dp only dot + name.
+- Lamp names: shrink to 10 sp, then cut in the middle (`TileName`). Pencil: 18 dp, 15 dp from the tile's edge.
+- Hold sliders: number in `HoldSliderValueStyle` (16 sp bold, owner 2026-12-24).
+- What must survive turning the phone lives above the portrait / landscape split (`PresetRowMemory`).
 - Messages = M3 snackbars, dark (surface-bright; owner 2026-12-23), never Toasts: `LocalSnackbar.current.show(text)` (`ui/Snackbars.kt`). The
   sheet and the effect editor are windows of their own, so each has a `BeamSnackbarHost`; a new
   full-window layer needs one too. They sit above Stop / the Effects button, never over it.

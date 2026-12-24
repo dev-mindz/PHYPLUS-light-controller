@@ -7,7 +7,11 @@ These are the owner's decisions. Do not change them without asking. Tests that p
 - Effects, custom effects, music and Morse drive only the main-screen selection
   (`LightController.selection`; empty selection = all lamps). Pads always drive all lamps, and
   only take over on press.
-- Power button switches only the selected lamps (per-lamp off set); disabled with nothing selected.
+- Power button switches only the selected lamps (per-lamp off set); with nothing selected all lamps. Never disabled.
+- Starting an effect switches its lamps on (`LightController.startTargets`), so one press on power makes it dark.
+- What runs = `LampEffects.shown` (`vm.running`, `runningTitle`, `runningCustomId`): the selection's effect or else
+  one a lamp kept. UI never reads `engine.running` for this: that engine is idle after deselect + reselect.
+- Sync ignores empty positions (`vm.syncable`).
 - Colour/brightness: all selected lamps take the value of the FIRST-selected lamp. With nothing
   selected the sliders show the last selected lamp.
 - A deselected lamp keeps its running effect (detached engine in `LampEffects`). Reselecting it
@@ -34,3 +38,9 @@ These are the owner's decisions. Do not change them without asking. Tests that p
   tappable. (It was wrongly removed once.)
 - Sweep = snake over single lamps (2x2: 0,2,3,1), Synced = all lamps blink together; Pulse / Color shift = wave over all lamps.
 - Effects, Music and Pads have separate toggles. Pads strobe = Rapid strobe rhythm.
+
+## Presets (owner 2026-12-24)
+- A preset is an exact copy: on/off, colour, brightness per lamp, and every running effect with its lamps and
+  settings (`Preset.off`, `effectLamps`, `others`). Older presets have none of these: null = all on, effect on all.
+- It works on all its lamps, whatever is selected; lamps it does not hold keep what they do.
+- Its first effect becomes the selection's effect (Effects sheet controls it); the others run in own engines.

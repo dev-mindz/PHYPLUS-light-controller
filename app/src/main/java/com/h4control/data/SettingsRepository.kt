@@ -122,6 +122,11 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setOffLamps(off: Set<Int>) = context.store.edit { it[K.offLamps] = off.map { i -> i.toString() }.toSet() }
 
+    /** Switch lamps [on]; the others keep their state (one edit, so it cannot undo another change). */
+    suspend fun switchOn(on: Set<Int>) = context.store.edit { p ->
+        p[K.offLamps] = p.toConfig().offLamps.minus(on).map { it.toString() }.toSet()
+    }
+
     suspend fun setDeviceName(mac: String, name: String) = context.store.edit { it[K.devName(mac)] = name }
 
     suspend fun saveCustomEffects(list: List<CustomEffect>) =

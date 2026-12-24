@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
 
     // ---- music mode: microphone permission first (mic and phone audio both need it)
     private var pendingMusic: MusicInput.Source? = null
+    private var pendingLamps: Set<Int>? = null
 
     private val audioPerm =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -107,19 +108,21 @@ class MainActivity : ComponentActivity() {
             if (!ok) {
                 snackbar.show("Music mode needs the audio permission")
             } else if (src != null) {
-                startMusic(src)
+                startMusic(src, pendingLamps)
             }
         }
 
-    fun startMusic(src: MusicInput.Source) {
+    /** @param lamps lamps of the preset that starts music mode; null = the selection. */
+    fun startMusic(src: MusicInput.Source, lamps: Set<Int>? = null) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingMusic = src
+            pendingLamps = lamps
             audioPerm.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
         when (src) {
-            MusicInput.Source.MIC -> vm.c.startMusicMic()
-            MusicInput.Source.PHONE -> vm.c.startMusicPhone()
+            MusicInput.Source.MIC -> vm.c.startMusicMic(lamps)
+            MusicInput.Source.PHONE -> vm.c.startMusicPhone(lamps)
         }
     }
 
@@ -189,6 +192,15 @@ class MainActivity : ComponentActivity() {
         // "" = new custom effect, an id = edit that one, null = editor closed
         var customEdit by rememberSaveable { mutableStateOf<String?>(null) }
         val cfg by vm.config.collectAsStateWithLifecycle()
+        val locked by vm.locked.collectAsStateWithLifecycle()
+        // Locked = no Effects page, however it was opened (e.g. with another finger while the lock was
+        // held). What runs goes on. Closed for good: unlocking must not bring the page back.
+        LaunchedEffect(locked) {
+            if (locked) {
+                effectsOpen = false
+                customEdit = null
+            }
+        }
 
         val banner: @Composable () -> Unit = {
             when {
@@ -244,7 +256,7 @@ class MainActivity : ComponentActivity() {
                         vm.c.panic()
                         snackbar.show("Panic reset: solid lights restored")
                     },
-                    onStartMusic = { startMusic(it) },
+                    onStartMusic = { src, lamps -> startMusic(src, lamps) },
                 )
             }
         }
@@ -257,7 +269,7 @@ class MainActivity : ComponentActivity() {
                 else Modifier.align(Alignment.BottomCenter).padding(bottom = if (onMain) 72.dp else 0.dp),
             )
         }
-        if (screen == Screen.MAIN && effectsOpen) {
+        if (screen == Screen.MAIN && effectsOpen && !locked) {
             EffectsSheet(
                 vm,
                 onDismiss = { effectsOpen = false },
@@ -303,7 +315,8 @@ class MainActivity : ComponentActivity() {
     private fun Banner(text: String, action: String, onClick: () -> Unit) {
         Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer)
-                .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                // The button text (12 dp inside the button) ends on the 16 dp side margin.
+                .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

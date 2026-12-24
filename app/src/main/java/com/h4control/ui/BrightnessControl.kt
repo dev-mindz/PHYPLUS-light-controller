@@ -92,7 +92,7 @@ fun BrightnessControl(
                 val atText = ((0.5f - edge) / (v / 100f)).coerceIn(0f, 1f)
                 val behind = lerp(scheme.surfaceContainerHigh, tint, 1f - 0.75f * atText)
                 val onLit = if (behind.luminance() > EQUAL_CONTRAST) Color.Black else scheme.onSurface
-                val text = rememberTextMeasurer().measure("${v.roundToInt()}%", MaterialTheme.typography.titleMedium, maxLines = 1)
+                val text = rememberTextMeasurer().measure("${v.roundToInt()}%", HoldSliderValueStyle, maxLines = 1)
                 Spacer(
                     Modifier.fillMaxSize()
                         .semantics { this.text = AnnotatedString("${v.roundToInt()}%") }

@@ -10,6 +10,22 @@ The app id changed from `com.h4control` to `com.devmindz.beamctl` to get ready f
 
 Later versions update normally again.
 
+- Presets are an exact copy: on or off per lamp, and which effect runs on which lamp (also several effects at
+  once). A preset works on all its lamps, whatever is selected. Presets saved earlier still load.
+- Presets: the "Save preset" dialog and the color of the tapped preset stay when you turn the phone.
+- Lock: Effects can no longer be opened while the app is locked, not even with a second finger on the lock,
+  and Stop is grey too. A running effect goes on; the power button and the triple tap still work.
+- Lock: the padlock is open while the app is unlocked and has a shadow. Locked, the names and pencils of the
+  lamps are hidden.
+- Greyed-out buttons catch their taps, so they no longer count for the triple-tap reset.
+- Starting an effect while the lights are off switches them on in the app too, so one press on power makes it dark.
+- With no lamp selected the power button works on all lamps (it did nothing).
+- The "now" card and the effect tiles always agree with the Effects button about what runs.
+- Main screen: the button at the bottom reads "Wig-wag · Open" or "SOS · Open"; "Open" is never cut off.
+- Main screen: 4x4 fits. The tiles show dot, bulb and name, in landscape only dot and name.
+- Main screen: long lamp names are shortened in the middle. The percentage on a bright tile is readable, the
+  pencils sit at the same distance from the edge in every grid, and the text lines up on the right.
+- Main screen: empty positions no longer ask for a Sync. Both open sliders show their number in the same style.
 - Settings: with 3 or more columns the lamp tiles have no pencil, so the names fit. Hold a tile to rename
   it, as on the main screen; hold and drag still swaps two lamps.
 - Settings: the color code of a custom accent color can be typed. A wrong or too dark code turns the field

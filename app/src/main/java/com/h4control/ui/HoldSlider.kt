@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -23,7 +24,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+
+/** The number on an open track, the same on every hold slider (owner's choice: 16 sp bold). */
+val HoldSliderValueStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
 
 /**
  * Preset buttons that morph into one continuous track when held.
@@ -55,9 +62,9 @@ fun HoldSlider(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    if (!isEnabled) return@awaitEachGesture
-                    // Consume so the screen-level triple-tap (panic reset) never sees these taps.
+                    // Consume so the screen-level triple-tap (panic reset) never sees these taps, also while disabled.
                     down.consume()
+                    if (!isEnabled) return@awaitEachGesture
                     val w = size.width.toFloat().coerceAtLeast(1f)
                     fun frac(x: Float) = (x / w).coerceIn(0f, 1f)
 

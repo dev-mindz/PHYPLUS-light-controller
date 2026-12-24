@@ -70,10 +70,11 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Grid of lamps (1x2, 2x2, 1x4 or custom), with connection status and brightness per lamp.
 - Color temperature 6000K / 4300K / 3000K, or hold for a slider with any shade between white and yellow.
 - Brightness 100 / 75 / 50 / 25 %, or hold for a slider.
-- Four user presets (P1–P4): hold to save the whole current state (lights on/off, colour and brightness
-  per light, the running effect, music mode or Morse text and the effect settings), tap to bring it all back.
+- Four user presets (P1–P4): hold to save an exact copy of the current state (on/off, colour and brightness
+  per light, which effect, music mode or Morse text runs on which lamp and the effect settings), tap to bring it
+  all back on all its lamps, whatever is selected.
   The buttons show dice pips; the tapped preset lights up in its colour and blinks along with its effect.
-- Per-lamp selection; power on/off for the selected lamps, lock (hold the lock icon 3 s; power keeps working), triple-tap = panic reset to normal light.
+- Per-lamp selection; power on/off for the selected lamps (none selected = all), lock (hold the lock icon 3 s; Effects stays shut, power keeps working), triple-tap = panic reset to normal light.
 
 **Effects** (tap = on/off, hold = only while pressed)
 - Wig-wag, N× strobe, Stack, Sweep, Checker, Center out, Top / bottom, Crossfire,

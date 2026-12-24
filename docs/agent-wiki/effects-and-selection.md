@@ -11,7 +11,7 @@ These are the owner's decisions. Do not change them without asking. Tests that p
 - Starting an effect switches its lamps on (`LightController.startTargets`), so one press on power makes it dark.
 - What runs = `LampEffects.shown` (`vm.running`, `runningTitle`, `runningCustomId`): the selection's effect or else
   one a lamp kept. UI never reads `engine.running` for this: that engine is idle after deselect + reselect.
-- Sync ignores empty positions (`vm.syncable`).
+- Sync ignores empty positions (`vm.syncable`). Effects, pads and previews do NOT: they always play on all of them.
 - Colour/brightness: all selected lamps take the value of the FIRST-selected lamp. With nothing
   selected the sliders show the last selected lamp.
 - A deselected lamp keeps its running effect (detached engine in `LampEffects`). Reselecting it

@@ -26,8 +26,10 @@ Later versions update normally again.
 - Main screen: long lamp names are shortened in the middle. The percentage on a bright tile is readable, the
   pencils sit at the same distance from the edge in every grid, and the text lines up on the right.
 - Main screen: empty positions no longer ask for a Sync. Both open sliders show their number in the same style.
-- Effects sheet: the preview shows every row of a 4x4 grid (row 4 was missing), and positions without a lamp stay
-  dark in the preview and on the pads. Where a hint does not fit it gets a shorter word instead of "Pres…".
+- Effects, Pads, Music, Morse and custom effects always play in the preview and on the lamp tiles, also with no
+  lamp or only some lamps connected. The light you set yourself still only shows on a connected lamp.
+- Effects sheet: the preview shows every row of a 4x4 grid (row 4 was missing). Where a hint does not fit it gets
+  a shorter word instead of "Pres…".
 - Morse: SOS stays bright red while it runs and says "Stop SOS". "Flash text" is only about your own text: while SOS
   runs, it stops SOS and sends the text. A character Morse does not know is red in the text field.
 - Morse: a running message is named in capitals, with "…" when it is cut.
@@ -51,7 +53,11 @@ Later versions update normally again.
   by itself when Debug mode is turned on in Settings.
 - Debug: chips and buttons on two rows sit as close below each other as next to each other.
 - Messages at the bottom line up with the rest, have round corners, and on the main screen lie over the
-  Effects button instead of the brightness buttons. A tap removes them.
+  Effects button instead of the brightness buttons. A tap removes them; on the main screen that same tap also
+  opens Effects.
+- Main screen: in a 2x2 grid in landscape "100%" no longer sits against the bulb.
+- Settings: with Bluetooth off it says so, instead of "No devices found". It scans again once Bluetooth is on.
+- Settings: the PIN you are typing for a Kingto lamp stays when you turn the phone.
 - Notification: "6x strobe running" with "Open to stop", with the name as written in the app.
 - Settings: with 3 or more columns the lamp tiles have no pencil, so the names fit. Hold a tile to rename
   it, as on the main screen; hold and drag still swaps two lamps.

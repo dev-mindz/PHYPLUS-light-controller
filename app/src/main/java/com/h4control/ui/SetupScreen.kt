@@ -74,6 +74,7 @@ fun SetupScreen(
     onDone: () -> Unit,
     onEdit: (Slot) -> Unit,
     onOpenDebug: (DebugTab) -> Unit = {},
+    bluetoothOn: Boolean = true,
 ) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     val links by vm.links.collectAsStateWithLifecycle()
@@ -97,7 +98,8 @@ fun SetupScreen(
     var debugSwitchY by remember { mutableStateOf(0f) }
     var debugAnchor by remember { mutableStateOf<Float?>(null) }
 
-    LaunchedEffect(showAll) { vm.startScan(showAll) }
+    // Also when Bluetooth comes back on; while it is off nothing can be found.
+    LaunchedEffect(showAll, bluetoothOn) { if (bluetoothOn) vm.startScan(showAll) else vm.stopScan() }
     DisposableEffect(Unit) { onDispose { vm.stopScan() } }
     BackHandler(onBack = onDone)
 
@@ -114,15 +116,32 @@ fun SetupScreen(
         target = cfg.slots.firstOrNull { it.mac == null && it.index != idx }?.index
     }
 
+    // Outside the portrait / landscape layouts, so the typed digits survive rotation.
+    pinFor?.let { mac ->
+        KingtoPinDialog(
+            current = cfg.kingtoPins[mac],
+            rejected = links[mac]?.pinRejected == true,
+            onSave = { vm.c.setKingtoPin(mac, it); pinFor = null },
+            onDismiss = { pinFor = null },
+        )
+    }
+
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
+    val snackbar = LocalSnackbar.current
     Column(Modifier.fillMaxSize().background(scheme.surface)) {
         BeamTopBar("Settings", onBack = onDone) {
             // M3 top app bar actions are icon or text buttons, not filled ones.
             // White until it scans, then the accent, like every start button. The bar's own 4 dp and the
             // button's 12 dp put the text on the 16 dp margin.
             TextButton(
-                onClick = { if (scanning) vm.stopScan() else vm.startScan(showAll) },
+                onClick = {
+                    when {
+                        !bluetoothOn -> snackbar.show("Bluetooth is off")
+                        scanning -> vm.stopScan()
+                        else -> vm.startScan(showAll)
+                    }
+                },
                 colors = ButtonDefaults.textButtonColors(contentColor = if (scanning) scheme.primary else scheme.onSurface),
             ) {
                 Icon(
@@ -248,11 +267,13 @@ fun SetupScreen(
                 }
                 VGap(Space.S)
             }
-            if (results.isEmpty()) {
+            if (!bluetoothOn || results.isEmpty()) {
                 Text(
-                    if (scanning) "Searching… make sure the lights are powered."
+                    if (!bluetoothOn) "Bluetooth is off. Turn it on to find your lights."
+                    else if (scanning) "Searching… make sure the lights are powered."
                     else if (!showHints()) "No devices found."
                     else "No devices found. Tap Scan, or turn on \"Show all\" if your lights don't advertise a known lamp service (FF01 / FFD5).",
+                    Modifier.padding(bottom = if (results.isEmpty()) 0.dp else Space.M),
                     style = type.bodyMedium, color = scheme.onSurfaceVariant,
                 )
             }
@@ -327,15 +348,6 @@ fun SetupScreen(
                     }
                 }
             } }
-            pinFor?.let { mac ->
-                KingtoPinDialog(
-                    current = cfg.kingtoPins[mac],
-                    rejected = links[mac]?.pinRejected == true,
-                    onSave = { vm.c.setKingtoPin(mac, it); pinFor = null },
-                    onDismiss = { pinFor = null },
-                )
-            }
-
         }
         val appPane: @Composable ColumnScope.() -> Unit = {
             PaneTitle("Appearance")

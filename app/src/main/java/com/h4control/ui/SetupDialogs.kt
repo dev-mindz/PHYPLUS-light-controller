@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,7 +81,7 @@ internal fun KingtoPinDialog(
     onSave: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var pin by remember { mutableStateOf(current ?: "") }
+    var pin by rememberSaveable { mutableStateOf(current ?: "") }
     val valid = pin.isEmpty() || (pin.length == 4 && pin.all { it.isDigit() })
     AlertDialog(
         onDismissRequest = onDismiss,

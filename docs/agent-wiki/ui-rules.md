@@ -42,8 +42,10 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   high window). Main: "now" card top left, title bar in the right pane. Effects settings pick their gaps
   from `LocalSettingsRoom`; on the lowest screens the speed is one line.
 - Landscape = two panes (no portrait lock). Max content width 640 dp. 48 dp touch targets.
-- Main-screen bulb: lit only when the lamp is connected (`LinkState.READY`) and gives light; else always
-  struck through, also during fades, presets and effects (preview frames).
+- Main-screen bulb: solid light (and a glide to it) lights it only when the lamp is connected (`LinkState.READY`).
+  A running effect or pad (`previewOf`) plays on EVERY tile and preview dot, whatever is connected, also on
+  empty positions (owner 2026-12-24: everything can always be used and previewed; goes above the bulb rule).
+  Pinned by `ScreenshotTest.everythingPlays*`.
 - Settings bottom: Debug switch keeps its screen position when hint texts appear (scroll is
   corrected, measured with `positionInRoot`: `boundsInRoot` is 0 off screen); "Debug screen" / "Test sequence" buttons under it, only while Debug mode
   is on (#9); version line + "Source" opens the repo.
@@ -58,7 +60,8 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Messages = M3 snackbars, dark (surface-bright; owner 2026-12-23), never Toasts: `LocalSnackbar.current.show(text)` (`ui/Snackbars.kt`). The
   sheet and the effect editor are windows of their own, so each has a `BeamSnackbarHost`; a new
   full-window layer needs one too. On the main screen they lie over the Effects button (owner 2026-12-24: never
-  over brightness), in the sheet above Stop. 16 dp margin, 16 dp corners, 56 dp high, a tap dismisses.
+  over brightness), in the sheet above Stop. 16 dp margin, 16 dp corners, 56 dp high, a tap dismisses
+  and on the main screen also reaches the button underneath (`tapThrough`, `shareTouches`).
 - Sliders keep the M3 Expressive shape. Custom colours (accent dialog) paint a gradient through the
   default `SliderDefaults.Track` as a mask; never replace the thumb or track shape.
 - Main screen: `live` / `preview` / `fading` change many times a second. Read them only in the part

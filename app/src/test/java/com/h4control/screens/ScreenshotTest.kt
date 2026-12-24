@@ -435,13 +435,14 @@ class ScreenshotTest {
         shot("landscape-settings")
     }
 
-    // Only a connected lamp shows a lit bulb. The others keep the struck-through one, also while a fade,
-    // preset or effect plays: those all reach the tile as a preview frame.
+    // Solid light, also while it glides, only lights the bulb of a connected lamp. An effect or the pads
+    // play on every tile, whatever is connected.
     @Test fun onlyConnectedLampsLight() {
         launch()
         val links = listOf(LinkState.READY, LinkState.CONNECTING, null, null) // the last one is not assigned
         val slots = links.indices.map { Slot(it, 0, it, "Lamp $it", false, if (it < 3) "mac$it" else null, SlotState(0f, 75f)) }
         val frame = mutableStateOf<PreviewFrame?>(null)
+        val fade = mutableStateOf<PreviewFrame?>(null)
         scenario!!.onActivity { a ->
             a.setContent {
                 H4Theme {
@@ -449,6 +450,7 @@ class ScreenshotTest {
                         1, 4, slots,
                         stateOf = { SlotState(0f, 75f) },
                         previewOf = { frame.value },
+                        fadeOf = { fade.value },
                         isOn = { true },
                         linkOf = { mac -> slots.firstOrNull { it.mac == mac && mac != null }?.let { links[it.index] } },
                         selected = setOf(0, 1, 2, 3), enabled = true, onTap = {}, onLongPress = {},
@@ -458,12 +460,18 @@ class ScreenshotTest {
         }
         fun bulbs(what: String) = compose.onAllNodesWithContentDescription(what, useUnmergedTree = true).fetchSemanticsNodes().size
         for (f in listOf(null, PreviewFrame(50f, 40f), PreviewFrame(100f, 100f))) {
-            main { frame.value = f }
+            main { fade.value = f }
             settle()
-            assertEquals("lit bulbs with frame $f", 1, bulbs("Light on"))
-            assertEquals("struck-through bulbs with frame $f", 3, bulbs("Light off"))
+            assertEquals("lit bulbs with glide $f", 1, bulbs("Light on"))
+            assertEquals("struck-through bulbs with glide $f", 3, bulbs("Light off"))
         }
         shot("check-disconnected")
+        main { frame.value = PreviewFrame(50f, 40f) }
+        settle()
+        assertEquals("lit bulbs while an effect plays", 4, bulbs("Light on"))
+        main { frame.value = PreviewFrame(50f, 0f) }
+        settle()
+        assertEquals("dark moment of an effect", 4, bulbs("Light off"))
     }
 
     // Turning Debug mode on adds help texts above the switch: the page scrolls along, so the switch
@@ -617,18 +625,93 @@ class ScreenshotTest {
         }
     }
 
-    // 4x4: every row is in the preview, and positions without a lamp stay dark in it and on the pads.
-    @Test fun emptyPositionsDark() {
+    /**
+     * Owner's rule: everything can always be used and previewed, whatever is connected. Every way to start
+     * something must flash all [n] positions, in the preview dots and on the main screen tiles.
+     */
+    private fun assertAllPlay(n: Int) {
+        val vm = vm()
+        val mine = CustomEffect("t2", "Mine", listOf(Step(StepType.FLASH, Target.All, 3)))
+        fun bulbs(what: String) = compose.onAllNodesWithContentDescription(what, useUnmergedTree = true).fetchSemanticsNodes().size
+        fun assertPlays(what: String) {
+            val lit = mutableSetOf<Int>()
+            val dark = mutableSetOf<Int>()
+            var tiles = 0
+            await("$what: every dot and tile goes on and off") {
+                c.lampView.value.forEach { (i, f) -> if (f.brightness > 0f) lit += i else dark += i }
+                compose.waitForIdle()
+                tiles = maxOf(tiles, bulbs("Light on"))
+                lit.size == n && dark.size == n && tiles > 0
+            }
+        }
+        val starts = listOf<Pair<String, () -> Unit>>(
+            "effect" to { vm.startEffect(Effect.WIG_WAG) },
+            "own effect" to { vm.startCustom(mine) },
+            "Morse" to { c.setMorseWpm(12); c.setMorseRepeat(true); c.startMorse("SOS") },
+            "music" to {
+                var beat = 0L
+                val cfg = c.config.value
+                c.engine.startMusic(
+                    { beat++; MusicFrame(beat, bass = 0.9f, level = 0.8f, bassHits = beat / 20) },
+                    cfg.slots.map { EffectTarget(it.index, it.row, it.col) }, cfg.rows, cfg.cols,
+                )
+            },
+        )
+        for ((what, start) in starts) {
+            main { start() }
+            assertPlays(what)
+            main { vm.stopEffect() }
+            await("$what stopped") { c.fx.engines().isEmpty() }
+        }
+        // Pads: all lights on, a held pad switches its own light off.
+        for (pad in 0 until n) {
+            main { c.pad(pad, true) }
+            await("pad $pad pressed") {
+                compose.waitForIdle()
+                (0 until n).all { (c.lampView.value.getValue(it).brightness > 0f) == (it != pad) } && bulbs("Light on") == n - 1
+            }
+            main { c.pad(pad, false) }
+            await("pad $pad released") { c.lampView.value.values.all { it.brightness > 0f } }
+        }
+        main { c.resetPads() }
+        await("pads stopped") { !c.engine.padMode.value }
+    }
+
+    @Test fun everythingPlaysWithoutLamps() {
+        launch()
+        runBlocking { c.assign(0, null).join(); c.assign(1, null).join() }
+        await("no lamps") { c.config.value.assignedMacs.isEmpty() }
+        assertAllPlay(2)
+        // By hand: tap an effect and look at the preview and the tiles.
+        openSheet()
+        compose.onNodeWithText("Wig-wag").performClick()
+        await("wig-wag") { c.engine.running.value == Effect.WIG_WAG }
+        await("a dot is lit") { c.lampView.value.values.any { it.brightness > 0f } }
+        shot("check-no-lamps-effect")
+    }
+
+    // Lamps that are set up but not connected, and one lamp next to an empty position.
+    @Test fun everythingPlaysWithSomeLamps() {
+        launch()
+        main { c.bus.sync(emptySet(), emptySet()) }
+        assertAllPlay(2)
+        runBlocking { c.assign(1, null).join() }
+        await("one lamp") { c.config.value.assignedMacs.size == 1 }
+        main { c.bus.sync(setOf(left), emptySet()) }
+        assertAllPlay(2)
+    }
+
+    // 4x4: every row is in the preview, also positions without a lamp.
+    @Test fun emptyPositionsPlay() {
         launch()
         onGrid(4, 4) {
             openSheet("Pads")
             shot("check-pads-4x4")
             main { c.startEffect(Effect.RAPID_STROBE) }
-            runBlocking { withTimeout(5_000) { c.lampView.first { v -> (0..1).any { v.getValue(it).brightness > 0f } } } }
-            repeat(10) {
-                settle()
-                val v = c.lampView.value
-                assertTrue((2..15).all { v.getValue(it).brightness == 0f })
+            val lit = mutableSetOf<Int>()
+            await("all 16 flash") {
+                c.lampView.value.forEach { (i, f) -> if (f.brightness > 0f) lit += i }
+                lit.size == 16
             }
         }
     }
@@ -982,7 +1065,13 @@ class ScreenshotTest {
         val renamed = mutableListOf<Int>()
         scenario!!.onActivity { a ->
             val vm = ViewModelProvider(a)[MainViewModel::class.java]
-            a.setContent { H4Theme { SetupScreen(vm, focusSlot = null, onDone = {}, onEdit = { renamed += it.index }) } }
+            a.setContent {
+                H4Theme {
+                    CompositionLocalProvider(LocalSnackbar provides remember { BeamSnackbar(c.scope) }) {
+                        SetupScreen(vm, focusSlot = null, onDone = {}, onEdit = { renamed += it.index })
+                    }
+                }
+            }
         }
         settle()
         compose.onNodeWithContentDescription("Edit").assertDoesNotExist()
@@ -1360,7 +1449,7 @@ class ScreenshotTest {
         assertEquals("a grey button ended the effect", Effect.MORSE, c.engine.running.value)
         tripleTap(compose.onNodeWithText("Color temperature").fetchSemanticsNode().boundsInRoot.center)
         await("panic reset") { c.fx.engines().isEmpty() }
-        // Its message lies over the Effects button: the first tap there only takes the message away.
+        // Its message lies over the Effects button: locked, a tap there only takes the message away.
         settle()
         compose.onNodeWithText("Panic reset", substring = true).performClick()
         settle()
@@ -1411,5 +1500,62 @@ class ScreenshotTest {
         compose.onNodeWithText("Save preset P2?").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         settle()
+    }
+
+    // A message over the Effects button never costs a tap: the first tap opens Effects.
+    private fun tapThroughMessage() {
+        launch()
+        val root = compose.onAllNodes(isRoot()).onFirst()
+        val open = compose.onNodeWithText("Effects & strobe").fetchSemanticsNode().boundsInRoot.center
+        val empty = compose.onNodeWithText("Color temperature").fetchSemanticsNode().boundsInRoot.center
+        repeat(3) { root.performTouchInput { down(empty); up() } }
+        settle()
+        compose.onNodeWithText("Panic reset", substring = true).assertIsDisplayed()
+        root.performTouchInput { down(open); up() }
+        settle()
+        assertTrue("Effects did not open", compose.onAllNodesWithText("Stop effects", substring = true).fetchSemanticsNodes().isNotEmpty() ||
+            compose.onAllNodesWithText("Morse").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("Panic reset", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun messageLetsTapThrough() = tapThroughMessage()
+
+    @Config(qualifiers = "w846dp-h387dp-land-xhdpi")
+    @Test fun landscapeMessageLetsTapThrough() = tapThroughMessage()
+
+    // 2x2 on its side: "100%" keeps its distance from the bulb.
+    @Config(qualifiers = "w846dp-h387dp-land-xhdpi")
+    @Test fun percentClearOfBulb() = withGrid(2, 2) {
+        main { c.setBrightness(listOf(0, 1), 100f, true) }
+        settle()
+        val percent = compose.onAllNodesWithText("100%", useUnmergedTree = true).fetchSemanticsNodes().minBy { it.boundsInRoot.left }.boundsInRoot
+        val bulb = compose.onAllNodesWithContentDescription("Light on", useUnmergedTree = true).fetchSemanticsNodes().minBy { it.boundsInRoot.left }.boundsInRoot
+        shot("check-landscape-grid-2x2-100")
+        assertTrue("gap ${bulb.left - percent.right} px", bulb.left - percent.right >= 24f) // 12 dp
+    }
+
+    // Settings with Bluetooth off says so.
+    @Test fun settingsBluetoothOff() {
+        launch()
+        val vm = vm()
+        val bluetooth = mutableStateOf(false)
+        main { c.bus.demoScan(emptyList()) }
+        scenario!!.onActivity { a ->
+            a.setContent {
+                H4Theme {
+                    CompositionLocalProvider(LocalSnackbar provides remember { BeamSnackbar(c.scope) }) {
+                        SetupScreen(vm, null, {}, {}, bluetoothOn = bluetooth.value)
+                    }
+                }
+            }
+        }
+        settle()
+        compose.onNodeWithText("Bluetooth is off", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("No devices found", substring = true).assertDoesNotExist()
+        shot("check-settings-bluetooth-off")
+        main { bluetooth.value = true }
+        settle()
+        compose.onNodeWithText("Bluetooth is off", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("No devices found", substring = true).assertExists()
     }
 }

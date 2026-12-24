@@ -46,8 +46,10 @@ fun LightGrid(
     cols: Int,
     slots: List<Slot>,
     stateOf: (Int) -> SlotState,
-    /** Live effect / fade frame of a lamp, or null for its solid light. Like [stateOf] only read by that lamp's tile. */
+    /** Live frame of the effect or pads on a lamp, or null when none runs. Like [stateOf] only read by that lamp's tile. */
     previewOf: (Int) -> PreviewFrame?,
+    /** Frame of a lamp that glides to another solid light, or null. */
+    fadeOf: (Int) -> PreviewFrame? = { null },
     isOn: (Int) -> Boolean,
     linkOf: (String?) -> LinkState?,
     selected: Set<Int>,
@@ -73,6 +75,7 @@ fun LightGrid(
                             powered = isOn(slot.index),
                             stateOf = stateOf,
                             previewOf = previewOf,
+                            fadeOf = fadeOf,
                             link = linkOf(slot.mac),
                             selected = slot.index in selected,
                             beamsRight = cols == 1 || c >= cols / 2.0,
@@ -95,7 +98,7 @@ fun LightGrid(
 }
 
 /** What a tile shows of its lamp. */
-private data class TileLook(val color: Float, val brightness: Float)
+private data class TileLook(val color: Float, val brightness: Float, val playing: Boolean = false)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -104,6 +107,7 @@ private fun LightTile(
     powered: Boolean,
     stateOf: (Int) -> SlotState,
     previewOf: (Int) -> PreviewFrame?,
+    fadeOf: (Int) -> PreviewFrame?,
     link: LinkState?,
     selected: Boolean,
     beamsRight: Boolean,
@@ -126,17 +130,19 @@ private fun LightTile(
     val type = MaterialTheme.typography
     val assigned = slot.mac != null
     // Read here, not in the grid: a light change redraws only the tiles whose lamp changed.
-    val look by remember(slot.index, powered, stateOf, previewOf) {
+    val look by remember(slot.index, powered, stateOf, previewOf, fadeOf) {
         derivedStateOf {
-            previewOf(slot.index)?.let { TileLook(it.color, it.brightness) }
+            previewOf(slot.index)?.let { TileLook(it.color, it.brightness, playing = true) }
+                ?: fadeOf(slot.index)?.let { TileLook(it.color, it.brightness) }
                 ?: stateOf(slot.index).let { TileLook(it.color, if (powered) it.brightness else 0f) }
         }
     }
-    val (color, brightness) = look
+    val (color, brightness, playing) = look
     val tint = lampColor(color)
     val level = (brightness / 100f).coerceIn(0f, 1f)
-    // Only a connected lamp can give light. Without this, a fade or effect lit the bulb of a missing lamp.
-    val on = level > 0f && link == LinkState.READY
+    // An effect or pad plays on every tile, whatever is connected, so it can always be tried and seen.
+    // Solid light (and a glide to it) only lights the bulb of a connected lamp.
+    val on = level > 0f && (playing || link == LinkState.READY)
     val textColor = if (assigned) scheme.onSurface else scheme.onSurfaceVariant
     val pad = if (narrow || short) Space.S else Space.M
     // Narrow and very low (4x4 in portrait): a small bulb above a small name, dot in the corner.
@@ -193,8 +199,11 @@ private fun LightTile(
             // Too low for bulb above name (landscape, 2+ rows): bulb and name side by side,
             // centred in the whole tile.
             Row(
-                // On a wide tile a long name stays clear of the pencil.
-                Modifier.fillMaxSize().padding(horizontal = if (narrow) Space.S else Space.XXL),
+                // On a wide tile centred between the percentage and the pencil, clear of both.
+                Modifier.fillMaxSize().padding(
+                    start = if (narrow) Space.S else if (enabled) PercentRoom else Space.XXL,
+                    end = if (narrow) Space.S else Space.XXL,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -217,7 +226,7 @@ private fun LightTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark or not connected.
+            // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark.
             Icon(
                 if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
                 tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
@@ -280,6 +289,9 @@ private const val MIN_NAME_SP = 10
 private val PencilIcon = 18.dp
 private val PencilTouch = 40.dp
 private val PencilEdge = 15.dp
+
+/** Room for the dot and "100%" at the start of a wide, flat tile, with a gap after it. */
+private val PercentRoom = 60.dp
 
 /** Below this tile width (3+ columns on a phone) a lamp tile switches to its narrow layout. */
 private val NarrowTile = 136.dp

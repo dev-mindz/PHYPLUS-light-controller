@@ -35,6 +35,8 @@ Later versions update normally again.
 - Morse: a running message is named in capitals, with "…" when it is cut.
 - Custom effects: opening an effect that runs and going back leaves it running. "Discard" is red, the "Off" block has
   the struck-through bulb, the delete question says what happens to presets, and wrapped chips are 8 dp apart.
+- Effects: Random flash is really random. On two lamps it just went left, right, left. Now any lamp can come, also the
+  same one again, with random pauses, double and triple strobes and now and then a wild burst.
 - Effects: "Flashes per burst" is greyed out while the running effect does not use it.
 - Effects, Pads and Music: the chosen sound source, Repeat and "Lights off" use the accent color like every chosen
   button. The Multicolor icon has the color of the button's text. The number of a lit pad and the three dots on a

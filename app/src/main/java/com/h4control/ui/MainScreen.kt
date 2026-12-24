@@ -313,6 +313,8 @@ fun MainScreen(
                         { Icon(Sym.Check, null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                     } else null,
                     shape = CircleShape,
+                    // Not chosen = white text, like every other button.
+                    colors = FilterChipDefaults.filterChipColors(labelColor = scheme.onSurface),
                     modifier = Modifier.absorbTaps(!controlsEnabled),
                 )
                 Gap(Space.M)

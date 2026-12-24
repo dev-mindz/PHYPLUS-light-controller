@@ -92,9 +92,9 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         BeamTopBar(if (original == null) "New effect" else "Edit effect", onBack = { if (unsaved) confirmDiscard = true else close() }) {
-            // M3 full-screen dialog: the confirming action is a text button in the top bar.
+            // M3 full-screen dialog: the confirming action is a text button in the top bar. The bar's own
+            // 4 dp and the button's 12 dp put the text on the 16 dp margin, like Scan in Settings.
             TextButton(onClick = { current().let { vm.c.saveCustom(it); close(it) } }, enabled = steps.isNotEmpty()) { Text("Save") }
-            Gap(Space.S)
         }
 
         val nameBox: @Composable ColumnScope.() -> Unit = {

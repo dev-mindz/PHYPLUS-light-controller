@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -460,8 +459,6 @@ private fun Stepper(label: String, value: Int, onChange: (Int) -> Unit) {
         )
         BeamStepper(
             "$value", value > 1, value < MAX_DIM, { onChange(value - 1) }, { onChange(value + 1) },
-            // The + is a 40 dp circle in a 48 dp touch area: 4 dp out puts the circle on the margin.
-            Modifier.offset(x = Space.XS),
             decDescription = "Fewer ${label.lowercase()}", incDescription = "More ${label.lowercase()}",
         )
     }

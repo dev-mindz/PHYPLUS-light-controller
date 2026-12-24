@@ -298,7 +298,8 @@ fun Modifier.textOnEndEdge(): Modifier = offset(x = 12.dp)
  * [-] value [+] with outlined icon buttons, and an optional [label] on the left (then the row
  * takes the width it is given). Used for flashes per burst, grid rows / columns and the custom
  * effect editor. The buttons look the same everywhere: white icon, grey outline, both faded at the
- * lowest / highest value.
+ * lowest / highest value. The + is a 40 dp circle in a 48 dp touch area: the buttons sit 4 dp out,
+ * so the circle (what you see) ends on the margin line.
  */
 @Composable
 fun BeamStepper(
@@ -320,9 +321,11 @@ fun BeamStepper(
         if (label != null) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
         }
-        StepButton(onDec, canDec) { Icon(Sym.Remove, decDescription) }
-        Text(value, style = valueStyle, color = valueColor, textAlign = TextAlign.Center, modifier = Modifier.width(valueWidth))
-        StepButton(onInc, canInc) { Icon(Sym.Add, incDescription) }
+        Row(Modifier.offset(x = Space.XS), verticalAlignment = Alignment.CenterVertically) {
+            StepButton(onDec, canDec) { Icon(Sym.Remove, decDescription) }
+            Text(value, style = valueStyle, color = valueColor, textAlign = TextAlign.Center, modifier = Modifier.width(valueWidth))
+            StepButton(onInc, canInc) { Icon(Sym.Add, incDescription) }
+        }
     }
 }
 

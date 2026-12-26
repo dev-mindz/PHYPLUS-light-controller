@@ -80,9 +80,9 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Wig-wag, N× strobe, Stack, Sweep, Checker, Center out, Top / bottom, Crossfire,
   Cruise strobe, Halogen glow, Dual tone, Turbo ramp, Pulse, Color shift, Rapid strobe, Random flash,
   Chase, firmware flash (HW flash), and DEMO: a showcase that loops through every colour, brightness and effect.
-- 25 themed effects, each with its own movement: Heartbeat, Afterglow, Roulette, Coin attract, Giant shadow,
+- 24 themed effects, each with its own movement: Heartbeat, Afterglow, Roulette, Coin attract, Giant shadow,
   Endless tunnel, Station boot, Birthday blow, Arc start, Redline shift, Self destruct, Panic to calm, Warp jump,
-  BBQ whoosh, Sonar ping, Second date, Robot blink, Morse SOS, Thunderstorm, Hail barrage, Glitch, Dying tube,
+  BBQ whoosh, Sonar ping, Second date, Robot blink, Thunderstorm, Hail barrage, Glitch, Dying tube,
   Campfire, Firefly drift and In love glow. Multicolor on gives each its two-colour look, off the lamps' own colour.
 - Per light or synced, adjustable flash count (1–10), speed.
 - MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT. Picking an

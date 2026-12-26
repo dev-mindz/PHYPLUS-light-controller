@@ -37,7 +37,7 @@ class EffectConformanceTest {
     /** Plays [e] for [ms] of virtual time and returns the frames, or throws with what went wrong. */
     private fun play(
         e: Effect, rows: Int, cols: Int, mode: EffectMode, opts: Set<String>, speed: Float,
-        targets: List<EffectTarget> = grid(rows, cols), ms: Long = 3_000,
+        targets: List<EffectTarget> = grid(rows, cols), ms: Long = 3_000, seed: Int = Lights.FIXED_SEED,
     ): List<Frame> {
         val sched = TestCoroutineScheduler()
         var crash: Throwable? = null
@@ -57,6 +57,7 @@ class EffectConformanceTest {
         }
         lastEffectFailure = null
         val engine = EffectsEngine(scope, out) { sched.currentTime }
+        engine.randomSeed = { seed }
         engine.mode.value = mode
         engine.speed.value = speed
         engine.multicolor.value = "multi" in opts
@@ -180,6 +181,41 @@ class EffectConformanceTest {
         assertTrue("never the same lamp twice", turns.any { (a, b) -> a == b })
         assertTrue("never another lamp", turns.any { (a, b) -> a != b })
         assertTrue("left and right both flash", flashes.map { it.third }.containsAll(listOf(setOf(0), setOf(1))))
+    }
+
+    /** The winners (lamp lit at 100 %) and the number of hops of each spin of ROULETTE. */
+    private fun spins(rows: Int, cols: Int, seed: Int): List<Pair<Int, Int>> {
+        val spins = ArrayList<Pair<Int, Int>>()
+        var hops = 0
+        play(Effect.ROULETTE_GREEN_ZERO, rows, cols, EffectMode.INDEPENDENT, setOf("multi"), DEFAULT_SPEED, ms = 120_000, seed = seed)
+            .filter { it.brightness > 0f }
+            .forEach { f ->
+                if (f.brightness < 100f) hops++ else { spins += f.lamp to hops; hops = 0 }
+                assertEquals("white ball, yellow winner", if (f.brightness < 100f) 100f else 0f, f.color)
+            }
+        return spins
+    }
+
+    @Test fun rouletteLandsOnARandomLamp() {
+        for ((r, c) in grids.filter { it.first * it.second > 1 }) {
+            val spins = spins(r, c, seed = 1)
+            val winners = spins.map { it.first }
+            assertEquals("${r}x$c: a lamp never wins: $winners", r * c, winners.toSet().size)
+            assertTrue("${r}x$c: spins are all as long: $spins", spins.map { it.second }.toSet().size > 4)
+            assertTrue("${r}x$c: three times the same winner: $winners", winners.windowed(3).none { it.toSet().size == 1 })
+            assertTrue("${r}x$c: the next start plays the same", spins != spins(r, c, seed = 2))
+        }
+    }
+
+    @Test fun everyStartInTheAppGetsOtherRandomNumbers() {
+        val engine = EffectsEngine(CoroutineScope(SupervisorJob()), object : EffectOutput {
+            override fun frame(index: Int, color: Float, brightness: Float) = Unit
+            override suspend fun hwFlash(indices: List<Int>, on: Boolean) = Unit
+            override fun colorOf(index: Int) = 50f
+            override fun brightnessOf(index: Int) = 100f
+            override fun restBrightnessOf(index: Int) = 100f
+        })
+        assertTrue(List(5) { engine.randomSeed() }.toSet().size > 1)
     }
 
     @Test fun lookAlikesAreFoundByPlayingTheEffect() {

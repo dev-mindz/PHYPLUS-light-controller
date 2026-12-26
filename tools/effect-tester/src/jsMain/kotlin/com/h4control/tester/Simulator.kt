@@ -147,6 +147,7 @@ fun simulate(name: String, o: SimOptions): DoubleArray {
         override fun brightnessOf(index: Int) = o.brightness.toFloat()
     }
     val engine = EffectsEngine(scope, output) { sched.currentTime }
+    engine.randomSeed = { Lights.FIXED_SEED } // the same timeline every time
     engine.mode.value = mode(o.sync)
     engine.speed.value = o.speed.toFloat()
     engine.flashCount.value = o.flashes

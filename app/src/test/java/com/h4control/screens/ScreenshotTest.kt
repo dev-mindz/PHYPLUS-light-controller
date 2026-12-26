@@ -726,6 +726,9 @@ class ScreenshotTest {
             "music" to {
                 var beat = 0L
                 val cfg = c.config.value
+                // Short flashes: at 180 ms a lamp is still 5 % on at the next beat, so on a slow CI
+                // machine the only dark moment (before the first beat) could be missed.
+                c.engine.musicHitMs.value = 60f
                 c.engine.startMusic(
                     { beat++; MusicFrame(beat, bass = 0.9f, level = 0.8f, bassHits = beat / 20) },
                     cfg.slots.map { EffectTarget(it.index, it.row, it.col) }, cfg.rows, cfg.cols,

@@ -57,11 +57,12 @@ class UpdaterTest {
 
     private val github = FakeGitHub()
     private var wrong: String? = null
+    private var crash = false
     private var space = Long.MAX_VALUE
     private lateinit var updater: Updater
 
     private fun open(installed: Int = 2165) {
-        updater = Updater(app, github, installed, { time }, { _, _ -> wrong }, { space })
+        updater = Updater(app, github, installed, { time }, { _, _ -> if (crash) error("crash") else wrong }, { space })
         until { updater.isLoaded }
     }
 
@@ -214,6 +215,10 @@ class UpdaterTest {
         download()
         assertEquals(wrong, s.problem)
         wrong = null
+        crash = true
+        download()
+        assertTrue(s.problem!!.contains("could not be checked"))
+        crash = false
         github.fail = IOException("broke off")
         download()
         assertTrue(s.problem!!.contains("broke off"))

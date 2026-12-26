@@ -264,11 +264,19 @@ class Updater(
                     _state.update { if (it.progress != null && (p - it.progress >= 0.01f || p == 1f)) it.copy(progress = p) else it }
                 }
             }
-            check(part, release)?.let { return it }
+            problemWith(part, release)?.let { return it }
             return if (part.renameTo(apkFile(release))) null else "The download could not be saved. Try again."
         } finally {
             part.delete()
         }
+    }
+
+    /** What is wrong with the APK; one that cannot be checked is never installed. */
+    private fun problemWith(file: File, release: AppRelease): String? = try {
+        check(file, release)
+    } catch (e: Exception) {
+        BleLog.err(null, "update check of the APK failed: $e")
+        "This version could not be checked, so it is not installed."
     }
 
     fun cancelDownload() {
@@ -283,7 +291,7 @@ class Updater(
         val file = apkFile(release)
         val problem = withContext(Dispatchers.IO) {
             if (!file.exists()) "The download is gone. Download it again."
-            else check(file, release).also { if (it != null) file.delete() }
+            else problemWith(file, release).also { if (it != null) file.delete() }
         } ?: return file
         _state.update { it.copy(ready = false, problem = problem) }
         return null

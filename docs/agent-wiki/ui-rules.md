@@ -19,6 +19,7 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   (`SheetTab.Pinned`) and the other settings fold away in a `SettingsPanel` below them (`SheetTab.panel`), closed at
   first, state per tab in `MainViewModel.openPanels`. Open, it leaves a row of tiles free and scrolls inside when
   there is no room; under 480 dp (split screen) all of it scrolls with the list. Landscape keeps its two panes.
+- Auto mix (Music): its tile names the effect that plays now, and that effect's own tile gets a 2 dp accent outline.
 - Scroll divider under the pinned part: full width, edge to edge like the tab row line (owner 2026-12-23). In landscape
   it starts at the right pane. Music sliders in order: Sensitivity, Hit length, Sync delay.
 - Same line under the title bar (or Debug's tabs) of Settings, Debug and the effect editor: `ScrollEdge(scroll)`

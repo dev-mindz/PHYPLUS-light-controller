@@ -112,6 +112,7 @@ class FrameRecordingTest {
         e.musicMulticolor.value = "multi" in opts
         e.musicAlternate.value = "alt" in opts
         e.musicInvert.value = "invert" in opts
+        e.randomSeed = { 1 } // Beat roulette and Auto mix
         e.setup(this)
         e.start()
         at(runMs)

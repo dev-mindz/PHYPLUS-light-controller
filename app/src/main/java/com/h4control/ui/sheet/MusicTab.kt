@@ -8,6 +8,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,6 +139,7 @@ internal fun MusicTab(
 ) {
     val c = vm.c
     val mode by c.engine.musicMode.collectAsStateWithLifecycle()
+    val mixPlays by c.engine.musicPlaying.collectAsStateWithLifecycle()
 
     // Modes
     SectionHeader("Mode", top = if (landscape) 0.dp else Space.XL)
@@ -157,6 +159,8 @@ internal fun MusicTab(
                     shape = RoundedCornerShape(corner),
                     color = bg,
                     contentColor = fg,
+                    // Auto mix: the tile of the effect it plays now gets an accent outline.
+                    border = if (m == mixPlays) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
                 ) {
                     Column(
                         Modifier.padding(horizontal = Space.S, vertical = Space.S),
@@ -167,8 +171,9 @@ internal fun MusicTab(
                         VGap(Space.XS)
                         Text(displayName(m.title), style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (showHints()) {
-                            Text(m.subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                        val plays = mixPlays.takeIf { m == MusicMode.AUTO_MIX }
+                        if (plays != null || showHints()) {
+                            Text(plays?.let { displayName(it.title) } ?: m.subtitle, color = fg.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
                                 textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -201,7 +206,7 @@ private fun MusicSliders(vm: MainViewModel, gap: Dp, top: Dp = gap) {
         value = hitMs, onValueChange = { c.setMusicHitMs((it / 10).roundToInt() * 10f) },
         valueRange = 60f..800f,
     )
-    SupportingText("How long the lights stay on after a bass hit (Bass flash, Bounce, Bass + hats).")
+    SupportingText("How long the lights stay on after a bass hit (not for Bass pulse, Level meter, Split and Color fade).")
 
     SectionHeader("Sync delay", supporting = "$delayMs ms", top = gap)
     BeamSlider(

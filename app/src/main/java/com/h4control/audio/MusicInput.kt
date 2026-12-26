@@ -221,7 +221,7 @@ class MusicInput {
                     BleLog.err(null, "music: capture lost (${src.name}): $e")
                     status.value = "$name stopped: restarting…"
                     // Music mode stays on, but the lamps must not freeze on the last loud frame.
-                    publish(_frame.value.copy(bass = 0f, hats = 0f, level = 0f))
+                    publish(_frame.value.copy(bass = 0f, hats = 0f, level = 0f, breakMs = 0))
                 },
                 onBack = {
                     BleLog.info("music: capture is back (${src.name})")

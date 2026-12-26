@@ -918,6 +918,12 @@ class ScreenshotTest {
         compose.onNodeWithText("Split").performScrollTo()
         compose.onNodeWithText("Multicolor").assertIsDisplayed()
         shot("check-music-scrolled")
+        // Auto mix: the last tile names the effect that plays, and that effect's tile has an outline.
+        c.engine.randomSeed = { 1 } // the same pick on every render
+        scenario!!.onActivity { ViewModelProvider(it)[MainViewModel::class.java].pickMusicMode(MusicMode.AUTO_MIX) }
+        runBlocking { withTimeout(5_000) { c.engine.musicPlaying.first { it != null } } }
+        compose.onNodeWithText("Auto mix").performScrollTo()
+        shot("check-music-auto-mix")
     }
 
     @Test fun morse() {

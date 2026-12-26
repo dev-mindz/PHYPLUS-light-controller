@@ -82,6 +82,9 @@ val Glyph.vector: ImageVector
         Glyph.DIAMOND -> Sym.Diamond
         Glyph.GRAIN -> Sym.Grain
         Glyph.TRENDING_UP -> Sym.TrendingUp
+        Glyph.POKER_CHIP -> Sym.PokerChip
+        Glyph.LOOKS_TWO -> Sym.LooksTwo
+        Glyph.TONALITY -> Sym.Tonality
     }
 
 val Effect.icon: ImageVector get() = spec.glyph.vector

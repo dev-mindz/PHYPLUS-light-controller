@@ -132,7 +132,7 @@ class PresetManager(private val ctl: LightController) {
                 // Effect settings first: effects read some of them only when they start.
                 (main ?: p).settings?.let { setSelectionSettings(it, mainIsMusic) }
                 if (main != null && mainIsMusic) {
-                    enumOrNull<MusicMode>(main.musicMode)?.let(ctl::setMusicMode)
+                    MusicMode.ofName(main.musicMode)?.let(ctl::setMusicMode)
                     main.musicHitMs?.let(ctl::setMusicHitMs)
                 }
                 val driven = ctl.takeOver(states, p.offLamps intersect states.keys, keep = mainLamps)
@@ -188,7 +188,7 @@ class PresetManager(private val ctl: LightController) {
             }
             when (fx) {
                 Effect.MUSIC -> {
-                    enumOrNull<MusicMode>(run.musicMode)?.let { e.musicMode.value = it }
+                    MusicMode.ofName(run.musicMode)?.let { e.musicMode.value = it }
                     run.musicHitMs?.let { e.musicHitMs.value = it }
                     e.startMusic(ctl.musicFeed, targets, cfg.rows, cfg.cols)
                 }
@@ -208,7 +208,7 @@ class PresetManager(private val ctl: LightController) {
         val count = p.settings?.flashCount ?: ctl.engine.flashCount.value
         return when (fx) {
             Effect.CUSTOM -> cfg.customEffects.firstOrNull { it.id == p.customId }?.name ?: "deleted effect"
-            Effect.MUSIC -> "MUSIC · " + (enumOrNull<MusicMode>(p.musicMode)?.title ?: "MUSIC")
+            Effect.MUSIC -> "MUSIC · " + (MusicMode.ofName(p.musicMode)?.title ?: "MUSIC")
             Effect.MORSE -> "MORSE " + (p.morseText ?: "")
             else -> fx.title(count)
         }
@@ -234,7 +234,7 @@ class PresetManager(private val ctl: LightController) {
                 saved == null || plan == null -> saved == null && plan == null
                 plan.effect.name != saved.effect -> false
                 plan.effect == Effect.CUSTOM -> plan.custom?.id == saved.customId
-                plan.effect == Effect.MUSIC -> saved.musicMode == null || e.musicMode.value.name == saved.musicMode
+                plan.effect == Effect.MUSIC -> saved.musicMode == null || e.musicMode.value == MusicMode.ofName(saved.musicMode)
                 plan.effect == Effect.MORSE -> e.morseText.value == saved.morseText
                 else -> true
             }

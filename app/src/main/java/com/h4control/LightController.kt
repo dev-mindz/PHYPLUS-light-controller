@@ -237,7 +237,7 @@ class LightController(context: Context) {
     }
 
     init {
-        engine.musicMode.value = enumOrNull<MusicMode>(prefs.musicMode) ?: MusicMode.BASS_FLASH
+        engine.musicMode.value = MusicMode.ofName(prefs.musicMode) ?: MusicMode.BASS_FLASH
         music.analyzer.sensitivity = musicSensitivity.value
         engine.musicHitMs.value = prefs.musicHitMs
         // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.

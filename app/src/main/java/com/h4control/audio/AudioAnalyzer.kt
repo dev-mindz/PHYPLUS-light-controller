@@ -19,6 +19,14 @@ data class MusicFrame(
     val level: Float = 0f,
     val bassHits: Long = 0,
     val hatHits: Long = 0,
+    /** Kicks clearly harder than the ones before them (counted a moment after [bassHits]). */
+    val hardHits: Long = 0,
+    /** Strength of the last kick: 1 = like the ones before it. */
+    val kick: Float = 1f,
+    /** How long the song has been in a break (the beat ran, the bass is gone), 0 = no break. */
+    val breakMs: Long = 0,
+    /** Times the bass came back after a break. */
+    val drops: Long = 0,
 )
 
 /**
@@ -68,6 +76,7 @@ class AudioAnalyzer(private val sampleRate: Int) {
     private var lastHatHitAt = -1_000_000L
     private var bassHits = 0L
     private var hatHits = 0L
+    private val kicks = KickTracker()
 
     private fun env(e: Float, x: Float, atk: Float, rel: Float) = e + (if (x > e) atk else rel) * (x - e)
 
@@ -127,6 +136,7 @@ class AudioAnalyzer(private val sampleRate: Int) {
         val avgK = 1f - exp(-blockSec / 0.4f)
         val margin = 0.35f - 0.25f * sensitivity // 0.35 … 0.10
         val nowS = samples
+        val bassBefore = bassHits
         if (!silence && bass > bassAvg + margin && bass > prevBass && bass > 0.35f &&
             nowS - lastBassHitAt > sampleRate * 0.14
         ) {
@@ -143,7 +153,10 @@ class AudioAnalyzer(private val sampleRate: Int) {
         hatAvg += avgK * (hats - hatAvg)
         prevBass = bass
         prevHat = hats
-        return MusicFrame(nowMs, bass, hats, level, bassHits, hatHits)
+        kicks.update(bassEnv, lvlEnv, bassHits != bassBefore, silence, sensitivity, blockSec * 1000f)
+        return MusicFrame(
+            nowMs, bass, hats, level, bassHits, hatHits, kicks.hardHits, kicks.strength, kicks.breakMs, kicks.drops,
+        )
     }
 
     companion object {
@@ -163,5 +176,190 @@ class AudioAnalyzer(private val sampleRate: Int) {
             for (i in 0 until n) s += buf[i] * buf[i]
             return sqrt(s / max(1, n)).toFloat()
         }
+    }
+}
+
+/**
+ * Looks at the kicks one level up from [AudioAnalyzer]'s beat detection: how hard a kick is next to
+ * the ones before it, and whether the song is in a break (bass gone) or drops back in.
+ *
+ * It works on the bass level before the auto gain, always compared with the last few kicks of the
+ * same song, so the volume does not matter. Phone audio arrives already levelled out by Android
+ * (Visualizer, SCALING_MODE_NORMALIZED): there a kick is "hard" when it has more bass in it than the
+ * others, not when it is simply louder.
+ */
+internal class KickTracker {
+    /** Extra hard kicks so far (each one is also a normal kick, up to [KICK_MS] earlier). */
+    var hardHits = 0L
+        private set
+
+    /** Times the bass came back after a break. */
+    var drops = 0L
+        private set
+
+    /** How long the current break lasts, 0 = no break. */
+    var breakMs = 0L
+        private set
+
+    /** Strength of the last kick, 1 = like the ones before it. */
+    var strength = 1f
+        private set
+
+    private var now = 0f
+
+    // The kick going on now: its level is only known a moment after its start.
+    private var kicking = false
+    private var kickAge = 0f
+    private var peak = 0f
+    private var hardSeen = false
+
+    private val peaks = ArrayDeque<Float>()       // levels of the last kicks
+    private val kickTimes = ArrayDeque<Float>()   // when they came, for "is there a beat at all"
+    private val soft = ArrayDeque<Pair<Float, Float>>() // much softer ones: a quiet part, or noise in a break
+
+    private var quietMs = 0f
+    private var bassBackMs = 0f
+    private var pausedMs = 0f
+    private var loudness = 0f
+
+    /** A break only counts when a real beat ran before it (decided when the break starts). */
+    private var armed = false
+
+    /**
+     * One analysed block of [dtMs]. [bass] and [level] = envelopes before auto gain, [hit] = a kick
+     * starts in this block, [sensitivity] = the slider (0…1).
+     */
+    fun update(bass: Float, level: Float, hit: Boolean, silent: Boolean, sensitivity: Float, dtMs: Float) {
+        now += dtMs
+        // Paused or between two songs (a microphone still hears the room then): forget the song, so
+        // the next one does not start with a drop. A short silence right before a drop is normal.
+        pausedMs = if (silent || level < loudness * PAUSE_LEVEL) pausedMs + dtMs else 0f
+        if (pausedMs > PAUSE_MS || quietMs > MAX_BREAK_MS) {
+            forget()
+            return
+        }
+
+        val typical = median(peaks)
+        val known = peaks.size >= MIN_KICKS
+
+        // ---- break and drop
+        if (known) {
+            val back = bass / typical
+            bassBackMs = if (back >= QUIET_BASS) bassBackMs + dtMs else 0f
+            when {
+                back >= DROP_BASS -> {
+                    if (armed && quietMs >= DROP_AFTER_MS) {
+                        drops++
+                        hardSeen = true // the drop is the big moment, not also a hard kick
+                    }
+                    endBreak()
+                }
+                // The bass came in slowly: the break is over without a drop.
+                bassBackMs > 250f -> endBreak()
+                else -> quietMs += dtMs
+            }
+            if (quietMs >= BREAK_AFTER_MS && quietMs - dtMs < BREAK_AFTER_MS) {
+                armed = kickTimes.count { now - it < BEAT_WINDOW_MS } >= BEAT_KICKS
+            }
+        }
+
+        // ---- kick strength
+        if (hit) {
+            if (kicking) record(typical, known)
+            kicking = true
+            kickAge = 0f
+            peak = 0f
+            if (quietMs > 0f) hardSeen = false
+            strength = 1f
+        }
+        if (kicking) {
+            peak = max(peak, bass)
+            if (known) {
+                strength = peak / typical
+                if (!hardSeen && strength >= hardLimit(typical, sensitivity)) {
+                    hardHits++
+                    hardSeen = true
+                }
+            }
+            loudness = if (loudness == 0f) level else loudness + 0.02f * (level - loudness)
+            kickAge += dtMs
+            if (kickAge >= KICK_MS) record(typical, known)
+        }
+        breakMs = if (armed && quietMs >= BREAK_AFTER_MS) quietMs.toLong() else 0L
+    }
+
+    /** From this many times the usual level a kick is hard; uneven kicks need more. */
+    private fun hardLimit(typical: Float, sensitivity: Float): Float {
+        val spread = median(peaks.map { abs(it - typical) }) / typical
+        return 1f + max(0.35f - 0.3f * sensitivity, 3f * spread)
+    }
+
+    /** The kick is over: remember its level. */
+    private fun record(typical: Float, known: Boolean) {
+        kicking = false
+        hardSeen = false
+        if (known && peak < typical * SOFT_KICK) {
+            soft.addLast(now to peak)
+            while (now - soft.first().first > SOFT_WINDOW_MS) soft.removeFirst()
+            if (soft.size < BEAT_KICKS) return
+            // A whole row of soft kicks: a quiet part of the song, so this is the normal level now.
+            peaks.clear()
+            soft.forEach { peaks.addLast(it.second) }
+            soft.clear()
+            endBreak()
+        } else {
+            peaks.addLast(peak)
+            if (peaks.size > BEAT_KICKS) peaks.removeFirst()
+        }
+        kickTimes.addLast(now)
+        if (kickTimes.size > BEAT_KICKS * 2) kickTimes.removeFirst()
+    }
+
+    private fun endBreak() {
+        quietMs = 0f
+        bassBackMs = 0f
+        armed = false
+    }
+
+    private fun forget() {
+        endBreak()
+        breakMs = 0L
+        peaks.clear()
+        kickTimes.clear()
+        soft.clear()
+        kicking = false
+        hardSeen = false
+        loudness = 0f
+        strength = 1f
+    }
+
+    /** The lower one of the middle two: with as many hard as soft kicks, the soft ones are "usual". */
+    private fun median(v: Collection<Float>): Float = if (v.isEmpty()) 0f else v.sorted()[(v.size - 1) / 2]
+
+    private companion object {
+        /** A kick reaches its full level within this time. */
+        const val KICK_MS = 70f
+
+        /** Kicks needed before anything can be compared. */
+        const val MIN_KICKS = 4
+
+        /** "A beat runs": this many kicks within [BEAT_WINDOW_MS]. */
+        const val BEAT_KICKS = 8
+        const val BEAT_WINDOW_MS = 10_000f
+
+        /** Part of the usual kick level: below it the bass is gone, from DROP_BASS on it is back. */
+        const val QUIET_BASS = 0.4f
+        const val DROP_BASS = 0.6f
+        const val SOFT_KICK = 0.5f
+        const val SOFT_WINDOW_MS = 6_000f
+
+        /** Longer than the gap between two kicks of a slow song. */
+        const val BREAK_AFTER_MS = 1_000f
+        const val DROP_AFTER_MS = 2_000f
+        const val MAX_BREAK_MS = 90_000f
+
+        /** Below this part of the usual loudness for this long = paused. */
+        const val PAUSE_LEVEL = 0.06f
+        const val PAUSE_MS = 1_500f
     }
 }

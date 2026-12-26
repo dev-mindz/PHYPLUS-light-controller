@@ -107,7 +107,17 @@ class EffectsEngine(
         start(Effect.MUSIC, targets, rows, cols, handOver = handOver)
     }
 
+    private val _musicPlaying = MutableStateFlow<MusicMode?>(null)
+    /** The music effect AUTO MIX is playing now, null while AUTO MIX does not run. */
+    val musicPlaying: StateFlow<MusicMode?> = _musicPlaying
+
     internal fun musicTitle() = "MUSIC · ${musicMode.value.title}"
+
+    /** Music mode plays [mode], picked by AUTO MIX when [auto]: the name on every screen follows. */
+    internal fun showMusicMode(mode: MusicMode, auto: Boolean) {
+        _musicPlaying.value = mode.takeIf { auto }
+        _runningTitle.value = if (auto) "${MusicMode.AUTO_MIX.title} · ${mode.title}" else musicTitle()
+    }
 
     // ------------------------------------------------------------------- morse
 
@@ -322,6 +332,7 @@ class EffectsEngine(
         val fadeNeeded = fade && (was != null || _padMode.value)
         _running.value = null
         _runningTitle.value = null
+        _musicPlaying.value = null
         _runningCustomId.value = null
         _morseCursor.value = -1
         // Morse is on / off signalling: a fade back up would look like one extra flash, so it

@@ -105,7 +105,13 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 **Music mode**
 - Source: PHONE AUDIO (everything the phone plays, Spotify included, over Bluetooth/aux/speaker; uses the
   Android Visualizer) or MIC.
-- Modes: Bass flash, Bass pulse, Bounce, Bass + hats (kick yellow, hi-hat white), Split, Level meter.
+- Bass flash, Bass pulse and Glow (soft light that lifts on the kick, never dark) use all lamps together.
+- Beat chase (every kick one lamp on), Beat roulette (a random lamp, all of them on a hard kick) and Level meter
+  move over the lamps.
+- Bass + hats (kick yellow, hi-hat white), Hat sparkle (bass on one side, quick white ticks on the other) and Split.
+- Double hit (a hard kick flashes two or three times), Drop (dims slowly in the break, strobes when the bass comes
+  back) and Color fade (always lit, from yellow to white with the treble).
+- Auto mix plays all of these in a random order, another one every 32 kicks, and shows which one is on.
 - Sensitivity and sync delay (0–500 ms, to match the Bluetooth latency of a car radio).
 - The sliders fold away behind an arrow under the toggles (phone upright).
 - Its own MULTICOLOR / ALTERNATE / INVERT, separate from the effects (like the pads), with the same

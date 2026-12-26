@@ -118,13 +118,15 @@ class MusicTogglesTest {
         assertEquals(emptyList<MusicMode>(), modes.filterNot(turns))
 
     // Bass + hats has fixed colours (kick yellow, hi-hat white), so a kick never makes it white.
-    private val multicolorModes = MusicMode.entries - MusicMode.BASS_HATS
+    // Color fade only gets fully white on the loudest treble, and Auto mix is one of the others: both
+    // are in MusicModesTest.
+    private val multicolorModes = MusicMode.entries - MusicMode.BASS_HATS - MusicMode.COLOR_FADE - MusicMode.AUTO_MIX
 
     @Test fun multicolorOffGoesBackToTheMainColour() =
         assertAll(multicolorModes) { turns(YELLOW, it) { musicMulticolor.value = false } }
 
     @Test fun alternateOffGoesBackToTheMainColour() =
-        assertAll(MusicMode.entries) { turns(YELLOW, it, { musicAlternate }) { musicAlternate.value = false } }
+        assertAll(MusicMode.entries - MusicMode.AUTO_MIX) { turns(YELLOW, it, { musicAlternate }) { musicAlternate.value = false } }
 
     @Test fun mainColourReachesTheLampsAfterMulticolor() = assertAll(multicolorModes) {
         turns(40f, it) { own ->

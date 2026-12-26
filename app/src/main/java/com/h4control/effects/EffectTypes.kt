@@ -1,5 +1,7 @@
 package com.h4control.effects
 
+import com.h4control.util.enumOrNull
+
 /*
  * Effect (the list of every effect, by its stable name) is GENERATED at build time by the Gradle
  * task generateEffectRegistry (app/build.gradle.kts) from every `object X : EffectSpec(...)` /
@@ -14,6 +16,10 @@ enum class EffectMode { INDEPENDENT, SYNCHRONIZED }
 /**
  * What music mode does with the sound. Like an effect, each mode names its icon and the colour
  * toggles it is built around (Bass + hats = Multicolor: kick yellow, hi-hat white).
+ *
+ * Tile order: simple first (all lamps together), then the ones that move over the lamps, then bass
+ * against hi-hats, then the ones that wait for something in the song. Auto mix is always last.
+ * Presets save the name: when one goes, name its replacement in [ofName].
  */
 enum class MusicMode(
     val title: String,
@@ -23,10 +29,23 @@ enum class MusicMode(
 ) {
     BASS_FLASH("BASS FLASH", "All flash on the kick", Glyph.SPEAKER),
     BASS_PULSE("BASS PULSE", "Brightness = bass", Glyph.ECG_HEART),
-    BOUNCE("BOUNCE", "Kick: left, right, …", Glyph.SPORTS_BASKETBALL),
-    BASS_HATS("BASS + HATS", "Kick yellow, hi-hat white", Glyph.ALBUM, ColorFlags(multicolor = true)),
-    SPLIT("SPLIT", "Left bass, right hi-hats", Glyph.VERTICAL_SPLIT),
+    GLOW("GLOW", "Soft light, kick lifts it", Glyph.SUNNY),
+    BEAT_CHASE("BEAT CHASE", "Every kick one lamp on", Glyph.STEPPERS),
+    BEAT_ROULETTE("BEAT ROULETTE", "Kick: a random lamp", Glyph.POKER_CHIP),
     METER("LEVEL METER", "More volume, more lights", Glyph.EQUALIZER),
+    BASS_HATS("BASS + HATS", "Kick yellow, hi-hat white", Glyph.ALBUM, ColorFlags(multicolor = true)),
+    HAT_SPARKLE("HAT SPARKLE", "Left bass, right hi-hat ticks", Glyph.STAR, ColorFlags(multicolor = true)),
+    SPLIT("SPLIT", "Left bass, right hi-hats", Glyph.VERTICAL_SPLIT),
+    DOUBLE_HIT("DOUBLE HIT", "Hard kick: 2 or 3 flashes", Glyph.LOOKS_TWO),
+    DROP("DROP", "Dims in the break, then bang", Glyph.EXPLOSION),
+    COLOR_FADE("COLOR FADE", "More treble = whiter", Glyph.TONALITY, ColorFlags(multicolor = true)),
+    AUTO_MIX("AUTO MIX", "Another effect now and then", Glyph.AUTORENEW, ColorFlags(multicolor = true)),
+    ;
+
+    companion object {
+        /** The mode saved as [name]; Bounce (up to 0.21) lives on as Beat chase. null = unknown. */
+        fun ofName(name: String?): MusicMode? = if (name == "BOUNCE") BEAT_CHASE else enumOrNull<MusicMode>(name)
+    }
 }
 
 data class EffectTarget(val index: Int, val row: Int, val col: Int)

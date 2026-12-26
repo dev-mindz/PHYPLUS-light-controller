@@ -183,8 +183,8 @@ Every effect has its **own** icon: no two tiles share one. The names are Materia
 (look them up in lower case on [fonts.google.com/icons](https://fonts.google.com/icons)). Pick one that
 fits from the **free** list:
 
-`REPEAT`, `CELEBRATION`, `AUTORENEW`, `SENSORS`, `DEBLUR`, `FLASHLIGHT_ON`, `STEPPERS`,
-`ANIMATION`, `STAR`, `FLIP`, `SWAP_CALLS`, `EXPLOSION`, `TORNADO`, `TRAFFIC`, `SUNNY`,
+`REPEAT`, `CELEBRATION`, `SENSORS`, `DEBLUR`, `FLASHLIGHT_ON`, `SPORTS_BASKETBALL`,
+`ANIMATION`, `FLIP`, `SWAP_CALLS`, `TORNADO`, `TRAFFIC`,
 `DIAMOND`, `GRAIN`.
 
 Already in use by an effect or a music mode, so do not pick these:
@@ -192,11 +192,11 @@ Already in use by an effect or a music mode, so do not pick these:
 `SWAP_HORIZ`, `SWAP_VERT`, `FLASH_ON`, `LAYERS`, `LINEAR_SCALE`, `GRID_ON`, `VERTICAL_SPLIT`,
 `AUTO_AWESOME`, `BOLT`, `WAVES`, `CONTRAST`, `SPEED`, `MEMORY`, `TUNE`, `MUSIC_NOTE`,
 `MORE_HORIZ`, `EQUALIZER`, `CLOSE`, `OPEN_IN_FULL`, `FLARE`, `WB_INCANDESCENT`, `DOUBLE_ARROW`,
-`PALETTE`, `CASINO`, `SPEAKER`, `ECG_HEART`, `SPORTS_BASKETBALL`, `ALBUM`, `VITAL_SIGNS`,
+`PALETTE`, `CASINO`, `SPEAKER`, `ECG_HEART`, `ALBUM`, `VITAL_SIGNS`,
 `BLUR_ON`, `CYCLONE`, `TOLL`, `GRADIENT`, `ALL_INCLUSIVE`, `STAIRS`, `CANDLE`, `HIGHLIGHT`,
 `TRENDING_UP`, `BOMB`, `TIMER`, `ROCKET_LAUNCH`, `HEAT`, `TARGET`, `HUB`, `LIGHTBULB`, `SIREN`,
 `THUNDERSTORM`, `AC_UNIT`, `SHUFFLE`, `FLUORESCENT`, `LOCAL_FIRE_DEPARTMENT`, `BUBBLE_CHART`,
-`WB_TWILIGHT`.
+`WB_TWILIGHT`, `AUTORENEW`, `STEPPERS`, `STAR`, `EXPLOSION`, `SUNNY`, `POKER_CHIP`, `LOOKS_TWO`, `TONALITY`.
 
 An effect can only use an icon that is built into the app, so no other values work. That is not a
 limit of the design: if a better one exists in the Material Symbols library, use a free one in the

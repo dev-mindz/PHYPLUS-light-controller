@@ -13,6 +13,9 @@ Later versions update normally again.
 - Effects and Music, phone upright: Multicolor / Alternate / Invert stay in view under the preview while you scroll.
   The settings under them (flashes, per light / synced, speed; for Music sensitivity, hit length, sync delay) fold
   away behind an arrow; the closed row shows the current values. Landscape looks the same as before.
+- Music: eight new effects. Glow, Beat chase, Beat roulette, Hat sparkle, Double hit, Drop, Color fade and Auto mix,
+  which plays all the others in a random order and shows which one is on. Drop dims the lamps in a break and strobes
+  when the bass comes back. Bounce is gone: Beat chase does the same on two lamps, and presets with Bounce use it.
 - Smaller on the phone: about 5 MB less once Android has optimised the app (17 to 12 MB on an Android 10 emulator).
   The download itself grows from 2 to 3.3 MB: the code is no longer packed, so the phone keeps one copy instead of two.
 - Lighter Bluetooth log: running effects make less work and memory, and it no longer updates while the app is in the

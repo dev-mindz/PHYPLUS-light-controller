@@ -51,7 +51,10 @@ Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl
 
 ## Audio (`audio/`)
 - `MusicInput` uses `android.media.audiofx.Visualizer` (session 0). Never MediaProjection.
-- `AudioAnalyzer` turns frames into hits (`AudioAnalyzerTest`).
+- `AudioAnalyzer` turns frames into hits (`AudioAnalyzerTest`); `KickTracker` adds hard kicks, breaks and drops
+  (`KickTrackerTest`: made-up songs, thresholds not tuned on real music yet).
+- `MusicMode` = tile order; a removed mode needs a replacement in `MusicMode.ofName` (saved by name). Auto mix
+  picks from `mixModes`, `EffectsEngine.musicPlaying` says which one plays (`MusicModesTest`).
 
 ## UI (`ui/`)
 - Screens: `MainScreen`, `EffectsSheet` (tabs = `SHEET_TABS` in `ui/sheet/SheetTab.kt`, each tab an object

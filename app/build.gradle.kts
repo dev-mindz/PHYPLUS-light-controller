@@ -7,6 +7,7 @@ plugins {
 }
 
 val prerelease = (findProperty("prerelease") as String?) == "true"
+val profileBuild = (findProperty("profileBuild") as String?) == "true"
 val appLabel = if (prerelease) "BeamCtl Pre" else "BeamCtl"
 val versionProps = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 // Preview builds of a work branch pass -PversionNameOverride / -PversionCodeOverride
@@ -58,8 +59,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // -PprofileBuild=true: unshrunk, readable names, no profile. Only for recording
+            // src/main/baseline-prof.txt (docs/BASELINE_PROFILE.md), never to ship.
+            isMinifyEnabled = !profileBuild
+            isShrinkResources = !profileBuild
+            // Android compiles what the profile lists into native code on the phone. The libraries' own
+            // lists made that 11 MB; baseline-prof.txt has only our start and main screen, and Android
+            // adds what each phone really uses. Same start time, 3 MB less (docs/BASELINE_PROFILE.md).
+            baselineProfile { ignoreFromAllExternalDependencies = true }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("h4") ?: signingConfigs.getByName("debug")
         }
@@ -80,6 +87,28 @@ android {
                     it.exclude("**/ScreenshotTest*") // slow, downloads Android framework jars
                 }
             }
+        }
+    }
+    androidResources {
+        // The app is English only: leave out the libraries' texts in ~80 other languages.
+        localeFilters += "en"
+    }
+    packaging {
+        // Code stored as is: Android 9+ runs it straight from the APK. Compressed, the phone kept a second,
+        // unpacked copy next to it. The APK is 1.5 MB bigger, the installed app 1.7 MB smaller.
+        dex { useLegacyPackaging = false }
+        resources {
+            // Never read by the app: Kotlin metadata for reflection, the coroutines debugger, library
+            // version stamps, and copies of the Apache licence (one copy stays in, annotation's).
+            excludes += listOf(
+                "**/*.kotlin_builtins",
+                "DebugProbesKt.bin",
+                "META-INF/*.version",
+                "META-INF/androidx/collection/**",
+                "META-INF/androidx/lifecycle/**",
+                "META-INF/androidx/datastore/datastore-core-okio/**",
+                "META-INF/androidx/datastore/datastore-preferences-proto/**",
+            )
         }
     }
     buildFeatures {

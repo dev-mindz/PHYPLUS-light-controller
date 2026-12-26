@@ -151,17 +151,23 @@ class LampEffects(
         val e = EffectsEngine(scope, output, clock)
         start(e)
         detached.update { it + e }
-        // A detached effect that ends by itself (Morse sent once) drops out of the list.
+        // A detached effect that ends by itself (Morse sent once) drops out of the list. An engine that
+        // left the list some other way ends the wait too: one that stopped before its effect was seen
+        // running would otherwise be waited for (and kept in memory) forever.
         scope.launch {
-            e.running.first { it != null }
-            e.running.first { it == null }
-            detached.update { it - e }
+            val ended = launch {
+                e.running.first { it != null }
+                e.running.first { it == null }
+                detached.update { it - e }
+            }
+            detached.first { e !in it }
+            ended.cancel()
         }
     }
 
     /** Lamps [idx] leave whatever detached effect they run (another effect takes them over). */
     private fun claim(idx: Set<Int>) {
-        detached.value.forEach { e -> if (drop(e, idx)) scope.launch { e.stopHandOver() } }
+        detached.value.forEach { e -> if (drop(e, idx)) scope.launch { stopDropped(e) } }
     }
 
     /**
@@ -170,7 +176,13 @@ class LampEffects(
      */
     suspend fun release(idx: Set<Int>) {
         if (lead.padMode.value) return
-        (detached.value + lead).forEach { e -> if (drop(e, idx)) e.stopHandOver() }
+        (detached.value + lead).forEach { e -> if (drop(e, idx)) stopDropped(e) }
+    }
+
+    /** The last lamp left [e]: stop it and forget it (the lead stays). */
+    private suspend fun stopDropped(e: EffectsEngine) {
+        e.stopHandOver()
+        detached.update { it - e }
     }
 
     /**

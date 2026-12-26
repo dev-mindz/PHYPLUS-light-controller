@@ -34,7 +34,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.h4control.H4App
 import com.h4control.RATE_RUNNING
 import com.h4control.ble.BleLog
@@ -52,9 +55,10 @@ internal fun ToolsTab(vm: MainViewModel, onDebugOff: () -> Unit) {
     val rate by vm.c.debugTools.rateTest.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
-    // Re-read the counters a couple of times per second.
+    // Re-read the counters a couple of times per second, while the app is on screen.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var tick by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(500); tick++ } }
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { delay(500); tick++ } } }
 
     val assigned = cfg.slots.filter { it.mac != null }
     var target by rememberSaveable { mutableStateOf<String?>(null) } // null = all

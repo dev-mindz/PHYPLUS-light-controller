@@ -74,7 +74,14 @@ object Protocol {
     val QUERY_HIGHLIGHT: ByteArray = frame(true, 0x63, 0x01, 0x01)
     val QUERY_MODEL: ByteArray = frame(true, 0x66, 0x00)
 
-    fun hex(bytes: ByteArray): String = bytes.joinToString(" ") { "%02X".format(it) }
+    fun hex(bytes: ByteArray): String = buildString(bytes.size * 3) {
+        for (b in bytes) {
+            if (isNotEmpty()) append(' ')
+            append(HEX[(b.toInt() shr 4) and 0xF]).append(HEX[b.toInt() and 0xF])
+        }
+    }
+
+    private const val HEX = "0123456789ABCDEF"
 
     /** "31 02 01 fe" / "310201FE" / "0x31,0x02" → bytes; null if not valid hex. */
     fun parseHex(text: String): ByteArray? {

@@ -32,12 +32,16 @@ internal class PhyplusDriver(private val link: LampLink) : LampDriver {
         link.write(Protocol.setColor(link.isMax, col.color, col.brightness, col.offByte))
 
     override fun onNotify(value: ByteArray) {
-        val hex = value.joinToString("") { "%02x".format(it) }
         link.onAck()
-        if (hex == "60660101a2") link.setInfo { it.copy(supportsHighLight = true) }
+        if (value.contentEquals(HIGHLIGHT_SUPPORTED)) link.setInfo { it.copy(supportsHighLight = true) }
         val text = String(value, Charsets.UTF_8)
         if (text.contains("150w", ignoreCase = true) && !link.isMax) {
             link.setInfo { it.copy(isMax = true) }
         }
+    }
+
+    private companion object {
+        /** The lamp's answer to [Protocol.QUERY_MODEL] when it can do high light. */
+        val HIGHLIGHT_SUPPORTED = byteArrayOf(0x60, 0x66, 0x01, 0x01, 0xA2.toByte())
     }
 }

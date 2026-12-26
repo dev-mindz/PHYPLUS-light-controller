@@ -96,6 +96,9 @@ class LightConnection(
     private val ackSignal = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var acksSeen = false
 
+    /** True while [writerLoop] runs. Without it nothing takes frames out of [control]. */
+    @Volatile private var writing = false
+
     @Volatile private var lastColor: ColorCmd? = null
     private val kind get() = _info.value.kind
 
@@ -186,8 +189,9 @@ class LightConnection(
     /** Suspend until nothing is queued or in flight (or [timeoutMs] passes). */
     @OptIn(ExperimentalCoroutinesApi::class) // Channel.isEmpty
     suspend fun awaitIdle(timeoutMs: Long = 400) {
+        if (!writing) return // not connected: nothing will go out, so there is nothing to wait for
         withTimeoutOrNull(timeoutMs) {
-            while (!control.isEmpty || pendingColor.get() != null || (acksSeen && inFlight.get() > 0)) delay(5)
+            while (writing && (!control.isEmpty || pendingColor.get() != null || (acksSeen && inFlight.get() > 0))) delay(5)
         }
     }
 
@@ -197,8 +201,12 @@ class LightConnection(
         sendControl { bytes }
     }
 
-    /** Queue a control frame; the builder receives "isMax" at send time. */
+    /**
+     * Queue a control frame; the builder receives "isMax" at send time. Without a connection it is
+     * dropped: a new connection starts with an empty queue anyway, and until then the queue only grew.
+     */
     fun sendControl(builder: (isMax: Boolean) -> ByteArray) {
+        if (!writing) return
         control.trySend(builder)
         wake.trySend(Unit)
     }
@@ -313,6 +321,7 @@ class LightConnection(
         kingto.reset()
         setInfo { it.copy(pinRejected = false, pinAccepted = false) }
 
+        writing = true
         val writer = launch { writerLoop() }
         val keepAlive: Job? = driver.startHandshake(this)
 
@@ -419,6 +428,7 @@ class LightConnection(
     }
 
     private fun closeGatt() {
+        writing = false
         val g = gatt ?: return
         gatt = null
         writeChar = null

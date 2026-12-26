@@ -35,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.h4control.ble.BleLog
 import kotlinx.coroutines.delay
 
@@ -49,16 +52,21 @@ internal fun LogTab() {
     val list = rememberLazyListState()
     val scheme = MaterialTheme.colorScheme
 
-    // Refresh a few times per second instead of on every frame (strobes log ~100 lines/s).
-    LaunchedEffect(paused) {
-        var last = -1L
-        while (!paused) {
-            val v = BleLog.version.value
-            if (v != last) {
-                last = v
-                entries = BleLog.snapshot()
+    // Refresh a few times per second instead of on every frame (strobes log ~100 lines/s), and only
+    // while the app is on screen: in the background the list would be copied for nobody.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(paused, lifecycle) {
+        if (paused) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var last = -1L
+            while (true) {
+                val v = BleLog.version.value
+                if (v != last) {
+                    last = v
+                    entries = BleLog.snapshot()
+                }
+                delay(300)
             }
-            delay(300)
         }
     }
     val shown = remember(entries, filter) {

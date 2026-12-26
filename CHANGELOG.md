@@ -10,6 +10,10 @@ The app id changed from `com.h4control` to `com.devmindz.beamctl` to get ready f
 
 Later versions update normally again.
 
+- Smaller on the phone: about 5 MB less once Android has optimised the app (17 to 12 MB on an Android 10 emulator).
+  The download itself grows from 2 to 3.3 MB: the code is no longer packed, so the phone keeps one copy instead of two.
+- Lighter Bluetooth log: running effects make less work and memory, and it no longer updates while the app is in the
+  background. Commands no longer pile up for a lamp that is not connected.
 - Presets are an exact copy: on or off per lamp, and which effect runs on which lamp (also several effects at
   once). A preset works on all its lamps, whatever is selected. Presets saved earlier still load.
 - Presets: the "Save preset" dialog and the color of the tapped preset stay when you turn the phone.

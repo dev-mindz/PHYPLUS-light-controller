@@ -137,4 +137,25 @@ class LampEffectsTest {
         assertTrue("right stopped", frames.any { it.index == 1 })
         scope.cancel()
     }
+
+    /** Lamps that kept an effect and are stopped again must leave nothing behind (memory leak check). */
+    @Test fun stoppedOwnEffectsLeaveNoCoroutines() = runBlocking {
+        val job = SupervisorJob()
+        val scope = CoroutineScope(job + Dispatchers.Default)
+        val fx = LampEffects(scope, object : EffectOutput {
+            override fun frame(index: Int, color: Float, brightness: Float) {}
+            override suspend fun hwFlash(indices: List<Int>, on: Boolean) {}
+            override fun colorOf(index: Int) = 100f
+            override fun brightnessOf(index: Int) = 100f
+        })
+        delay(100)
+        val before = job.children.count()
+        repeat(200) {
+            fx.startOwn { e -> e.start(Effect.RAPID_STROBE, listOf(left), 1, 2) }
+            fx.stopDetached(fade = false)
+        }
+        delay(300)
+        assertEquals(before, job.children.count())
+        scope.cancel()
+    }
 }

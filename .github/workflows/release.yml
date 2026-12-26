@@ -59,8 +59,9 @@ jobs:
           [ -n "$KEYSTORE_PASSWORD" ] || unset KEYSTORE_PASSWORD
           [ -n "$KEY_ALIAS" ] || unset KEY_ALIAS
           [ -n "$KEY_PASSWORD" ] || unset KEY_PASSWORD
-          ./gradlew testReleaseUnitTest assembleRelease bundleRelease
-          # Google Play takes an app bundle (.aab), not an APK.
+          ./gradlew testReleaseUnitTest assembleRelease
+          # Google Play takes an app bundle (.aab), not an APK, and no app that updates itself.
+          ./gradlew bundleRelease -Pupdater=false
           cp app/build/outputs/bundle/release/app-release.aab "app/build/outputs/beamctl/release/BeamCtl-v$(grep '^versionName=' version.properties | cut -d= -f2).aab"
 
       - name: Release notes from CHANGELOG

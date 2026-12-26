@@ -82,8 +82,10 @@ jobs:
           [ -n "$KEYSTORE_PASSWORD" ] || unset KEYSTORE_PASSWORD
           [ -n "$KEY_ALIAS" ] || unset KEY_ALIAS
           [ -n "$KEY_PASSWORD" ] || unset KEY_PASSWORD
-          ./gradlew testReleaseUnitTest assembleRelease bundleRelease \
-            -PversionNameOverride=${{ steps.v.outputs.name }} -PversionCodeOverride=${{ steps.v.outputs.code }} -Pprerelease=true
+          version=(-PversionNameOverride=${{ steps.v.outputs.name }} -PversionCodeOverride=${{ steps.v.outputs.code }} -Pprerelease=true)
+          ./gradlew testReleaseUnitTest assembleRelease "${version[@]}"
+          # Like release.yml: the bundle is for Google Play, without the in-app updater.
+          ./gradlew bundleRelease -Pupdater=false "${version[@]}"
 
       - name: Publish preview
         env:

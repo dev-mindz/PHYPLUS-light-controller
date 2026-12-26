@@ -8,8 +8,15 @@ The app id changed from `com.h4control` to `com.devmindz.beamctl` to get ready f
 2. Using Obtainium? Remove BeamCtl there and add it again. Otherwise install the APK from this page.
 3. Open the new BeamCtl and add your lamps again.
 
-Later versions update normally again.
+Later versions update normally again, from now on also from the app itself.
 
+- Settings: BeamCtl updates itself. The new Updates part at the bottom shows if there is a newer version and what is new
+  in it, downloads it and starts Android's installer. Your lamps and settings stay. When you open the app it looks for a
+  new version, at most once a day (can be turned off), and tells you with a message, a notification and a dot on the gear.
+  "Later" keeps it quiet until the next version.
+- Settings: "Test versions" also offers the builds that are still being tested, after a warning. Off by default.
+- The app now has internet access, only for this: it asks GitHub for the list of versions and downloads the APK. Nothing
+  about you or your lamps is sent.
 - Effects and Music, phone upright: Multicolor / Alternate / Invert stay in view under the preview while you scroll.
   The settings under them (flashes, per light / synced, speed; for Music sensitivity, hit length, sync delay) fold
   away behind an arrow; the closed row shows the current values. Landscape looks the same as before.

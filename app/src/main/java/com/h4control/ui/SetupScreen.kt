@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +55,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -66,6 +69,10 @@ import com.h4control.ble.LampKind
 import com.h4control.ble.LinkState
 import com.h4control.data.MAX_DIM
 import com.h4control.data.Slot
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Composable
 fun SetupScreen(
@@ -75,6 +82,10 @@ fun SetupScreen(
     onEdit: (Slot) -> Unit,
     onOpenDebug: (DebugTab) -> Unit = {},
     bluetoothOn: Boolean = true,
+    /** The Updates part; null in a build without the updater. */
+    updates: (@Composable () -> Unit)? = null,
+    /** Opened from the update notification: starts at the Updates part. */
+    showUpdates: Boolean = false,
 ) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     val links by vm.links.collectAsStateWithLifecycle()
@@ -96,6 +107,16 @@ fun SetupScreen(
     // Open custom accent dialog: kept here, above the portrait / landscape layouts, so it survives rotation.
     val accentEditing = rememberSaveable { mutableStateOf<List<Float>?>(null) }
     var debugSwitchY by remember { mutableStateOf(0f) }
+    var updatesY by remember { mutableStateOf<Float?>(null) }
+    var updatesShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showUpdates) {
+        if (!showUpdates || updatesShown) return@LaunchedEffect
+        // Lamps found by the scan push the page down: stay with it until the user scrolls.
+        val follow = launch { snapshotFlow { updatesY }.filterNotNull().collectLatest { appScroll.animateScrollTo(it.toInt()) } }
+        appScroll.interactionSource.interactions.first { it is DragInteraction.Start }
+        follow.cancel()
+        updatesShown = true
+    }
     var debugAnchor by remember { mutableStateOf<Float?>(null) }
 
     // Also when Bluetooth comes back on; while it is off nothing can be found.
@@ -402,6 +423,14 @@ fun SetupScreen(
                         Gap(ButtonDefaults.IconSpacing)
                         Text("Test sequence", maxLines = 1)
                     }
+                }
+            }
+
+            if (updates != null) {
+                // positionInParent: the place in the page, whatever is scrolled.
+                Column(Modifier.onGloballyPositioned { updatesY = it.positionInParent().y }) {
+                    PaneTitle("Updates", top = Space.XXL)
+                    updates()
                 }
             }
 

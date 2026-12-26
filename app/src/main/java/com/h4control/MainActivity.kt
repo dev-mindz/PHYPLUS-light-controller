@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.ActivityNotFoundException
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -47,8 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.h4control.audio.MusicInput
 import com.h4control.effects.Effect
 import com.h4control.ui.BeamColors
@@ -71,9 +75,12 @@ import com.h4control.ui.SnackbarLayer
 import com.h4control.ui.SnackbarMargin
 import com.h4control.ui.Space
 import com.h4control.ui.TileEditDialog
+import com.h4control.ui.UpdateSection
 import com.h4control.ui.sheet.EffectsSheet
 import com.h4control.ui.shareTouches
 import com.h4control.ui.twoPane
+import com.h4control.update.UpdateNotification
+import kotlinx.coroutines.launch
 
 /** The full screens; the effects sheet and the editor slide in over [MAIN]. */
 private enum class Screen { MAIN, SETUP, DEBUG }
@@ -84,6 +91,12 @@ class MainActivity : ComponentActivity() {
     private var permsOk by mutableStateOf(false)
     private var btOn by mutableStateOf(true)
     private val snackbar = BeamSnackbar(lifecycleScope)
+
+    // ---- in-app updater (only with BuildConfig.UPDATER)
+    private val updater get() = (application as H4App).updater
+
+    /** The update notification was tapped. */
+    private var openUpdates by mutableStateOf(false)
 
     private val requiredPerms: Array<String>
         get() = buildList {
@@ -146,6 +159,12 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= 33) ask += Manifest.permission.POST_NOTIFICATIONS
             permLauncher.launch(ask.toTypedArray())
         }
+        if (savedInstanceState == null) openUpdates = intent?.action == UpdateNotification.ACTION_SHOW_UPDATE
+        if (BuildConfig.UPDATER) {
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.RESUMED) { updater.downloaded.collect { installUpdate() } }
+            }
+        }
 
         setContent {
             val themeCfg by vm.config.collectAsStateWithLifecycle()
@@ -181,6 +200,43 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The app was opened: the daily look for a newer version (never in the demo mode of the tests). */
+    override fun onStart() {
+        super.onStart()
+        if (!BuildConfig.UPDATER || (application as H4App).controller.bus.demo) return
+        lifecycleScope.launch {
+            val release = updater.checkOnOpen() ?: return@launch
+            UpdateNotification.show(this@MainActivity, release)
+            snackbar.show("${BuildConfig.APP_NAME} ${release.versionName} is available, see Settings")
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == UpdateNotification.ACTION_SHOW_UPDATE) openUpdates = true
+    }
+
+    /**
+     * Hands the downloaded APK to Android's installer. That asks for the permission to install apps the
+     * first time, shows its own errors, and keeps the settings. It closes the app, so what runs stops
+     * first: the lamps then keep their normal light instead of a random moment of an effect.
+     */
+    private fun installUpdate() {
+        lifecycleScope.launch {
+            val apk = updater.apkToInstall() ?: return@launch
+            if (vm.running.value != null) vm.stopEffect()
+            val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.logs", apk)
+            try {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                )
+            } catch (_: ActivityNotFoundException) {
+                updater.installerMissing()
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         refreshPerms()
@@ -206,6 +262,21 @@ class MainActivity : ComponentActivity() {
                 customEdit = null
             }
         }
+
+        // From the update notification: Settings, whatever was open.
+        var showUpdates by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(openUpdates) {
+            if (openUpdates) {
+                openUpdates = false
+                if (customEdit != null) vm.leaveEditor()
+                customEdit = null
+                effectsOpen = false
+                debugOpen = false
+                showUpdates = true
+                setupOpen = true
+            }
+        }
+        val updateNews = BuildConfig.UPDATER && updater.state.collectAsStateWithLifecycle().value.news
 
         val banner: @Composable () -> Unit = {
             when {
@@ -247,13 +318,16 @@ class MainActivity : ComponentActivity() {
                 Screen.DEBUG -> DebugScreen(vm, debugTab) { debugOpen = false }
                 Screen.SETUP -> SetupScreen(
                     vm, setupFocus,
-                    onDone = { setupOpen = false; setupFocus = null },
+                    onDone = { setupOpen = false; setupFocus = null; showUpdates = false },
                     onEdit = { editIndex = it.index },
                     onOpenDebug = { debugTab = it; debugOpen = true },
                     bluetoothOn = btOn,
+                    updates = if (BuildConfig.UPDATER) ({ UpdateSection(updater, onInstall = ::installUpdate) }) else null,
+                    showUpdates = showUpdates,
                 )
                 Screen.MAIN -> MainScreen(
                     vm, banner,
+                    updateAvailable = updateNews,
                     onOpenSetup = { setupFocus = it; setupOpen = true },
                     onOpenEffects = { effectsOpen = true },
                     onOpenDebug = { debugTab = DebugTab.LOG; debugOpen = true },

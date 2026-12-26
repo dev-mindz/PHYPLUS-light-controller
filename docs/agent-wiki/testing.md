@@ -17,6 +17,8 @@
   Send the owner every screenshot you look at.
 - `MusicSwitchTest` (Robolectric, fake Visualizer / mic, real `LightController`): music mode on / off / source in
   quick succession. Runs with the screenshots (`-Pscreenshots`, Screenshots workflow).
+- `AppReleaseTest` (plain) and `UpdaterTest` (Robolectric, fake GitHub, with `-Pscreenshots`): the in-app updater.
+  The wavy progress bar never idles: stop `mainClock` around it. The APK check itself needs a real Android.
 - Real hardware: the owner tests the preview APK ("BeamCtl Pre"; from `dev` a public pre-release, from other branches a draft: GitHub login needed) on his phone. Kingto is untested
   on hardware.
 - Effect tester (`tools/effect-tester/`, see its README): the real effect code compiled to JS.

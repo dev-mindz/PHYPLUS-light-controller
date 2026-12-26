@@ -59,10 +59,21 @@ Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl
   `LightController.init` ends a capture nobody uses, but never while a start still waits
   (`EffectsEngine.startsWaiting`) and only that one capture (`music.stop(only)`), so a quick off / on survives.
 
+## In-app updater (`update/`, `ui/UpdateSection.kt`)
+- `Updater` (in `H4App`, own DataStore `updates`): state, check, download, clean-up. `AppRelease.kt` reads GitHub's list
+  of releases: `v0.22` = release, `preview-dev-v0.22.3` = test version; versionCode comes from the tag with the
+  workflows' sum, so changing tags or that sum breaks updates of installed apps. `ApkCheck` = SHA-256, app id, key, version.
+- Owner 2026-12-26: checks only when the app is opened, at most once a day, never in the background. `Later` = quiet until
+  the next version. Android's installer (ACTION_VIEW, FileProvider) does the installing and asks for the permission.
+  `MainActivity.installUpdate` stops a running effect first, so the lamps do not stay dark when the app closes.
+- The installer opens by itself only while the app is on screen (`Updater.downloaded` has no replay).
+- `-Pupdater=false` (`BuildConfig.UPDATER`, `src/updater/AndroidManifest.xml`) leaves it out, permissions too: the `.aab`.
+- Never checks in demo mode (`bus.demo`), so tests stay offline.
+
 ## UI (`ui/`)
 - Screens: `MainScreen`, `EffectsSheet` (tabs = `SHEET_TABS` in `ui/sheet/SheetTab.kt`, each tab an object
   in its own file: preview, settings, body, scrolls, stop behaviour), `SetupScreen`
-  (Settings: Lamps / Appearance / Advanced), `DebugScreen` + `DiagnoseTab`, `CustomEffectEditor`.
+  (Settings: Lamps / Appearance / Advanced / Updates), `DebugScreen` + `DiagnoseTab`, `CustomEffectEditor`.
 - Design system: `Theme.kt` (accent -> M3 dark scheme), `Design.kt` (Space/Corner tokens,
   SectionHeader, GroupCard, LocalShowHints), `Components.kt` (BeamToggleGroup), `Symbols.kt`
   (Material Symbols as ImageVectors, `Sym.X`).

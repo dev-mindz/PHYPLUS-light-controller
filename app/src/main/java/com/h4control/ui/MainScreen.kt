@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconToggleButton
@@ -84,6 +86,8 @@ fun MainScreen(
     onEditTile: (Slot) -> Unit,
     onPanic: () -> Unit,
     onStartMusic: (MusicInput.Source, lamps: Set<Int>) -> Unit = { _, _ -> },
+    /** A newer version is waiting in Settings: a dot on the gear. */
+    updateAvailable: Boolean = false,
 ) {
     val cfg by vm.config.collectAsStateWithLifecycle()
     // These change on every step of a slider drag, fade or effect. They are read only inside the parts
@@ -191,7 +195,14 @@ fun MainScreen(
                     label = { Text(if (assigned == 0) "Scan · Set up" else "$ready/$assigned · Scan", style = type.labelLarge) },
                     leadingIcon = { Dot(dotColor, 8.dp) },
                     // The gear shows that Settings is behind this chip.
-                    trailingIcon = { Icon(Sym.Settings, "Settings", Modifier.size(AssistChipDefaults.IconSize)) },
+                    trailingIcon = {
+                        BadgedBox(badge = { if (updateAvailable) Badge() }) {
+                            Icon(
+                                Sym.Settings, if (updateAvailable) "Settings, update available" else "Settings",
+                                Modifier.size(AssistChipDefaults.IconSize),
+                            )
+                        }
+                    },
                     shape = CircleShape,
                     colors = AssistChipDefaults.assistChipColors(
                         labelColor = statusColor, trailingIconContentColor = statusColor,

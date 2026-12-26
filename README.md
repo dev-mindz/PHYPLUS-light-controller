@@ -8,8 +8,7 @@ button above on your phone. Obtainium adds the app from this repository's Releas
 of updates.
 
 **By hand:** download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
-allow "install unknown apps". Newer versions are installed the same way; read the release notes first, they say when a
-version needs more than that.
+allow "install unknown apps". After that the app finds newer versions itself: Settings > Updates.
 Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
 
 ## Demo
@@ -58,9 +57,9 @@ Not confirmed on real hardware yet.
 |---|---|---|
 | <img src="docs/screenshots/music.png" width="250" alt="Music mode"> | <img src="docs/screenshots/morse.png" width="250" alt="Morse code"> | <img src="docs/screenshots/connect.png" width="250" alt="BLE and grid setup"> |
 
-| Accent color setting | Main screen, blue accent |
-|---|---|
-| <img src="docs/screenshots/accent.png" width="250" alt="Accent color setting"> | <img src="docs/screenshots/main-accent.png" width="250" alt="Main screen with a blue accent"> |
+| Accent color setting | Main screen, blue accent | Updates |
+|---|---|---|
+| <img src="docs/screenshots/accent.png" width="250" alt="Accent color setting"> | <img src="docs/screenshots/main-accent.png" width="250" alt="Main screen with a blue accent"> | <img src="docs/screenshots/updates.png" width="250" alt="Updates in Settings"> |
 
 Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
 
@@ -131,11 +130,17 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
   drag to swap lamps, names per slot.
 - Material 3 design (dark): 8 dp spacing grid, M3 type scale, app bars and components, Material Symbols (Rounded) icons. Pick the accent color in Settings: amber (default), eight other presets or any
   custom color (hue / saturation / brightness, or type its color code). Lamp colors on screen always stay true.
+- Updates from the app itself, at the bottom of Settings: looks on GitHub for a newer version when you open the app, at
+  most once a day (can be turned off) or with "Check for updates", shows what is new, downloads the APK, checks it and
+  opens Android's installer. "Test versions" also offers the public builds of `dev`, after a warning.
 - Debug mode: live BLE log (TX/RX/CONN/ERR), raw hex console, speed test, test sequence with report,
   crash log, everything shareable as a text file.
 - Diagnose a bulb (debug screen, Diagnose tab): scans every Bluetooth device, reads the advertisement and
   the full GATT table of the one you tap (read-only, nothing is written), shows which lamp family it
   matches (PHYPLUS, Kingto, other known families or unknown) and shares the report as text or JSON.
+
+BeamCtl uses the internet only for those updates: it asks GitHub for the list of releases and downloads the APK, without
+sending anything about you or your lamps (GitHub sees an IP address, like every website). No ads, no tracking, no account.
 
 Effects and music keep running with the screen off (foreground service with STOP in the notification).
 
@@ -146,6 +151,9 @@ export ANDROID_HOME=/path/to/android-sdk   # platform 37.2 + build-tools 36, JDK
 ./gradlew testReleaseUnitTest assembleRelease
 # → app/build/outputs/beamctl/release/BeamCtl-v<versionName>.apk (signed with keystore/h4control.jks)
 ```
+
+`-Pupdater=false` leaves out the in-app updater with its internet and install permissions (for Google Play, which does not
+allow an app to update itself; the `.aab` on the Releases page is built like that).
 
 minSdk 26 (Android 8), target SDK 36, compile SDK 37.2.
 
@@ -171,6 +179,7 @@ minSdk 26 (Android 8), target SDK 36, compile SDK 37.2.
 | `LightController.kt` | Glue: state, 50 ms slider throttle, restore/panic |
 | `PresetManager.kt`, `EffectPrefs.kt`, `DebugTools.kt` | Presets; saved Music / Morse / speed settings (own DataStore); raw console, rate test, log header |
 | `TestRunner.kt` | Test sequence on the debug screen |
+| `update/` | In-app updater: list of releases, download, check of the APK, notification |
 | `ui/` | Main screen, effect editor, setup, debug screen (one file per tab) |
 | `ui/sheet/` | Effects sheet: one file per tab (Effects, Pads, Music, Morse), each a `SheetTab` listed in `SheetTab.kt`, plus shared parts |
 

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.h4control.H4App
@@ -74,6 +75,10 @@ import com.h4control.ui.LightGrid
 import com.h4control.ui.LocalSnackbar
 import com.h4control.ui.MainScreen
 import android.app.Notification
+import android.app.NotificationManager
+import com.h4control.update.AppRelease
+import com.h4control.update.UpdateNotification
+import com.h4control.update.UpdateState
 import com.h4control.service.LightService
 import org.robolectric.Robolectric
 import com.h4control.ui.MainViewModel
@@ -1201,6 +1206,80 @@ class ScreenshotTest {
         openSettings()
         compose.onNodeWithText("Source").performScrollTo()
         shot("check-settings-scrolled")
+    }
+
+    private val newVersion = AppRelease(
+        "0.30", 3000, test = false,
+        notes = "- Music: eight new effects, from Glow to Auto mix, which plays all the others.\n" +
+            "- Effects: Roulette stays on a random lamp.\n- Settings: updates from the app itself.\n" +
+            "- Smaller on the phone.\n- Landscape: both parts start at the same height.",
+        date = "2026-12-31", apkUrl = "", size = 3_400_000, sha256 = null,
+    )
+
+    private fun updates(name: String, state: UpdateState) {
+        main { ApplicationProvider.getApplicationContext<H4App>().updater.show(state) }
+        settle()
+        compose.onNodeWithText("Source").performScrollTo()
+        shot(name)
+    }
+
+    // The Updates part of Settings, in every state.
+    @Test fun updates() {
+        launch()
+        val app = ApplicationProvider.getApplicationContext<H4App>()
+        openSettings()
+        updates("check-updates-none", UpdateState())
+        compose.onNodeWithText("Check for updates").assertIsDisplayed()
+        updates("updates", UpdateState(release = newVersion, checkedAt = 1))
+        compose.onNodeWithText("Later").assertIsDisplayed()
+        compose.onNodeWithText("Read more").performScrollTo().performClick()
+        settle()
+        compose.onNodeWithText("Landscape: both parts", substring = true).assertExists()
+        // The wavy bar never stands still: stop the clock, or the test waits forever.
+        compose.mainClock.autoAdvance = false
+        main { app.updater.show(UpdateState(release = newVersion, progress = 0.45f)) }
+        compose.mainClock.advanceTimeBy(500)
+        captureScreenRoboImage("$dir/check-updates-downloading.png")
+        compose.onNodeWithText("Downloading… 45%").assertIsDisplayed()
+        main { app.updater.show(UpdateState()) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.mainClock.autoAdvance = true
+        updates("check-updates-ready", UpdateState(release = newVersion, postponed = true, ready = true))
+        compose.onNodeWithText("Install").assertIsDisplayed()
+        compose.onNodeWithText("Later").assertDoesNotExist()
+        updates("check-updates-problem", UpdateState(problem = "No connection to GitHub. Check your internet."))
+        // Test versions only after the warning.
+        compose.onNodeWithText("Test versions").performClick()
+        settle()
+        shot("check-updates-warning")
+        compose.onNodeWithText("Cancel").performClick()
+        settle()
+        assertEquals(false, app.updater.state.value.testVersions)
+    }
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun landscapeUpdates() {
+        launch()
+        openSettings()
+        updates("check-landscape-updates", UpdateState(release = newVersion, checkedAt = 1))
+    }
+
+    // A tap on the notification: Settings opens at the Updates part, also from the main screen with its dot.
+    @Test fun updateNotificationOpensUpdates() {
+        launch()
+        val app = ApplicationProvider.getApplicationContext<H4App>()
+        main { app.updater.show(UpdateState(release = newVersion, checkedAt = 1)) }
+        settle()
+        compose.onNodeWithContentDescription("Settings, update available", useUnmergedTree = true).assertExists()
+        shot("check-main-update")
+        UpdateNotification.show(app, newVersion)
+        val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertEquals("Update available", shown.extras.getString(Notification.EXTRA_TITLE))
+        val tap = shadowOf(shown.contentIntent).savedIntent
+        scenario!!.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, tap) }
+        settle()
+        compose.onNodeWithText("is available", substring = true).assertIsDisplayed()
+        shot("check-updates-from-notification")
     }
 
     // Locked: presets, color temperature and brightness all fade as a whole.

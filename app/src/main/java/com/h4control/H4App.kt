@@ -2,11 +2,15 @@ package com.h4control
 
 import android.app.Application
 import com.h4control.ble.BleLog
+import com.h4control.update.Updater
 import java.io.File
 
 class H4App : Application() {
     lateinit var controller: LightController
         private set
+
+    /** Only used when BuildConfig.UPDATER. */
+    val updater by lazy { Updater(this) }
 
     override fun onCreate() {
         super.onCreate()

@@ -7,6 +7,9 @@ plugins {
 }
 
 val prerelease = (findProperty("prerelease") as String?) == "true"
+// -Pupdater=false leaves out the in-app updater with its internet and install permissions: for Google
+// Play, which does not allow an app to update itself.
+val updater = (findProperty("updater") as String?) != "false"
 val profileBuild = (findProperty("profileBuild") as String?) == "true"
 val appLabel = if (prerelease) "BeamCtl Pre" else "BeamCtl"
 val versionProps = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
@@ -33,6 +36,7 @@ android {
         resValue("string", "app_name", appLabel)
         buildConfigField("String", "APP_NAME", "\"$appLabel\"")
         buildConfigField("boolean", "PRERELEASE", prerelease.toString())
+        buildConfigField("boolean", "UPDATER", updater.toString())
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
@@ -85,7 +89,7 @@ android {
                     it.maxHeapSize = "2g"
                 } else {
                     // Robolectric: slow, downloads Android framework jars.
-                    it.exclude("**/ScreenshotTest*", "**/MusicSwitchTest*")
+                    it.exclude("**/ScreenshotTest*", "**/MusicSwitchTest*", "**/UpdaterTest*")
                 }
             }
         }
@@ -218,6 +222,7 @@ val effectRegistry = tasks.register<GenerateEffectRegistry>("generateEffectRegis
 androidComponents {
     onVariants { variant ->
         variant.sources.kotlin?.addGeneratedSourceDirectory(effectRegistry, GenerateEffectRegistry::outputDir)
+        if (updater) variant.sources.manifests.addStaticManifestFile("src/updater/AndroidManifest.xml")
         val name = variant.name.replaceFirstChar { it.uppercase() }
         val apkName = "${if (prerelease) "BeamCtl-pre" else "BeamCtl"}-v$appVersionName.apk"
         val copyApk = tasks.register<Copy>("copy${name}Apk") {
@@ -243,6 +248,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     testImplementation("junit:junit:4.13.2")
+    // Android's own org.json is an empty shell in plain unit tests.
+    testImplementation("org.json:json:20250517")
     // Virtual time for FrameRecordingTest (the refactoring safety net).
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 

@@ -726,6 +726,8 @@ class ScreenshotTest {
             "music" to {
                 var beat = 0L
                 val cfg = c.config.value
+                // Another test can leave Auto mix behind, and some of its effects are never dark.
+                c.setMusicMode(MusicMode.BASS_FLASH)
                 c.engine.startMusic(
                     { beat++; MusicFrame(beat, bass = 0.9f, level = 0.8f, bassHits = beat / 20) },
                     cfg.slots.map { EffectTarget(it.index, it.row, it.col) }, cfg.rows, cfg.cols,

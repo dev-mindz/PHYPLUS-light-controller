@@ -8,3 +8,9 @@ local.properties
 keystore/
 *.jks
 *.keystore
+
+# Light screenshots: CI keeps them on the screenshots branch, only the README ones are committed.
+/docs/screenshots/light/*
+!/docs/screenshots/light/main.png
+!/docs/screenshots/light/effects.png
+!/docs/screenshots/light/music.png

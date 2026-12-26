@@ -58,8 +58,14 @@ fun SlideOverScreen(onClosed: () -> Unit, content: @Composable (close: () -> Uni
             dismissOnClickOutside = false,
         ),
     ) {
-        // A full screen, not a dialog: no dim behind it.
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+        // A full screen, not a dialog: no dim behind it, and bar icons that suit the theme.
+        val view = LocalView.current
+        LaunchedEffect(view, BeamColors.dark) {
+            (view.parent as? DialogWindowProvider)?.window?.run {
+                setDimAmount(0f)
+                applyDialogBars(view)
+            }
+        }
 
         PredictiveBackHandler(enabled = state.targetState) { progress ->
             try {

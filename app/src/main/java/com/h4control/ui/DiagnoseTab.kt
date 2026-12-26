@@ -221,7 +221,7 @@ private fun ReportView(r: BulbReport) {
         Text(r.mac, style = type.bodyMedium, color = scheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)
         VGap(Space.M)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
-            Button(onClick = { shareText(context, "beamctl-diagnosis", text) }, Modifier.weight(1f)) {
+            Button(onClick = { shareText(context, "beamctl-diagnosis", text) }, Modifier.weight(1f), colors = accentButtonColors()) {
                 IconLabel(Sym.Share, "Share text")
             }
             BeamOutlinedButton(

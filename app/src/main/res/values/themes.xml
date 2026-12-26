@@ -1,9 +1,20 @@
 <resources>
-    <style name="Theme.H4" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+    <!-- Only the start screen and the window behind the app: the app's own colours are in ui/Theme.kt
+         (bg_dark = NEUTRAL_BG, bg_light = LIGHT_BG). Without a choice in Settings they follow the phone
+         (values-night). -->
+    <style name="Theme.H4" parent="Theme.H4.Light" />
+    <style name="Theme.H4.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg_light</item>
+        <item name="android:statusBarColor">@color/bg_light</item>
+        <item name="android:navigationBarColor">@color/bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
-    <color name="bg">#0A0A0C</color>
+    <style name="Theme.H4.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg_dark</item>
+        <item name="android:statusBarColor">@color/bg_dark</item>
+        <item name="android:navigationBarColor">@color/bg_dark</item>
+    </style>
+    <color name="bg_dark">#0A0A0C</color>
+    <color name="bg_light">#F8F8FB</color>
     <color name="amber">#FACC15</color>
 </resources>

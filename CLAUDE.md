@@ -76,6 +76,9 @@ This repository is PUBLIC. The signing key is not in it and must never be commit
 - Protocol frames are covered by `ProtocolTest`; keep it passing. Audio detection: `AudioAnalyzerTest`.
 - Music mode "phone audio" uses `android.media.audiofx.Visualizer` (session 0). Do NOT go back to
   MediaProjection / AudioPlaybackCapture: Spotify blocks it and the cast prompt blocks screen recording.
+- Every color lives in `ui/Theme.kt` with a dark and a light value; screens only use `MaterialTheme.colorScheme` or
+  `H4`, so new UI works in both themes by itself. `ThemeColorsTest` fails on a loose color; `ScreenshotTest.shot`
+  renders every screen in both. Look at the light picture too (`docs/screenshots/light/` on the `screenshots` branch).
 - Keep the feature list in `README.md` current.
 
 ## Agent wiki and skills

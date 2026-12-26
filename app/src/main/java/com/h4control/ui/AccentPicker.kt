@@ -102,10 +102,10 @@ fun AccentColorSetting(
         }
         Swatch(
             fill = Brush.sweepGradient(
-                listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red),
+                HueRing,
             ),
             selected = !isPreset,
-            check = Color.White,
+            check = OnHueRing,
             label = "Custom color",
             plus = isPreset,
         ) {
@@ -146,7 +146,7 @@ private fun Swatch(
     ) {
         when {
             selected -> Icon(Sym.Check, null, tint = check, modifier = Modifier.size(20.dp))
-            plus -> Icon(Sym.Add, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            plus -> Icon(Sym.Add, null, tint = OnHueRing, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -189,7 +189,8 @@ private fun CustomAccentDialog(
             // M3: dialog content scrolls when it does not fit (landscape phones).
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(picked))
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(picked)
+                        .then(if (BeamColors.dark) Modifier else Modifier.border(1.dp, scheme.outline, CircleShape)))
                     Gap(Space.M)
                     OutlinedTextField(
                         value = code,
@@ -215,12 +216,12 @@ private fun CustomAccentDialog(
                     Button(
                         onClick = {},
                         contentPadding = PaddingValues(horizontal = Space.L),
-                        colors = ButtonDefaults.buttonColors(containerColor = picked, contentColor = contentColorOn(picked)),
+                        colors = ButtonDefaults.buttonColors(containerColor = accentFillOf(picked), contentColor = contentColorOn(accentFillOf(picked))),
                     ) { Text("Button", maxLines = 1) }
                 }
                 if (typed == null || tooDark) {
                     Text(
-                        if (tooDark) "Too dark to read on the dark background." else "Use # and 6 characters: 0-9 and A-F, like #FACC15.",
+                        if (tooDark) "Too dark to read in the dark theme." else "Use # and 6 characters: 0-9 and A-F, like #FACC15.",
                         style = type.bodySmall, color = scheme.error, modifier = Modifier.padding(top = Space.XS),
                     )
                 }
@@ -238,7 +239,7 @@ private fun CustomAccentDialog(
                     track = listOf(hsvColor(hue, sat, 0f), hsvColor(hue, sat, 1f)),
                 ) { slide(hue, sat, it.coerceAtLeast(MIN_ACCENT_VALUE)) }
                 SupportingText(
-                    "Very dark colors are limited so buttons stay readable on the dark background.",
+                    "Very dark colors are limited so buttons stay readable in the dark theme.",
                     Modifier.padding(top = Space.S),
                 )
             }
@@ -284,13 +285,13 @@ private fun PickerSlider(
     val state = remember { SliderState(value = value) }
     state.value = value
     val interaction = remember { MutableInteractionSource() }
-    val mask = SliderDefaults.colors(activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.4f))
+    val mask = SliderDefaults.colors(activeTrackColor = Opaque, inactiveTrackColor = Opaque.copy(alpha = 0.4f))
     Slider(
         state = state,
         onValueChange = onChange,
         modifier = Modifier.semantics { contentDescription = label },
         interactionSource = interaction,
-        thumb = { SliderDefaults.Thumb(interaction, isVertical = false, colors = SliderDefaults.colors(thumbColor = color)) },
+        thumb = { SliderDefaults.Thumb(interaction, isVertical = false, colors = SliderDefaults.colors(thumbColor = accentFillOf(color))) },
         track = {
             SliderDefaults.Track(
                 it,

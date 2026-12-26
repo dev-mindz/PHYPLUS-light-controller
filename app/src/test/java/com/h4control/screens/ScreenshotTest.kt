@@ -1,6 +1,16 @@
 package com.h4control.screens
 
 import android.Manifest
+import org.robolectric.RuntimeEnvironment
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertFalse
+import com.h4control.data.ThemeMode
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.WindowInsetsCompat
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.graphics.Insets
+import android.content.res.Configuration
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
@@ -128,6 +138,7 @@ class ScreenshotTest {
 
     @Before
     fun setUp() {
+        RuntimeEnvironment.setQualifiers("+night") // the phone is in dark mode, whatever screen size a test asks for
         val app = ApplicationProvider.getApplicationContext<H4App>()
         shadowOf(app).grantPermissions(
             Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT,
@@ -144,6 +155,7 @@ class ScreenshotTest {
         if (::c.isInitialized) { val _ = runCatching { runBlocking { c.setAccent(null).join() } } }
         scenario?.close()
         BeamColors.accent = DefaultAccent
+        BeamColors.theme = ThemeMode.SYSTEM
         // Stop this test's background work so it cannot fail the next test.
         val _ = runCatching { runBlocking { c.engine.stop(fade = false) } }
         // The screen keeps the controller of the first test, so its music settings go back by hand.
@@ -221,10 +233,83 @@ class ScreenshotTest {
         }
     }
 
+    /** Every shot is taken in both themes, so a new screen is covered without extra work: light ones in light/. */
     private fun shot(name: String) {
         settle()
         captureScreenRoboImage("$dir/$name.png")
+        val before = BeamColors.theme
+        main { BeamColors.theme = ThemeMode.LIGHT }
+        settle()
+        captureScreenRoboImage("$dir/light/$name.png")
+        main { BeamColors.theme = before }
+        settle()
     }
+
+    private fun pickTheme(label: String, mode: ThemeMode) {
+        compose.onNodeWithText(label).performScrollTo().performClick()
+        runBlocking { withTimeout(5_000) { c.config.first { it.theme == mode } } }
+        settle()
+    }
+
+    // The Theme setting works at once, while an effect runs, in the same activity.
+    @Test fun themeSetting() {
+        launch()
+        main { c.startEffect(Effect.WIG_WAG) }
+        compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
+        settle()
+        lateinit var first: MainActivity
+        scenario!!.onActivity { first = it }
+        fun bars() = WindowInsetsControllerCompat(first.window, first.window.decorView)
+        try {
+            assertTrue(BeamColors.dark)
+            assertFalse(bars().isAppearanceLightStatusBars)
+            pickTheme("Light", ThemeMode.LIGHT)
+            assertFalse(BeamColors.dark)
+            assertTrue(bars().isAppearanceLightStatusBars)
+            assertTrue(bars().isAppearanceLightNavigationBars)
+            assertEquals(Effect.WIG_WAG, c.engine.running.value)
+            // Dark app on a light phone: dark status bar icons (on the shade), light ones in the navigation bar.
+            pickTheme("Dark", ThemeMode.DARK)
+            main { first.onConfigurationChanged(Configuration(first.resources.configuration).apply { uiMode = Configuration.UI_MODE_NIGHT_NO }) }
+            settle()
+            assertTrue(BeamColors.dark)
+            assertTrue(bars().isAppearanceLightStatusBars)
+            assertFalse(bars().isAppearanceLightNavigationBars)
+            // System follows the phone.
+            pickTheme("System", ThemeMode.SYSTEM)
+            assertFalse(BeamColors.dark)
+            scenario!!.onActivity { assertSame(first, it) }
+        } finally {
+            runBlocking { c.setTheme(ThemeMode.SYSTEM).join() }
+        }
+    }
+
+    /** A dark app on a phone in light mode, with a 24 dp status bar. */
+    private fun shadeShot(name: String, open: () -> Unit = {}) {
+        launch()
+        open()
+        main {
+            BeamColors.theme = ThemeMode.DARK
+            BeamColors.phoneDark = false
+        }
+        settle() // the change of theme asks for the real bars once more
+        scenario!!.onActivity { a ->
+            val bar = Insets.of(0, (24 * a.resources.displayMetrics.density).toInt(), 0, 0)
+            val insets = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), bar).build()
+            fun send(v: View) { // to every view: Robolectric's own bars are 0 and win on the way down
+                v.dispatchApplyWindowInsets(insets.toWindowInsets())
+                if (v is ViewGroup) for (i in 0 until v.childCount) send(v.getChildAt(i))
+            }
+            send(a.window.decorView)
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage("$dir/$name.png")
+    }
+
+    @Test fun statusBarShade() = shadeShot("check-status-bar-shade")
+
+    @Config(qualifiers = "w860dp-h400dp-land-xhdpi")
+    @Test fun statusBarShadeLandscape() = shadeShot("check-landscape-status-bar-shade")
 
     private fun openSheet(tab: String? = null) {
         compose.onNodeWithText("Effects & strobe", substring = true, ignoreCase = true).performClick()

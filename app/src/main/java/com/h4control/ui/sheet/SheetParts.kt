@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import com.h4control.ui.accentButtonColors
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.h4control.effects.ColorToggleBar
@@ -319,8 +320,8 @@ internal fun PlayStopButton(
         colors = ToggleButtonDefaults.colors(
             containerColor = scheme.surfaceContainerHighest,
             contentColor = scheme.onSurface,
-            checkedContainerColor = scheme.primary,
-            checkedContentColor = scheme.onPrimary,
+            checkedContainerColor = H4.AccentFill,
+            checkedContentColor = H4.OnAccentFill,
         ),
         contentPadding = PaddingValues(horizontal = Space.L),
     ) {
@@ -345,7 +346,7 @@ internal fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Bool
     }
     val m = modifier.height(56.dp).semantics { stateDescription = if (on) "On" else "Off" }
     if (on) {
-        Button(onClick = { onChange(false) }, modifier = m, content = content)
+        Button(onClick = { onChange(false) }, modifier = m, colors = accentButtonColors(), content = content)
     } else {
         OutlinedButton(onClick = { onChange(true) }, modifier = m, colors = unselectedButtonColors(), content = content)
     }

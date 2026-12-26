@@ -1,5 +1,12 @@
 package com.h4control
 
+import com.h4control.ui.StatusBarShade
+import com.h4control.ui.applySystemBars
+import androidx.compose.runtime.withFrameNanos
+import android.view.ViewTreeObserver
+import android.view.View
+import android.os.SystemClock
+import android.content.res.Configuration
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
@@ -12,7 +19,6 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
@@ -152,7 +158,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        BeamColors.phoneDark = resources.configuration.isNight
+        applySystemBars()
+        holdFirstFrame()
         refreshPerms()
         if (!permsOk) {
             val ask = requiredPerms.toMutableList()
@@ -168,9 +176,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeCfg by vm.config.collectAsStateWithLifecycle()
-            LaunchedEffect(themeCfg.accent) {
+            LaunchedEffect(themeCfg.loaded, themeCfg.accent, themeCfg.theme) {
+                if (!themeCfg.loaded) return@LaunchedEffect
                 BeamColors.accent = themeCfg.accent?.let { Color(it) } ?: DefaultAccent
+                BeamColors.theme = themeCfg.theme
+                withFrameNanos { } // the frame that is drawn with these colours
+                colorsReady = true
             }
+            LaunchedEffect(BeamColors.theme, BeamColors.phoneDark) { applySystemBars() }
             H4Theme {
                 // Bluetooth on/off for the banner: the system says when the adapter state changes
                 // (also while the app is in the background), so no polling is needed.
@@ -189,16 +202,43 @@ class MainActivity : ComponentActivity() {
                 }
                 CompositionLocalProvider(LocalShowHints provides themeCfg.debug, LocalSnackbar provides snackbar) {
                     // Tablets / landscape: content keeps a readable phone-like width, centred (M3 max width).
-                    Box(
-                        Modifier.fillMaxSize().background(H4.Bg).safeDrawingPadding(),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        MaxContentWidth { App() }
+                    Box(Modifier.fillMaxSize().background(H4.Bg)) {
+                        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                            MaxContentWidth { App() }
+                        }
+                        StatusBarShade()
                     }
                 }
             }
         }
     }
+
+    /** The stored accent and theme are on screen. */
+    private var colorsReady = false
+
+    /**
+     * Keeps Android's start screen until the stored colours are loaded, so the app never flashes in the
+     * wrong theme. A second at most: whatever happens to the settings, the app must open.
+     */
+    private fun holdFirstFrame() {
+        val content = findViewById<View>(android.R.id.content)
+        val latest = SystemClock.uptimeMillis() + 1_000
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!colorsReady && SystemClock.uptimeMillis() < latest) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+    }
+
+    /** The phone switches between light and dark: the app follows without a restart, effects go on. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        BeamColors.phoneDark = newConfig.isNight
+    }
+
+    private val Configuration.isNight get() = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     /** The app was opened: the daily look for a newer version (never in the demo mode of the tests). */
     override fun onStart() {

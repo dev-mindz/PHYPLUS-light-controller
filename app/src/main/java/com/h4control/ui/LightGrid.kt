@@ -1,5 +1,8 @@
 package com.h4control.ui
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -154,7 +156,7 @@ private fun LightTile(
             .card(
                 radius = Corner.XL,
                 // Selected = tonal fill in the lamp's own light colour (not the accent).
-                fill = if (selected) lerp(scheme.surfaceContainerHigh, tint, if (on) 0.18f + 0.17f * level else 0.12f)
+                fill = if (selected) H4.selectedLamp(color, if (on) level else null)
                 else scheme.surfaceContainerHigh,
             )
             .absorbTaps(!enabled)
@@ -207,11 +209,7 @@ private fun LightTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(
-                    if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
-                    tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
-                    modifier = Modifier.size(20.dp),
-                )
+                LampBulb(on, tint, assigned, 20.dp)
                 if (enabled) {
                     Gap(Space.XS)
                     TileName(slot.name, type.titleSmall.copy(color = textColor))
@@ -227,17 +225,14 @@ private fun LightTile(
             verticalArrangement = Arrangement.Center,
         ) {
             // Material Symbols: lit bulb (fill 1, in the lamp's light colour) or light_off when dark.
-            Icon(
-                if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
-                tint = if (on) tint else scheme.onSurfaceVariant.copy(alpha = if (assigned) 0.7f else 0.3f),
-                modifier = Modifier.size(
-                    when {
-                        tiny -> 18.dp
-                        short -> 22.dp
-                        compact -> 28.dp
-                        else -> 40.dp
-                    },
-                ),
+            LampBulb(
+                on, tint, assigned,
+                when {
+                    tiny -> 18.dp
+                    short -> 22.dp
+                    compact -> 28.dp
+                    else -> 40.dp
+                },
             )
             VGap(if (tiny) 0.dp else if (short) Space.XS else Space.S)
             // Locked: invisible instead of gone, so the bulb stays where it is.
@@ -254,6 +249,24 @@ private fun LightTile(
         }
     }
 }
+
+/** The lamp of a tile: a lit bulb in its light colour or a struck-through one. On the light theme it sits on a dark lens. */
+@Composable
+private fun LampBulb(on: Boolean, tint: Color, assigned: Boolean, size: Dp) {
+    val lens = H4.LampPanel
+    Icon(
+        if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
+        tint = if (on) tint else H4.LampOffIcon.copy(alpha = if (assigned) 0.7f else 0.3f),
+        modifier = Modifier.size(size)
+            .drawBehind { if (lens != Color.Transparent) drawCircle(lens, this.size.minDimension * if (size < 20.dp) SMALL_LENS else LENS) },
+    )
+}
+
+/** Radius of the lens behind a bulb, as a part of the bulb's size. */
+private const val LENS = 0.66f
+
+/** The same in the smallest tiles, where the name is right under the bulb. */
+private const val SMALL_LENS = 0.56f
 
 /**
  * Name of a lamp. Too long: first smaller ([shrink], down to 10 sp), then over two lines where there is

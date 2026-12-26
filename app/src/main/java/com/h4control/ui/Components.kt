@@ -125,8 +125,8 @@ fun BeamToggleGroup(
     val colors = ToggleButtonDefaults.colors(
         containerColor = scheme.surfaceContainerHighest,
         contentColor = scheme.onSurface,
-        checkedContainerColor = if (tonal) scheme.secondaryContainer else scheme.primary,
-        checkedContentColor = if (tonal) scheme.onSecondaryContainer else scheme.onPrimary,
+        checkedContainerColor = if (tonal) scheme.secondaryContainer else H4.AccentFill,
+        checkedContentColor = if (tonal) scheme.onSecondaryContainer else H4.OnAccentFill,
     )
     Row(modifier.height(height), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         items.forEachIndexed { i, item ->
@@ -194,8 +194,8 @@ fun ConnectedGroupFace(
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for (i in 0 until count) {
             val checked = i == selected
-            val bg by animateColorAsState(if (checked) scheme.primary else scheme.surfaceContainerHighest, label = "bg")
-            val fg by animateColorAsState(if (checked) scheme.onPrimary else scheme.onSurface, label = "fg")
+            val bg by animateColorAsState(if (checked) H4.AccentFill else scheme.surfaceContainerHighest, label = "bg")
+            val fg by animateColorAsState(if (checked) H4.OnAccentFill else scheme.onSurface, label = "fg")
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(connectedItemShape(i, count, checked, height)).background(bg)
                     .semantics(mergeDescendants = true) {
@@ -244,9 +244,9 @@ fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
         shape = CircleShape,
         colors = FilterChipDefaults.filterChipColors(
             labelColor = scheme.onSurface,
-            selectedContainerColor = scheme.primary,
-            selectedLabelColor = scheme.onPrimary,
-            selectedLeadingIconColor = scheme.onPrimary,
+            selectedContainerColor = H4.AccentFill,
+            selectedLabelColor = H4.OnAccentFill,
+            selectedLeadingIconColor = H4.OnAccentFill,
         ),
         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = scheme.outline),
     )
@@ -267,6 +267,10 @@ fun ChipFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         ) { content() }
     }
 }
+
+/** Colours of a filled button: the accent with readable text on it. Give these to every filled [Button]. */
+@Composable
+fun accentButtonColors() = ButtonDefaults.buttonColors(containerColor = H4.AccentFill, contentColor = H4.OnAccentFill)
 
 /** M3 outlined button with white text and the grey outline of "Blink" and the - / + buttons. */
 @Composable

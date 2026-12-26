@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -81,6 +80,7 @@ fun ColorTempControl(
                     .fillMaxSize()
                     .clip(CircleShape)
                     .background(Brush.horizontalGradient(listOf(lampColor(100f), lampColor(50f), lampColor(0f))))
+                    .lampEdge(CircleShape)
                     .semantics { this.text = AnnotatedString(label) }
                     .drawBehind {
                         val at = Offset((size.width - text.size.width) / 2, (size.height - text.size.height) / 2)
@@ -89,16 +89,16 @@ fun ColorTempControl(
                         // track's gradient shows through as an outline around the number.
                         drawContext.canvas.saveLayer(size.toRect(), Paint())
                         drawRect(
-                            Color.Black.copy(alpha = 0.75f),
+                            H4.OnLamp.copy(alpha = 0.75f),
                             Offset((size.width * f - bar / 2).coerceIn(0f, size.width - bar), 0f), Size(bar, size.height),
                         )
                         drawText(
-                            text, Color.Black, at,
+                            text, H4.OnLamp, at,
                             drawStyle = Stroke(12.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                             blendMode = BlendMode.Clear,
                         )
                         drawContext.canvas.restore()
-                        drawText(text, Color.Black, at, drawStyle = Fill)
+                        drawText(text, H4.OnLamp, at, drawStyle = Fill)
                     },
             )
         },
@@ -112,7 +112,7 @@ fun ColorTempControl(
             ) { i, active ->
                 val p = COLOR_PRESETS[i]
                 val exact = abs(p.value - value) < 1f
-                val tint = lampColor(p.value)
+                val tint = H4.lampInk(p.value)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // On the accent fill the lamp colour can vanish (yellow on amber): use the content colour.
                     val onFill = LocalContentColor.current

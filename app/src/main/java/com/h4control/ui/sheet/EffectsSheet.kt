@@ -109,7 +109,7 @@ fun EffectsSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded), // opens fully, no half stop
         ),
-        scrimColor = Color.Black.copy(alpha = 0.25f), // keep the grid visible as live preview
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.25f), // keep the grid visible as live preview
         sheetMaxWidth = 1040.dp, // landscape: room for the two-pane layout
         // The handle is drawn inside the content, not as the sheet's dragHandle: M3 makes that slot
         // tappable (a tap collapses the sheet). Dragging down anywhere on the sheet still closes it.

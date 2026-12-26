@@ -58,8 +58,8 @@ internal fun RunButton(
         modifier = modifier,
         contentPadding = contentPadding,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (running) scheme.primary else scheme.surfaceContainerHighest,
-            contentColor = if (running) scheme.onPrimary else scheme.onSurface,
+            containerColor = if (running) H4.AccentFill else scheme.surfaceContainerHighest,
+            contentColor = if (running) H4.OnAccentFill else scheme.onSurface,
         ),
         content = content,
     )

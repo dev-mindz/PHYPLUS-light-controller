@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import com.h4control.ui.accentButtonColors
 import androidx.compose.foundation.layout.ColumnScope
 import com.h4control.ui.BeamSlider
 import com.h4control.ui.BeamSnackbar
@@ -117,7 +118,7 @@ internal fun LightsOffButton(vm: MainViewModel) {
     }
     val m = Modifier.fillMaxWidth().padding(top = Space.M).height(ControlHeight)
         .semantics { stateDescription = if (off) "On" else "Off" }
-    if (off) Button(onClick = { vm.c.setLightsOff(false) }, modifier = m, content = content)
+    if (off) Button(onClick = { vm.c.setLightsOff(false) }, modifier = m, colors = accentButtonColors(), content = content)
     else OutlinedButton(
         onClick = { vm.c.setLightsOff(true) }, modifier = m, content = content,
         colors = unselectedButtonColors(),

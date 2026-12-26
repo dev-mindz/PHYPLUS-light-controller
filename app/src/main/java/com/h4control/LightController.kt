@@ -1,5 +1,6 @@
 package com.h4control
 
+import com.h4control.data.ThemeMode
 import android.content.Context
 import com.h4control.audio.MusicFrame
 import com.h4control.audio.MusicInput
@@ -739,6 +740,7 @@ class LightController(context: Context) {
     fun setOffByte(v: Int) = scope.launch { repo.setOffByte(v) }
     fun setDebug(on: Boolean) = scope.launch { repo.setDebug(on) }
     fun setAccent(argb: Int?) = scope.launch { repo.setAccent(argb) }
+    fun setTheme(mode: ThemeMode) = scope.launch { repo.setTheme(mode) }
 
     fun setTipsSeen() = scope.launch { repo.setTipsSeen() }
 

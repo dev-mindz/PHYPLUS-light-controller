@@ -10,6 +10,11 @@ The app id changed from `com.h4control` to `com.devmindz.beamctl` to get ready f
 
 Later versions update normally again, from now on also from the app itself.
 
+- Light mode. Settings > Appearance > Theme: System (follows your phone), Light or Dark. It switches at once, also while
+  an effect runs, and works with every accent color. Lamps show on a small dark panel, so yellow, white and off stay easy
+  to tell apart. Dark looks the same as before.
+- Dark app on a phone in light mode: the black icons in the status bar are readable. Behind them is a smoky white that
+  fades softly into the app.
 - Settings: BeamCtl updates itself. The new Updates part at the bottom shows if there is a newer version and what is new
   in it, downloads it and starts Android's installer. Your lamps and settings stay. When you open the app it looks for a
   new version, at most once a day (can be turned off), and tells you with a message, a notification and a dot on the gear.

@@ -166,6 +166,7 @@ internal fun ToolsTab(vm: MainViewModel, onDebugOff: () -> Unit) {
                 Button(
                     onClick = { parsed?.let { b -> targets().forEach { vm.c.debugTools.sendRaw(it, b) } } },
                     enabled = parsed != null,
+                    colors = accentButtonColors(),
                 ) {
                     Icon(Sym.Send, null, Modifier.size(ButtonDefaults.IconSize))
                     Gap(ButtonDefaults.IconSpacing)

@@ -118,6 +118,7 @@ internal fun TestTab(vm: MainViewModel) {
                         style = type.titleMedium, color = scheme.onSurface, modifier = Modifier.weight(1f),
                     )
                     Button(
+                        colors = accentButtonColors(),
                         onClick = { shareText(context, "h4-test-report", saved.readText() + "\n\n" + BleLog.export("---- full log ----")) },
                     ) {
                         Icon(Sym.Share, null, Modifier.size(ButtonDefaults.IconSize))

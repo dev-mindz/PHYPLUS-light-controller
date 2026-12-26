@@ -262,7 +262,7 @@ internal fun EffectsTab(
                             modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
                         ) {
                             // On the accent fill of a running effect: the same colour as its name.
-                            val tint = if (active) MaterialTheme.colorScheme.onPrimary else H4.Muted
+                            val tint = if (active) H4.OnAccentFill else H4.Muted
                             Icon(Sym.MoreVert, "Edit effect", tint = tint, modifier = Modifier.size(18.dp))
                         }
                     }
@@ -303,8 +303,8 @@ private fun EffectTile(
         spring(stiffness = Spring.StiffnessMediumLow), label = "corner",
     )
     val scheme = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainerHigh, label = "bg")
-    val fg by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurface, label = "fg")
+    val bg by animateColorAsState(if (active) H4.AccentFill else scheme.surfaceContainerHigh, label = "bg")
+    val fg by animateColorAsState(if (active) H4.OnAccentFill else scheme.onSurface, label = "fg")
     Column(
         modifier
             .height(96.dp)

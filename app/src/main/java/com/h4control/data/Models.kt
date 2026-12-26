@@ -28,6 +28,9 @@ data class Slot(
     val state: SlotState,
 )
 
+/** The app's look: follow the phone, or always light / dark. Stored by name. */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
 data class AppConfig(
     val rows: Int = 1,
     val cols: Int = 2,
@@ -39,6 +42,7 @@ data class AppConfig(
     val debug: Boolean = false,
     /** App accent (Material 3 primary) colour as ARGB; null = the default amber. */
     val accent: Int? = null,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
     /** The one-time gesture tips card on the main screen was dismissed. */
     val tipsSeen: Boolean = false,
     /** Advertised BLE name per MAC, remembered at assign time (connected lamps stop advertising). */

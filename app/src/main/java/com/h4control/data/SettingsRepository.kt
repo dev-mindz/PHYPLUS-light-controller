@@ -36,6 +36,7 @@ class SettingsRepository(private val context: Context) {
         val offLamps = stringSetPreferencesKey("off_lamps")
         val debug = booleanPreferencesKey("debug")
         val accent = intPreferencesKey("accent_color")
+        val theme = stringPreferencesKey("theme")
         val tipsSeen = booleanPreferencesKey("tips_seen")
         val custom = stringPreferencesKey("custom_effects_v1")
         fun mac(i: Int) = stringPreferencesKey("slot_${i}_mac")
@@ -72,6 +73,7 @@ class SettingsRepository(private val context: Context) {
                 ?: if (this[K.power] == false) allIdx.toSet() else emptySet(),
             debug = this[K.debug] ?: false,
             accent = this[K.accent],
+            theme = ThemeMode.entries.firstOrNull { it.name == this[K.theme] } ?: ThemeMode.SYSTEM,
             tipsSeen = this[K.tipsSeen] ?: false,
             customEffects = CustomCodec.decode(this[K.custom]),
             presets = List(PRESET_COUNT) { n -> Preset.decode(this[K.preset(n)]) },
@@ -149,6 +151,8 @@ class SettingsRepository(private val context: Context) {
             it[K.accent] = argb
         }
     }
+
+    suspend fun setTheme(mode: ThemeMode) = context.store.edit { it[K.theme] = mode.name }
 
     suspend fun savePreset(n: Int, preset: Preset?) = context.store.edit {
         if (preset == null) it.remove(K.preset(n)) else it[K.preset(n)] = preset.encode()

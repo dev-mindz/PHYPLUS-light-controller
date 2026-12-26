@@ -98,8 +98,8 @@ fun PresetRow(
                 !shown -> null
                 p.power == false -> null
                 frame != null ->
-                    lerp(neutral, lampColor(frame.color), (frame.brightness / 100f).coerceIn(0f, 1f))
-                first != null -> lerp(neutral, lampColor(first.color), (0.35f + 0.65f * first.brightness / 100f).coerceIn(0f, 1f))
+                    lerp(H4.lampBase(neutral), lampColor(frame.color), (frame.brightness / 100f).coerceIn(0f, 1f))
+                first != null -> lerp(H4.lampBase(neutral), lampColor(first.color), (0.35f + 0.65f * first.brightness / 100f).coerceIn(0f, 1f))
                 else -> null
             }
             val calm by animateColorAsState(lit ?: neutral, label = "bg")
@@ -121,6 +121,7 @@ fun PresetRow(
                     .absorbTaps(!enabled)
                     .clip(shape)
                     .background(bg)
+                    .then(if (lit != null) Modifier.lampEdge(shape) else Modifier)
                     .combinedClickable(
                         interactionSource = interaction,
                         indication = LocalIndication.current,

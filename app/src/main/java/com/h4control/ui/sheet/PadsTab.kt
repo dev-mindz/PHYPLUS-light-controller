@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -44,7 +43,6 @@ import com.h4control.ui.SupportingText
 import com.h4control.ui.Sym
 import com.h4control.ui.VGap
 import com.h4control.ui.card
-import com.h4control.ui.lampColor
 import kotlin.math.floor
 
 /** Strobe / Multicolor / Invert for the pads (left pane in landscape, above the pads in portrait). */
@@ -155,7 +153,6 @@ private fun PadGrid(
                             val i = r * cols + c
                             val f = frames[i]
                             val lit = (f?.brightness ?: 0f) > 0f
-                            val tint = lampColor(f?.color ?: 100f)
                             Box(
                                 Modifier
                                     .width(padW)
@@ -163,7 +160,7 @@ private fun PadGrid(
                                     .card(
                                         radius = Corner.XL,
                                         // Lit = a flat tonal fill in the lamp colour (M3: no glow, no outline).
-                                        fill = if (lit) lerp(MaterialTheme.colorScheme.surfaceContainerHigh, tint, 0.45f)
+                                        fill = if (lit) H4.litPad(f?.color ?: 100f)
                                         else MaterialTheme.colorScheme.surfaceContainerHigh,
                                     )
                                     .padding(Space.L),

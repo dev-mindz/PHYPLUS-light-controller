@@ -31,3 +31,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-26 | update | architecture | Eight new music modes, Bounce removed, KickTracker (hard kicks, breaks, drops).
 2026-12-26 | update | architecture, effects-and-selection, testing | Music mode quick off / on: capture bound to the effect, a waiting start cuts the stop fade.
 2026-12-26 | update | architecture, testing | In-app updater (Settings > Updates), `-Pupdater=false` for Google Play.
+2026-12-26 | update | ui-rules, testing | Light theme: all colours in Theme.kt, lamp panel, status bar shade, shots in both themes.

@@ -3,7 +3,17 @@
 Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `docs/MD3_AUDIT.md`.
 
 - Amber is the default accent; a custom accent can be picked in Settings > Appearance.
-- Flat M3 fills: no glows, no gradients.
+- Light and dark (owner 2026-12-26): every colour is in `ui/Theme.kt`, for both themes. A role Material has not:
+  add it to `ExtraColors` and expose it in `H4`. `ThemeColorsTest` fails on a colour value anywhere else and checks
+  the contrast of the light scheme with every accent.
+  - Accent as a fill (chosen, running, filled button) = `H4.AccentFill` / `accentButtonColors()`, never `primary`: in the
+    light theme `primary` is the accent darkened until it can be read as text or a line.
+  - Lamp light never goes straight on a light surface: `H4.lampBase`, `LampPanel`, `lampEdge` (dark panel or rim),
+    `H4.lampInk` for icons, `H4.selectedLamp` / `litPad` for tiles. All of them do nothing extra in the dark theme.
+  - Dark app on a phone in light mode: `StatusBarShade` (`ui/SystemBars.kt`), a smoky white that fades into the app behind
+    the dark status bar icons. The owner's wish; not a hard bar. A new full-screen dialog window calls `applyDialogBars`.
+  - The first frame waits for the stored theme (`holdFirstFrame`). `uiMode` is in `configChanges`: no restart.
+- Flat M3 fills: no glows, no gradients (except `StatusBarShade` and the hold sliders).
 - No emoji or unicode glyphs as icons: Material Symbols Rounded via `Sym.X` in `ui/Symbols.kt`
   (built from google/material-design-icons path data; check each file's viewport).
 - What starts something also stops it (owner 2026-12-23): `PlayStopButton` is quiet while off and the accent
@@ -62,7 +72,7 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
 - Lamp names: shrink to 10 sp, then cut in the middle (`TileName`). Pencil: 18 dp, 15 dp from the tile's edge.
 - Hold sliders: number in `HoldSliderValueStyle` (16 sp bold, owner 2026-12-24).
 - What must survive turning the phone lives above the portrait / landscape split (`PresetRowMemory`).
-- Messages = M3 snackbars, dark (surface-bright; owner 2026-12-23), never Toasts: `LocalSnackbar.current.show(text)` (`ui/Snackbars.kt`). The
+- Messages = M3 snackbars, dark in both themes (`H4.Snackbar`; owner 2026-12-23), never Toasts: `LocalSnackbar.current.show(text)` (`ui/Snackbars.kt`). The
   sheet and the effect editor are windows of their own, so each has a `BeamSnackbarHost`; a new
   full-window layer needs one too. On the main screen they lie over the Effects button (owner 2026-12-24: never
   over brightness), in the sheet above Stop. 16 dp margin, 16 dp corners, 56 dp high, a tap dismisses

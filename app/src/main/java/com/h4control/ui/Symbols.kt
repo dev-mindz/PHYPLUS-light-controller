@@ -1,6 +1,5 @@
 package com.h4control.ui
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -354,5 +353,5 @@ object Sym {
             viewportWidth = viewport,
             viewportHeight = viewport,
             autoMirror = autoMirror,
-        ).addPath(addPathNodes(pathData), fill = SolidColor(Color.Black)).build()
+        ).addPath(addPathNodes(pathData), fill = SolidColor(Opaque)).build()
 }

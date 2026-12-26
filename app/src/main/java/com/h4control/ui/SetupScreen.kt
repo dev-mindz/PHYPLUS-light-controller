@@ -1,5 +1,6 @@
 package com.h4control.ui
 
+import com.h4control.data.ThemeMode
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -373,7 +374,13 @@ fun SetupScreen(
         val appPane: @Composable ColumnScope.() -> Unit = {
             PaneTitle("Appearance")
             // ---------------------------------------------------------------- look
-            AccentColorSetting(current = cfg.accent, onPick = { vm.c.setAccent(it) }, top = Space.S, editing = accentEditing)
+            SectionHeader("Theme", top = Space.S)
+            SupportingText("System follows the dark mode of this phone.", Modifier.padding(bottom = Space.M))
+            BeamSegmented(
+                ThemeMode.entries.map { displayName(it.name) },
+                selected = cfg.theme.ordinal,
+            ) { vm.c.setTheme(ThemeMode.entries[it]) }
+            AccentColorSetting(current = cfg.accent, onPick = { vm.c.setAccent(it) }, editing = accentEditing)
 
             // ---------------------------------------------------------------- advanced
             PaneTitle("Advanced", top = Space.XXL)

@@ -2,6 +2,7 @@
 
 package com.h4control.ui.sheet
 
+import com.h4control.ui.lampEdge
 import androidx.compose.foundation.layout.ColumnScope
 import com.h4control.ui.BeamSlider
 import androidx.compose.animation.animateColorAsState
@@ -150,8 +151,8 @@ internal fun MusicTab(
                 // square-ish with the accent fill (shape and colour both say "selected").
                 val sel = m == mode
                 val corner by animateDpAsState(if (sel) Corner.L else Corner.XLI, spring(stiffness = Spring.StiffnessMediumLow), label = "corner")
-                val bg by animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "bg")
-                val fg by animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "fg")
+                val bg by animateColorAsState(if (sel) H4.AccentFill else MaterialTheme.colorScheme.surfaceContainerHigh, label = "bg")
+                val fg by animateColorAsState(if (sel) H4.OnAccentFill else MaterialTheme.colorScheme.onSurface, label = "fg")
                 Surface(
                     selected = sel,
                     onClick = { vm.pickMusicMode(m) },
@@ -246,7 +247,7 @@ private fun Meter(label: String, value: Float, color: Color, hits: Long) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = H4.Muted, modifier = Modifier.width(56.dp))
         Box(
-            Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(MaterialTheme.colorScheme.surfaceContainerLow),
+            Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(H4.lampBase(MaterialTheme.colorScheme.surfaceContainerLow)),
         ) {
             Box(
                 Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight()
@@ -254,7 +255,7 @@ private fun Meter(label: String, value: Float, color: Color, hits: Long) {
             )
         }
         Gap(8.dp)
-        Box(Modifier.size(10.dp).clip(CircleShape).background(if (lit) color else MaterialTheme.colorScheme.outlineVariant))
+        Box(Modifier.size(10.dp).clip(CircleShape).background(if (lit) color else H4.lampBase(MaterialTheme.colorScheme.outlineVariant)).lampEdge(CircleShape))
     }
 }
 

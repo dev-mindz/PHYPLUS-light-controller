@@ -61,6 +61,10 @@ Not confirmed on real hardware yet.
 |---|---|---|
 | <img src="docs/screenshots/accent.png" width="250" alt="Accent color setting"> | <img src="docs/screenshots/main-accent.png" width="250" alt="Main screen with a blue accent"> | <img src="docs/screenshots/updates.png" width="250" alt="Updates in Settings"> |
 
+| Light mode: main screen | Light mode: effects | Light mode: music |
+|---|---|---|
+| <img src="docs/screenshots/light/main.png" width="250" alt="Main screen in light mode"> | <img src="docs/screenshots/light/effects.png" width="250" alt="Effects in light mode"> | <img src="docs/screenshots/light/music.png" width="250" alt="Music mode in light mode"> |
+
 Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTest`.
 
 ## Features
@@ -128,7 +132,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 **Setup & debug**
 - Scan for service `FF01` and Kingto lamps (or "Show all"), stable list, sort by signal, Blink to identify a lamp,
   drag to swap lamps, names per slot.
-- Material 3 design (dark): 8 dp spacing grid, M3 type scale, app bars and components, Material Symbols (Rounded) icons. Pick the accent color in Settings: amber (default), eight other presets or any
+- Material 3 design, light and dark (Settings: follow the phone, light or dark): 8 dp spacing grid, M3 type scale, app bars and components, Material Symbols (Rounded) icons. Pick the accent color in Settings: amber (default), eight other presets or any
   custom color (hue / saturation / brightness, or type its color code). Lamp colors on screen always stay true.
 - Updates from the app itself, at the bottom of Settings: looks on GitHub for a newer version when you open the app, at
   most once a day (can be turned off) or with "Check for updates", shows what is new, downloads the APK, checks it and

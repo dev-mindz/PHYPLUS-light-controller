@@ -181,6 +181,7 @@ private fun Actions(st: UpdateState, updater: Updater, onInstall: () -> Unit) {
             Button(
                 onClick = { if (st.ready) onInstall() else updater.download() },
                 enabled = !st.checking,
+                colors = accentButtonColors(),
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             ) {
                 Icon(Sym.SystemUpdate, null, Modifier.size(ButtonDefaults.IconSize))

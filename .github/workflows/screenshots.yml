@@ -60,6 +60,7 @@ jobs:
           out=$(mktemp -d)
           mkdir -p "$out/docs/screenshots"
           cp docs/screenshots/*.png "$out/docs/screenshots/" 2>/dev/null || true
+          cp -r docs/screenshots/light "$out/docs/screenshots/" 2>/dev/null || true
           cp docs/screenshots/*.txt "$out/docs/screenshots/" 2>/dev/null || true
           echo "Screenshots of v$v from ${GITHUB_SHA::7}. Review, then copy docs/screenshots to main." > "$out/README.md"
           cd "$out"
@@ -79,7 +80,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots/*.png
+          # Of the light ones only what the README shows; all of them are on the screenshots branch.
+          git add docs/screenshots/*.png docs/screenshots/light/{main,effects,music}.png
           if git diff --cached --quiet; then echo "Screenshots unchanged."; exit 0; fi
           git commit -qm "Update README screenshots (${GITHUB_SHA::7})"
           git push origin "HEAD:refs/heads/$BRANCH" \

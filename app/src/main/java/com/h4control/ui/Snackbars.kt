@@ -73,7 +73,6 @@ fun BeamSnackbarHost(layer: SnackbarLayer, modifier: Modifier = Modifier, tapThr
     }
     if (snackbar.layers.maxOrNull() == layer) {
         SnackbarHost(snackbar.state, modifier) { data ->
-            val scheme = MaterialTheme.colorScheme
             Snackbar(
                 data,
                 // The effects sheet already has the 16 dp screen margin around everything.
@@ -89,7 +88,7 @@ fun BeamSnackbarHost(layer: SnackbarLayer, modifier: Modifier = Modifier, tapThr
                         }
                     },
                 shape = MaterialTheme.shapes.large,
-                containerColor = scheme.surfaceBright, contentColor = scheme.onSurface, actionColor = scheme.primary,
+                containerColor = H4.Snackbar, contentColor = H4.OnSnackbar, actionColor = H4.SnackbarAction,
             )
         }
     }

@@ -551,8 +551,9 @@ private fun CurrentCard(height: Dp, title: String, label: String, tint: () -> Co
                 .clip(CircleShape)
                 .drawBehind {
                     val l = level()
-                    drawRect(lerp(scheme.surfaceContainerHighest, tint(), if (l > 0f) 0.25f + 0.75f * l else 0f))
-                },
+                    drawRect(lerp(H4.lampBase(scheme.surfaceContainerHighest), tint(), if (l > 0f) 0.25f + 0.75f * l else 0f))
+                }
+                .lampEdge(CircleShape),
         )
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = Space.L)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1,

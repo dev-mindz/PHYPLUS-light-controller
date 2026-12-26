@@ -86,6 +86,10 @@ internal suspend fun EffectsEngine.runMusic(t: List<EffectTarget>, rows: Int, co
             else -> if (bassHit && (musicMulticolor.value || musicAlternate.value)) t.forEach { steady[it.index] = colourFor(it) }
         }
 
+        // Multicolor and Alternate both off: forget the last beat's colour, so every lamp shows its
+        // own (main screen) colour at once, also when that changes while the music plays.
+        if (!musicMulticolor.value && !musicAlternate.value) { hitColor.clear(); steady.clear() }
+
         // Decay the flashes.
         env.keys.toList().forEach { k ->
             env[k] = env.getValue(k) * exp(-dt / (tau[k] ?: 150f))

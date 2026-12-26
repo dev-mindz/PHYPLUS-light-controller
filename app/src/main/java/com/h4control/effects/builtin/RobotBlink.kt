@@ -7,7 +7,7 @@ internal object RobotBlink : LightEffect(
     title = "ROBOT BLINK",
     subtitle = "Learning how to wink",
     glyph = Glyph.LIGHTBULB,
-    order = 390,
+    order = 410,
     blendInMs = 150L,
 ) {
     override suspend fun Lights.play() {

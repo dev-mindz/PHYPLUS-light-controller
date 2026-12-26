@@ -50,6 +50,9 @@ Later versions update normally again.
 - Effects: Roulette plays like the real thing. The ball races around, slows down hop by hop and stays on a random lamp
   for a moment. Every spin has another length and winner.
 - Effects: effects with random numbers (Random flash, Roulette, Campfire and more) play differently on every start.
+- Effects: new tile order. Simple effects come first, effects that look alike sit next to each other, and all effects
+  that switch Multicolor on are together.
+- Effects: HW flash now blinks in the preview and on the lamp tiles too (about 7 times per second).
 - Effects: "Flashes per burst" is greyed out while the running effect does not use it.
 - Effects, Pads and Music: the chosen sound source, Repeat and "Lights off" use the accent color like every chosen
   button. The Multicolor icon has the color of the button's text. The number of a lit pad and the three dots on a

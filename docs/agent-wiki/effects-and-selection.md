@@ -25,8 +25,9 @@ These are the owner's decisions. Do not change them without asking. Tests that p
 - Morse stop: no fade-up. Morse has its own "Lights off" option.
 
 ## Effect grid
-- Order = `Effect` enum order: wig-wag / 3x / stack, color shift / rapid / pulse, sweep / checker /
-  HW flash, then the 8 newer effects, DEMO last. Duplicates on the current grid + mode move to the
+- Order = `Effect` enum order: simple effects first, look-alikes side by side (on/off patterns,
+  strobes, runners, fades, flicker), then every effect with Multicolor in its flags together, DEMO last.
+  No headings or groups on screen (owner 2026-12-26). HW flash blinks at about 7 Hz in the preview only. Duplicates on the current grid + mode move to the
   end (owner 2026-12-16).
 - Colour toggles (owner 2026-12-16): picking an effect / music mode sets Multicolor / Alternate /
   Invert to its `ColorFlags`; hold a toggle = lock. A lock is HARD (owner 2026-12-16): no tap,

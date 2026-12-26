@@ -7,7 +7,7 @@ internal object HailBarrage : LightEffect(
     title = "HAIL BARRAGE",
     subtitle = "Icy pellets rattle hard",
     glyph = Glyph.AC_UNIT,
-    order = 420,
+    order = 710,
     flags = ColorFlags(multicolor = true),
 ) {
     override suspend fun Lights.play() {

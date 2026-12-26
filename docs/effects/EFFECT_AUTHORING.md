@@ -92,7 +92,7 @@ Rules for the file:
 | `title` | yes | Tile title. UPPER CASE, at most 14 characters, unique. `#` is replaced by the flash count (`"#x BURST"` → `"3x BURST"`); the only lower case allowed is `x` right after `#`. |
 | `subtitle` | yes | One short line, at most 26 characters (`#` works here too). |
 | `glyph` | yes | Tile icon, a free one from the list in §8. |
-| `order` | no (500) | Tile position. Built-ins use 10–170, DEMO is 900: use **180–899**. Lower = earlier. |
+| `order` | no (500) | Tile position, 1–899, lower = earlier (DEMO is 900). Put it next to the effects it looks like: 10–99 on/off patterns, 100–199 strobes, 200–299 runners, 300–399 fades, 400–499 flicker. With `ColorFlags(multicolor = true)`: 510–599 simple, 600–699 runners, 700–749 random flashes, 750–809 build-up and bang, 810–899 soft glows. |
 | `flags` | no | `ColorFlags(multicolor = true)` or `ColorFlags(alternate = true)`, and/or `invert = true`: the colour toggles this effect is built around. See §6. |
 | `usesFlashCount` | no (false) | true if you read `flashCount`: changing it restarts the effect. |
 | `blendInMs` | no (0) | Soft effects (fades): glide in from what the lamps showed before over this many ms (700 is typical). Strobes: leave 0. |
@@ -278,7 +278,7 @@ override suspend fun Lights.play() {
 
 1. One file, `Name.kt`, holding `internal object Name : LightEffect(` with the package and import above.
 2. Colours are numbers 0 (yellow) … 100 (white), in-between values included; no RGB anywhere.
-3. Title UPPER CASE (≤ 14), subtitle ≤ 26, a free glyph from §8, `order` a plain number between 180 and 899.
+3. Title UPPER CASE (≤ 14), subtitle ≤ 26, a free glyph from §8, `order` a plain number between 1 and 899 (see §4).
 4. `play()` is a `forever { … }` with at least one `wait()` in every path through it.
 5. Only lamps from `lamps`, `left`, `right`, `row()`, `column()`, `path` and `rings` are lit.
 6. It works on 1×1 (that is also how it looks in Synced mode), with every toggle and at every speed.

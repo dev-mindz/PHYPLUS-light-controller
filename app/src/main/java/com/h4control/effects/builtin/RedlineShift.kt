@@ -7,7 +7,7 @@ internal object RedlineShift : LightEffect(
     title = "REDLINE SHIFT",
     subtitle = "4-gear rev & exhaust pops",
     glyph = Glyph.TRENDING_UP,
-    order = 320,
+    order = 770,
     flags = ColorFlags(multicolor = true),
 ) {
     /** Ramps the lamps up as RPM climbs through one gear. */

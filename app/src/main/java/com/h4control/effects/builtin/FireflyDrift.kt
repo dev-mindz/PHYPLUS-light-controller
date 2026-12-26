@@ -9,7 +9,7 @@ internal object FireflyDrift : LightEffect(
     title = "FIREFLY DRIFT",
     subtitle = "Glowing, drifting away",
     glyph = Glyph.BUBBLE_CHART,
-    order = 460,
+    order = 840,
     blendInMs = 300L,
     flags = ColorFlags(multicolor = true),
 ) {

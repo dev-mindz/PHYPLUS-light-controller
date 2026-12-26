@@ -8,7 +8,7 @@ internal object ThunderStorm : LightEffect(
     title = "THUNDERSTORM",
     subtitle = "Random lightning strikes",
     glyph = Glyph.THUNDERSTORM,
-    order = 410,
+    order = 720,
     flags = ColorFlags(multicolor = true),
 ) {
     /** Computes the grid distance between two lamps for splash strikes. */

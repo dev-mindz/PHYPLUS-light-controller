@@ -7,7 +7,7 @@ internal object WarpJump : LightEffect(
     title = "WARP JUMP",
     subtitle = "Charge, flash & arrive",
     glyph = Glyph.ROCKET_LAUNCH,
-    order = 350,
+    order = 790,
     blendInMs = 200L,
     flags = ColorFlags(multicolor = true),
 ) {

@@ -7,7 +7,7 @@ internal object ArcStart : LightEffect(
     title = "ARC START",
     subtitle = "Cold strike & warm-up",
     glyph = Glyph.HIGHLIGHT,
-    order = 310,
+    order = 750,
     flags = ColorFlags(multicolor = true),
 ) {
     override suspend fun Lights.play() {

@@ -7,7 +7,7 @@ internal object CoinOpAttract : LightEffect(
     title = "COIN ATTRACT",
     subtitle = "Insert coin marquee loop",
     glyph = Glyph.TOLL,
-    order = 260,
+    order = 600,
     flags = ColorFlags(multicolor = true),
 ) {
     override suspend fun Lights.play() {

@@ -9,7 +9,7 @@ internal object InLoveGlow : LightEffect(
     title = "IN LOVE GLOW",
     subtitle = "Warm flutter & embrace",
     glyph = Glyph.WB_TWILIGHT,
-    order = 470,
+    order = 850,
     blendInMs = 450L,
     flags = ColorFlags(multicolor = true),
 ) {

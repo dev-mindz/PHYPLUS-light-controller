@@ -7,7 +7,7 @@ internal object EndlessTunnel : LightEffect(
     title = "ENDLESS TUNNEL",
     subtitle = "No daylight ahead",
     glyph = Glyph.ALL_INCLUSIVE,
-    order = 280,
+    order = 620,
     blendInMs = 350L,
     flags = ColorFlags(multicolor = true),
 ) {

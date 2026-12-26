@@ -27,3 +27,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-24 | update | ui-rules, effects-and-selection | Effects and pads preview on every tile and dot, whatever is connected; taps go through main-screen messages.
 2026-12-26 | update | index | App size on the phone: own baseline profile, uncompressed dex, English only (docs/BASELINE_PROFILE.md).
 2026-12-26 | update | ui-rules | Portrait Effects and Music: pinned colour toggles, settings drop-down.
+2026-12-26 | update | architecture, effects-and-selection | New tile order (simple first, look-alikes together, Multicolor effects together); HW flash blinks in the preview.

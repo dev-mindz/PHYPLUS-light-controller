@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
  * round's colour.
  */
 internal object CruiseStrobe : EffectSpec(
-    title = "CRUISE STROBE", subtitle = "Marker glow + #x flash", glyph = Glyph.FLARE, order = 140,
+    title = "CRUISE STROBE", subtitle = "Marker glow + #x flash", glyph = Glyph.FLARE, order = 520,
     flags = ColorFlags(multicolor = true), usesFlashCount = true,
 ) {
     private const val GLOW = 20f

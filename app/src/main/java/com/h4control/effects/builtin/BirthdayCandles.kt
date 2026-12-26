@@ -7,7 +7,7 @@ internal object BirthdayCandles : LightEffect(
     title = "BIRTHDAY BLOW",
     subtitle = "Warm glow blown out",
     glyph = Glyph.CANDLE,
-    order = 300,
+    order = 860,
     blendInMs = 300L,
     flags = ColorFlags(multicolor = true),
 ) {

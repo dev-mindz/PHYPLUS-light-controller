@@ -7,7 +7,7 @@ internal object Campfire : LightEffect(
     title = "CAMPFIRE",
     subtitle = "Warm crackling embers",
     glyph = Glyph.LOCAL_FIRE_DEPARTMENT,
-    order = 450,
+    order = 340,
     blendInMs = 500L,
     invertible = false,
 ) {

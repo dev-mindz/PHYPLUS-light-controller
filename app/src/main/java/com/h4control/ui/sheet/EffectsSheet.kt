@@ -232,11 +232,13 @@ fun EffectsSheet(
                     BoxWithConstraints(Modifier.weight(1f)) {
                         val room = maxHeight
                         Column(Modifier.fillMaxSize()) {
-                            if (pinned && current.panel != null) {
-                                VGap(Space.M)
+                            val pinnedControls = pinned && current.panel != null
+                            if (pinnedControls) {
+                                VGap(Space.S)
                                 controls(room - ControlHeight - PanelRowHeight - MinListHeight)
                             }
-                            TabBody(current.scrolls, listScroll) {
+                            // Same gap under the preview on every tab, whether the controls are pinned or not.
+                            TabBody(current.scrolls, listScroll, top = if (pinnedControls) Space.M else Space.S) {
                                 if (!pinned && current.panel != null) {
                                     controls(Dp.Infinity)
                                     VGap(Space.M)
@@ -272,7 +274,7 @@ private fun ColumnScope.TabBody(
     scroll: ScrollState,
     bleedStart: Dp = Space.Screen,
     /** Gap above the content. */
-    top: Dp = Space.M,
+    top: Dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!scrolls) {

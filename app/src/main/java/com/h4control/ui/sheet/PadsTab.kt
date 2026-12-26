@@ -73,7 +73,7 @@ internal fun PadsToggles(vm: MainViewModel, landscape: Boolean = false) {
         val padsStrobe by vm.c.engine.padsStrobe.collectAsStateWithLifecycle()
         SpeedSlider(vm, if (padsStrobe) "Strobe speed" else "Strobe speed (strobe off)", top = Space.M, strobe = true, ends = false)
     }
-    VGap(Space.L)
+    VGap(if (landscape) Space.L else Space.S)
 }
 
 @Composable

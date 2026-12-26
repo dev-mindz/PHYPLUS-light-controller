@@ -13,6 +13,7 @@ Later versions update normally again.
 - Effects and Music, phone upright: Multicolor / Alternate / Invert stay in view under the preview while you scroll.
   The settings under them (flashes, per light / synced, speed; for Music sensitivity, hit length, sync delay) fold
   away behind an arrow; the closed row shows the current values. Landscape looks the same as before.
+- Effects, Pads and Music, phone upright: the gaps above and below the row of buttons under the preview are equal.
 - Music: eight new effects. Glow, Beat chase, Beat roulette, Hat sparkle, Double hit, Drop, Color fade and Auto mix,
   which plays all the others in a random order and shows which one is on. Drop dims the lamps in a break and strobes
   when the bass comes back. Bounce is gone: Beat chase does the same on two lamps, and presets with Bounce use it.

@@ -60,6 +60,7 @@ import com.h4control.effects.ColorToggle
 import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectTarget
+import com.h4control.effects.LightEffect
 import com.h4control.effects.MusicMode
 import com.h4control.effects.PreviewFrame
 import com.h4control.effects.Step
@@ -682,6 +683,13 @@ class ScreenshotTest {
         runBlocking { c.assign(0, null).join(); c.assign(1, null).join() }
         await("no lamps") { c.config.value.assignedMacs.isEmpty() }
         assertAllPlay(2)
+        // Every drop-in effect lights the preview and a tile too.
+        for (e in Effect.entries.filter { it.spec is LightEffect }) {
+            main { vm().startEffect(e) }
+            await("${e.name} plays") { c.engine.running.value == e && c.lampView.value.values.any { it.brightness > 0f } }
+            main { vm().stopEffect() }
+            await("${e.name} stopped") { c.fx.engines().isEmpty() }
+        }
         // By hand: tap an effect and look at the preview and the tiles.
         openSheet()
         compose.onNodeWithText("Wig-wag").performClick()

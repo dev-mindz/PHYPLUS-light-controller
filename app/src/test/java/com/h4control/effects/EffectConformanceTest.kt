@@ -121,6 +121,15 @@ class EffectConformanceTest {
         }
     }
 
+    @Test fun multicolorIsVisibleOnEveryDropIn() {
+        // One tile per effect: the Multicolor toggle has to give the other look, so it may never do nothing.
+        for (e in dropIns) for ((r, c) in listOf(1 to 1, 1 to 2, 2 to 2)) {
+            fun colors(opts: Set<String>) = play(e, r, c, EffectMode.INDEPENDENT, opts, DEFAULT_SPEED, ms = 6_000)
+                .filter { it.brightness > 0f }.map { it.lamp to it.color }.toSet()
+            assertTrue("${e.name} on ${r}x$c: Multicolor changes nothing", colors(setOf("multi")) != colors(emptySet()))
+        }
+    }
+
     @Test fun tilesHaveUsableNames() {
         val titles = tiles.map { it.title(8) }
         assertEquals("two effects with the same title: $titles", titles.size, titles.toSet().size)

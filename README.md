@@ -88,6 +88,8 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT. Picking an
   effect sets them to what it is built around (Cruise strobe and Dual tone: Multicolor); hold a toggle
   to lock it, then it keeps its value whatever you pick.
+- Preview and toggles stay in view while you scroll; flashes, per light / synced and speed fold away behind an
+  arrow (phone upright).
 - Effects that look exactly like another one on your grid are greyed out and move to the end.
 - Effects follow each lamp's live colour and brightness; smooth start and stop.
 - Effects run only on the lamps selected on the main screen; deselected lamps keep their own effect,
@@ -105,6 +107,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
   Android Visualizer) or MIC.
 - Modes: Bass flash, Bass pulse, Bounce, Bass + hats (kick yellow, hi-hat white), Split, Level meter.
 - Sensitivity and sync delay (0–500 ms, to match the Bluetooth latency of a car radio).
+- The sliders fold away behind an arrow under the toggles (phone upright).
 - Its own MULTICOLOR / ALTERNATE / INVERT, separate from the effects (like the pads), with the same
   follow-the-mode and hold-to-lock (Bass + hats: Multicolor = kick yellow, hi-hat white).
 

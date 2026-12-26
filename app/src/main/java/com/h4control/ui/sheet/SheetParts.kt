@@ -255,6 +255,9 @@ internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet
     ), height = height)
 }
 
+/** Flash rate of one [periodMs] round, e.g. "6.5 Hz". */
+internal fun hertz(periodMs: Long): String = "${String.format(Locale.US, "%.1f", 1000.0 / periodMs)} Hz"
+
 /** Effect speed; shared by the effects and the pad strobe. */
 @Composable
 internal fun SpeedSlider(
@@ -263,7 +266,7 @@ internal fun SpeedSlider(
     val speed by vm.speed.collectAsStateWithLifecycle()
     // Strobe: one flash = on + off, so the numbers show the real flash rate (as Rapid strobe).
     val period = if (strobe) vm.c.engine.strobeFlashMs(speed) * 2 else vm.c.engine.periodMs(speed)
-    SectionHeader(label, supporting = "${String.format(Locale.US, "%.1f", 1000.0 / period)} Hz · $period ms", top = top)
+    SectionHeader(label, supporting = "${hertz(period)} · $period ms", top = top)
     BeamSlider(
         value = speed,
         onValueChange = { vm.speed.value = it },
@@ -280,7 +283,7 @@ internal fun SpeedRow(vm: MainViewModel) {
         Gap(Space.M)
         BeamSlider(value = speed, onValueChange = { vm.speed.value = it }, modifier = Modifier.weight(1f))
         Text(
-            "${String.format(Locale.US, "%.1f", 1000.0 / vm.c.engine.periodMs(speed))} Hz",
+            hertz(vm.c.engine.periodMs(speed)),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(56.dp),
         )

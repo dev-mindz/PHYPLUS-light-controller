@@ -43,13 +43,33 @@ internal interface SheetTab {
     fun Preview(s: SheetContext) =
         EffectPreviewCard(s.vm, s.cfg.rows, s.cfg.cols, s.preview, s.running, s.hasLights)
 
-    /** The tab's own settings: under the preview in landscape, at the top of the list in portrait. */
+    /** Portrait: controls right under the preview that stay in view while the list scrolls. */
+    @Composable
+    fun ColumnScope.Pinned(s: SheetContext) {}
+
+    /** Portrait: the drop-down under [Pinned], also always in view; null = this tab has none. */
+    val panel: SheetPanel? get() = null
+
+    /**
+     * The tab's own settings: under the preview in landscape (all of them), at the top of the list in
+     * portrait (only what is not in [Pinned] or [panel]).
+     */
     @Composable
     fun ColumnScope.Settings(s: SheetContext, landscape: Boolean)
 
     /** The rest of the tab (tiles, pads …): the right pane in landscape, under the settings in portrait. */
     @Composable
     fun ColumnScope.Body(s: SheetContext, landscape: Boolean)
+}
+
+/** The settings of a tab that fold away in portrait (see [SettingsPanel]). */
+internal interface SheetPanel {
+    /** The current values in short, on the row that opens and closes the panel. */
+    @Composable
+    fun summary(s: SheetContext): String
+
+    @Composable
+    fun ColumnScope.Content(s: SheetContext)
 }
 
 /** The sheet's tabs, in order. A new tab = a new [SheetTab] object + one entry here. */

@@ -41,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -70,6 +71,7 @@ import com.h4control.ui.VGap
 import com.h4control.ui.card
 import com.h4control.ui.icon
 import com.h4control.ui.twoPane
+import kotlinx.coroutines.flow.update
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,7 +137,8 @@ fun EffectsSheet(
             val ctx = SheetContext(vm, cfg, preview, running, hasLights, multicolor, onEditCustom, onStartMusic)
             // The same preview card, same size and place, on every tab. It never scrolls.
             val previewCard: @Composable () -> Unit = { current.Preview(ctx) }
-            // The tab's own settings: under the preview in landscape, at the top of the list in portrait.
+            // The tab's own settings: under the preview in landscape. In portrait the rest of them, after
+            // what is pinned and in the drop-down, is at the top of the list.
             val side: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape -> with(current) { Settings(ctx, landscape) } }
             val main: @Composable ColumnScope.(landscape: Boolean) -> Unit = { landscape -> with(current) { Body(ctx, landscape) } }
             // Stays on the current tab. On Pads the pads stay ready after the reset.
@@ -171,6 +174,7 @@ fun EffectsSheet(
             // are different layouts) keeps where you were.
             val tabScrolls = remember { mutableMapOf<Int, ScrollState>() }
             val sideScrolls = remember { mutableMapOf<Int, ScrollState>() }
+            val panelScrolls = remember { mutableMapOf<Int, ScrollState>() }
             val listScroll = tabScrolls.getOrPut(tab) { ScrollState(0) }
             val sideScroll = sideScrolls.getOrPut(tab) { ScrollState(0) }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
@@ -203,9 +207,44 @@ fun EffectsSheet(
                 } else Column(Modifier.fillMaxSize()) {
                     VGap(Space.M)
                     previewCard()
-                    TabBody(current.scrolls, listScroll) {
-                        side(false)
-                        main(false)
+                    // The tab's toggles and its settings drop-down: in view while the list scrolls. A window
+                    // too low for that (split screen) scrolls them along with the list.
+                    val pinned = this@BoxWithConstraints.maxHeight >= MinPinnedHeight
+                    val controls: @Composable ColumnScope.(room: Dp) -> Unit = { room ->
+                        val panel = current.panel
+                        with(current) { Pinned(ctx) }
+                        if (panel != null) {
+                            VGap(Space.S)
+                            // Keyed on the tab: another tab's panel is not this one opening or closing.
+                            key(tab) {
+                                val open by vm.openPanels.collectAsStateWithLifecycle()
+                                SettingsPanel(
+                                    current.label,
+                                    panel.summary(ctx),
+                                    open = current.label in open,
+                                    onToggle = { vm.openPanels.update { if (current.label in it) it - current.label else it + current.label } },
+                                    room = room,
+                                    scroll = panelScrolls.getOrPut(tab) { ScrollState(0) },
+                                ) { with(panel) { Content(ctx) } }
+                            }
+                        }
+                    }
+                    BoxWithConstraints(Modifier.weight(1f)) {
+                        val room = maxHeight
+                        Column(Modifier.fillMaxSize()) {
+                            if (pinned && current.panel != null) {
+                                VGap(Space.M)
+                                controls(room - ControlHeight - PanelRowHeight - MinListHeight)
+                            }
+                            TabBody(current.scrolls, listScroll) {
+                                if (!pinned && current.panel != null) {
+                                    controls(Dp.Infinity)
+                                    VGap(Space.M)
+                                }
+                                side(false)
+                                main(false)
+                            }
+                        }
                     }
                     VGap(Space.M)
                     stop()
@@ -259,6 +298,12 @@ private fun ColumnScope.TabBody(
         }
     }
 }
+
+/** Portrait: lower than this (split screen) nothing but the preview stays pinned. */
+private val MinPinnedHeight = 480.dp
+
+/** What an open settings drop-down leaves for the list under it: a row of tiles, its title and the gaps. */
+private val MinListHeight = 156.dp
 
 /** Draws wider than the parent by [start] and [end], to reach the edge past the parent's padding. */
 private fun Modifier.bleed(start: Dp, end: Dp) = layout { measurable, constraints ->

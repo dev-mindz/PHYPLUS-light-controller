@@ -15,7 +15,11 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   errors/status always show. Gesture tips = one-time dialog.
 - Choice rows = connected button groups (`BeamToggleGroup`); tile grids = standard button groups.
 - Lamp preview card (88 dp, 76 dp in landscape) pinned at the top of every tab.
-- Scroll divider under that card: full width, edge to edge like the tab row line (owner 2026-12-23). In landscape
+- Portrait, Effects and Music (owner 2026-12-26): the colour toggles are pinned under the preview
+  (`SheetTab.Pinned`) and the other settings fold away in a `SettingsPanel` below them (`SheetTab.panel`), closed at
+  first, state per tab in `MainViewModel.openPanels`. Open, it leaves a row of tiles free and scrolls inside when
+  there is no room; under 480 dp (split screen) all of it scrolls with the list. Landscape keeps its two panes.
+- Scroll divider under the pinned part: full width, edge to edge like the tab row line (owner 2026-12-23). In landscape
   it starts at the right pane. Music sliders in order: Sensitivity, Hit length, Sync delay.
 - Same line under the title bar (or Debug's tabs) of Settings, Debug and the effect editor: `ScrollEdge(scroll)`
   in `Design.kt`, only visible once scrolled.

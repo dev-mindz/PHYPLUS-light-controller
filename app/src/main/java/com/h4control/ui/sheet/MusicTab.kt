@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
@@ -79,12 +80,17 @@ internal fun MusicPreviewCard(
     }
 }
 
+/** Music mode's own Multicolor / Alternate / Invert (independent of the effects tab, like the pads). */
+@Composable
+private fun MusicToggles(vm: MainViewModel) =
+    ColorToggles(vm.c.engine.musicToggles) { t, on -> vm.setMusicToggle(t, on) }
+
 /**
- * Right under the preview in both orientations: colour toggles and sound source at the pads' button
- * height (ControlHeight), then the start / stop button.
+ * Under the preview: colour toggles (portrait: these stay pinned above the list, [toggles] = false)
+ * and sound source at the pads' button height (ControlHeight), then the start / stop button.
  */
 @Composable
-internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInput.Source) -> Unit) {
+internal fun MusicSource(vm: MainViewModel, running: Effect?, toggles: Boolean, onStart: (MusicInput.Source) -> Unit) {
     val c = vm.c
     val source by c.musicSource.collectAsStateWithLifecycle()
     val status by c.music.status.collectAsStateWithLifecycle()
@@ -92,14 +98,13 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
     status?.takeIf { on }?.let {
         SupportingText(it, Modifier.padding(bottom = Space.S), color = MaterialTheme.colorScheme.error, always = true)
     }
-    // Music mode's own Multicolor / Alternate / Invert (independent of the effects tab, like the pads).
-    ColorToggles(vm.c.engine.musicToggles) { t, on -> vm.setMusicToggle(t, on) }
+    if (toggles) MusicToggles(vm)
     SupportingText(
         "Multicolor: every kick swaps white / yellow. Alternate: color swaps every kick for all lights. " +
             "Invert: lights stay on and the beat switches them off.",
-        Modifier.padding(top = Space.S),
+        Modifier.padding(top = if (toggles) Space.S else 0.dp),
     )
-    VGap(Space.M)
+    if (toggles || showHints()) VGap(Space.M)
     BeamSegmented(
         listOf("Phone audio", "Microphone"),
         if (source == MusicInput.Source.PHONE) 0 else 1,
@@ -128,16 +133,14 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, onStart: (MusicInp
 internal fun MusicTab(
     vm: MainViewModel,
     running: Effect?,
-    /** True when the mode tiles are the first thing in their pane (landscape). */
-    first: Boolean = false,
+    /** The mode tiles are the first thing in their pane and the sliders follow them (portrait: [MusicPanel]). */
+    landscape: Boolean,
 ) {
     val c = vm.c
     val mode by c.engine.musicMode.collectAsStateWithLifecycle()
-    val delayMs by c.musicDelayMs.collectAsStateWithLifecycle()
-    val sens by c.musicSensitivity.collectAsStateWithLifecycle()
 
     // Modes
-    SectionHeader("Mode", top = if (first) 0.dp else Space.XL)
+    SectionHeader("Mode", top = if (landscape) 0.dp else Space.XL)
     MusicMode.entries.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = Space.Gutter), horizontalArrangement = Arrangement.spacedBy(Space.Gutter)) {
             row.forEach { m ->
@@ -175,20 +178,32 @@ internal fun MusicTab(
         }
     }
 
-    SectionHeader("Sensitivity", supporting = "${(sens * 100).toInt()}%")
+    if (landscape) {
+        MusicSliders(vm, gap = Space.XL)
+        VGap(Space.L)
+    }
+}
+
+/** Sensitivity, hit length and sync delay; [gap] = the room above each title, [top] above the first one. */
+@Composable
+private fun MusicSliders(vm: MainViewModel, gap: Dp, top: Dp = gap) {
+    val c = vm.c
+    val delayMs by c.musicDelayMs.collectAsStateWithLifecycle()
+    val sens by c.musicSensitivity.collectAsStateWithLifecycle()
+    SectionHeader("Sensitivity", supporting = "${(sens * 100).toInt()}%", top = top)
     BeamSlider(value = sens, onValueChange = { c.setMusicSensitivity(it) })
     SupportingText("Higher = reacts to softer beats too.")
 
     // Hit length: how long the lights stay on after a bass hit (flash modes).
     val hitMs by c.engine.musicHitMs.collectAsStateWithLifecycle()
-    SectionHeader("Hit length", supporting = "${hitMs.toInt()} ms")
+    SectionHeader("Hit length", supporting = "${hitMs.toInt()} ms", top = gap)
     BeamSlider(
         value = hitMs, onValueChange = { c.setMusicHitMs((it / 10).roundToInt() * 10f) },
         valueRange = 60f..800f,
     )
     SupportingText("How long the lights stay on after a bass hit (Bass flash, Bounce, Bass + hats).")
 
-    SectionHeader("Sync delay", supporting = "$delayMs ms")
+    SectionHeader("Sync delay", supporting = "$delayMs ms", top = gap)
     BeamSlider(
         value = delayMs.toFloat(), onValueChange = { c.setMusicDelay((it / 10).toInt() * 10) },
         valueRange = 0f..500f,
@@ -196,7 +211,21 @@ internal fun MusicTab(
     SupportingText(
         "Lights ahead of the music? Bluetooth radios play late: slide right until the flash lands on the kick (often 150–300 ms).",
     )
-    VGap(Space.L)
+}
+
+/** Portrait: the sliders fold away under the toggles. */
+private object MusicPanel : SheetPanel {
+    @Composable
+    override fun summary(s: SheetContext): String {
+        val c = s.vm.c
+        val sens by c.musicSensitivity.collectAsStateWithLifecycle()
+        val hitMs by c.engine.musicHitMs.collectAsStateWithLifecycle()
+        val delayMs by c.musicDelayMs.collectAsStateWithLifecycle()
+        return "Sens ${(sens * 100).toInt()}% · Hit ${hitMs.toInt()} ms · Sync $delayMs ms"
+    }
+
+    @Composable
+    override fun ColumnScope.Content(s: SheetContext) = MusicSliders(s.vm, gap = Space.S, top = 0.dp)
 }
 
 /** Horizontal level bar; the dot lights up briefly on every detected hit. */
@@ -232,9 +261,15 @@ internal object MusicSheetTab : SheetTab {
     @Composable
     override fun Preview(s: SheetContext) = MusicPreviewCard(s.vm, s.cfg.rows, s.cfg.cols, s.preview, s.running)
 
-    @Composable
-    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) = MusicSource(s.vm, s.running, s.onStartMusic)
+    override val panel: SheetPanel = MusicPanel
 
     @Composable
-    override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = MusicTab(s.vm, s.running, first = landscape)
+    override fun ColumnScope.Pinned(s: SheetContext) = MusicToggles(s.vm)
+
+    @Composable
+    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) =
+        MusicSource(s.vm, s.running, toggles = landscape, s.onStartMusic)
+
+    @Composable
+    override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = MusicTab(s.vm, s.running, landscape)
 }

@@ -255,7 +255,81 @@ class ScreenshotTest {
         shot("effects")
         // Checks: the tiles further down, every one with its own icon.
         compose.onNodeWithText("Demo").performScrollTo()
+        compose.onNodeWithText("Multicolor").assertIsDisplayed()
+        compose.onNodeWithContentDescription(" settings:", substring = true).assertIsDisplayed()
         shot("check-effects-scrolled")
+    }
+
+    /** Opens or closes the settings drop-down of a sheet tab (portrait). */
+    private fun togglePanel() {
+        compose.onNodeWithContentDescription(" settings:", substring = true).performClick()
+        settle()
+    }
+
+    /**
+     * Portrait: with the drop-down open its settings are all in view without scrolling (except with a large
+     * font), and a row of tiles still fits under it. It stays open per tab while the app is open.
+     */
+    private fun assertPanelFits(name: String, scrolls: Boolean = false) {
+        launch()
+        openSheet()
+        compose.onNodeWithText("Effect speed").assertDoesNotExist()
+        togglePanel()
+        fun bounds(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+        val stop = compose.onNodeWithText("Stop effects", substring = true)
+        fun assertRoom(tileText: String) {
+            compose.onNodeWithText(tileText).performScrollTo()
+            settle()
+            val t = compose.onNodeWithText(tileText).fetchSemanticsNode()
+            assertEquals("$tileText is cut off", t.size.height.toFloat(), t.boundsInRoot.height, 1f)
+            assertTrue(t.boundsInRoot.bottom <= stop.fetchSemanticsNode().boundsInRoot.top)
+        }
+        if (!scrolls) for (t in listOf("Per light", "Effect speed", "Fast")) compose.onNodeWithText(t).assertIsDisplayed()
+        shot("check-effects-open-$name")
+        assertRoom("Wig-wag")
+        compose.onNodeWithText("Music").performClick()
+        settle()
+        compose.onNodeWithText("Sync delay").assertDoesNotExist() // every tab has its own
+        togglePanel()
+        if (!scrolls) for (t in listOf("Sensitivity", "Hit length", "Sync delay")) compose.onNodeWithText(t).assertIsDisplayed()
+        shot("check-music-open-$name")
+        assertRoom("Split")
+        compose.onNodeWithText("Effects").performClick()
+        settle()
+        assertTrue(bounds("Effect speed").height > 0f || scrolls)
+        togglePanel()
+        compose.onNodeWithText("Effect speed").assertDoesNotExist()
+    }
+
+    // The owner's phones, a small one, and a small one with a large font.
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    @Test fun panelFitsS21() = assertPanelFits("s21")
+
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun panelFitsS9() = assertPanelFits("s9")
+
+    @Config(qualifiers = "w320dp-h600dp-xhdpi", fontScale = 1.5f)
+    @Test fun panelSmallPhoneLargeFont() = assertPanelFits("small", scrolls = true)
+
+    // Split screen: too low to pin the toggles, so everything under the preview scrolls.
+    @Config(qualifiers = "w360dp-h420dp-xhdpi")
+    @Test fun panelSplitScreen() {
+        launch()
+        // The button is below the edge of this low window, so no touch.
+        compose.onNodeWithText("Effects & strobe", substring = true).performSemanticsAction(SemanticsActions.OnClick)
+        settle()
+        shot("check-effects-split-screen")
+        compose.onNodeWithText("Wig-wag").performScrollTo().assertIsDisplayed()
+    }
+
+    // Hold = lock, also in the pinned bar.
+    @Test fun holdLocksPinnedToggle() {
+        launch()
+        openSheet()
+        compose.onNodeWithText("Demo").performScrollTo()
+        compose.onNodeWithText("Alternate").performTouchInput { longClick() }
+        await("locked") { ColorToggle.ALTERNATE in c.engine.effectToggles.locked.value }
+        main { c.engine.effectToggles.toggleLock(ColorToggle.ALTERNATE) }
     }
 
     // Landscape (phone on its side): checks the 640 dp max width and how the sheet fits.
@@ -793,6 +867,7 @@ class ScreenshotTest {
     @Test fun flashesPerBurst() {
         launch()
         openSheet()
+        togglePanel()
         val more = compose.onNodeWithContentDescription("More")
         more.assertIsEnabled()
         for ((e, on) in listOf(Effect.WIG_WAG to false, Effect.STACK to true)) {
@@ -839,8 +914,9 @@ class ScreenshotTest {
         }
         runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.MUSIC } } }
         shot("music")
-        // Scrolled: the divider under the preview runs from edge to edge.
-        compose.onNodeWithText("Sync delay").performScrollTo()
+        // Scrolled: the preview, the toggles and the drop-down stay, the divider runs from edge to edge.
+        compose.onNodeWithText("Split").performScrollTo()
+        compose.onNodeWithText("Multicolor").assertIsDisplayed()
         shot("check-music-scrolled")
     }
 

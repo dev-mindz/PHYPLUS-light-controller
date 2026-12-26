@@ -78,6 +78,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Last tab of the Effects sheet, so reopening it comes back there. */
     val sheetTab = MutableStateFlow(0)
 
+    /** Labels of the sheet tabs whose settings drop-down is open (portrait); kept while the app is open. */
+    val openPanels = MutableStateFlow(emptySet<String>())
+
     /** The lamp selected last (or the last one deselected): the sliders show it when nothing is selected. */
     private var lastSelected = 0
 

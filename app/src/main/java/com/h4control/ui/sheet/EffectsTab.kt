@@ -79,8 +79,8 @@ import com.h4control.ui.icon
 import com.h4control.ui.showHints
 
 /**
- * Effect settings, right under the preview in both orientations (no card of their own, like the
- * pads toggles): colour toggles, flashes per burst, per light / synced and the effect speed.
+ * Effect settings in landscape, right under the preview (no card of their own, like the pads
+ * toggles; portrait: the toggles stay pinned and the rest is in [EffectPanel]): colour toggles, flashes per burst, per light / synced and the effect speed.
  */
 @Composable
 internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean, running: Effect?) {
@@ -88,7 +88,7 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean, running: Eff
     val count by vm.flashCount.collectAsStateWithLifecycle()
     val invert by vm.invert.collectAsStateWithLifecycle()
     val alternate by vm.alternate.collectAsStateWithLifecycle()
-    // Landscape: everything up to the speed slider must fit without scrolling, so a lower pane gets
+    // Everything up to the speed slider must fit without scrolling, so a lower pane gets
     // smaller gaps, and on a very low screen the speed goes on one line.
     val room = LocalSettingsRoom.current
     val gap = when {
@@ -96,16 +96,38 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean, running: Eff
         room >= 212.dp -> Space.XS
         else -> 2.dp
     }
-    // Same button height as the pads toggles (ControlHeight).
+    EffectToggles(vm)
+    ToggleHints(multicolor, alternate, invert)
+    VGap(gap)
+    FlashCount(vm, count, running)
+    VGap(gap)
+    EffectModeChoice(vm, mode)
+    when {
+        room >= 264.dp -> SpeedSlider(vm, top = Space.M)
+        room >= 212.dp -> SpeedSlider(vm, top = Space.S, ends = false)
+        else -> SpeedRow(vm)
+    }
+}
+
+/** Same button height as the pads toggles (ControlHeight). */
+@Composable
+private fun EffectToggles(vm: MainViewModel) =
     ColorToggles(vm.c.engine.effectToggles) { t, on -> vm.setEffectToggle(t, on) }
+
+/** What the toggles that are on do (debug mode only). */
+@Composable
+private fun ToggleHints(multicolor: Boolean, alternate: Boolean, invert: Boolean) {
     val hint = listOfNotNull(
         "Multicolor: every flash swaps white / yellow.".takeIf { multicolor },
         "Alternate: every round swaps color (yellow round, then white round).".takeIf { alternate },
         "Invert: lamps stay on and the effect flashes them OFF.".takeIf { invert },
     )
     hint.forEach { SupportingText(it, Modifier.padding(top = Space.S), color = H4.Accent) }
-    VGap(gap)
-    // Greyed out while an effect runs that has no bursts.
+}
+
+/** Flashes per burst: greyed out while an effect runs that has no bursts. */
+@Composable
+private fun FlashCount(vm: MainViewModel, count: Int, running: Effect?) {
     val counts = usesFlashCount(running)
     val scheme = MaterialTheme.colorScheme
     val faded = scheme.onSurface.copy(alpha = 0.38f)
@@ -120,17 +142,40 @@ internal fun EffectSettings(vm: MainViewModel, multicolor: Boolean, running: Eff
             valueColor = if (counts) scheme.primary else faded,
         )
     }
-    VGap(gap)
+}
+
+@Composable
+private fun EffectModeChoice(vm: MainViewModel, mode: EffectMode) {
     BeamSegmented(
         listOf("Per light", "Synced"),
         if (mode == EffectMode.INDEPENDENT) 0 else 1,
         Modifier.fillMaxWidth(),
         height = ControlHeight,
     ) { vm.setMode(if (it == 0) EffectMode.INDEPENDENT else EffectMode.SYNCHRONIZED) }
-    when {
-        room >= 264.dp -> SpeedSlider(vm, top = Space.M)
-        room >= 212.dp -> SpeedSlider(vm, top = Space.S, ends = false)
-        else -> SpeedRow(vm)
+}
+
+/** Portrait: flashes per burst, per light / synced and the speed fold away under the toggles. */
+private object EffectPanel : SheetPanel {
+    @Composable
+    override fun summary(s: SheetContext): String {
+        val mode by s.vm.mode.collectAsStateWithLifecycle()
+        val count by s.vm.flashCount.collectAsStateWithLifecycle()
+        val speed by s.vm.speed.collectAsStateWithLifecycle()
+        return listOfNotNull(
+            (if (count == 1) "1 flash" else "$count flashes").takeIf { usesFlashCount(s.running) },
+            if (mode == EffectMode.INDEPENDENT) "Per light" else "Synced",
+            hertz(s.vm.c.engine.periodMs(speed)),
+        ).joinToString(" · ")
+    }
+
+    @Composable
+    override fun ColumnScope.Content(s: SheetContext) {
+        val mode by s.vm.mode.collectAsStateWithLifecycle()
+        val count by s.vm.flashCount.collectAsStateWithLifecycle()
+        FlashCount(s.vm, count, s.running)
+        VGap(Space.S)
+        EffectModeChoice(s.vm, mode)
+        SpeedSlider(s.vm, top = Space.M)
     }
 }
 
@@ -151,13 +196,11 @@ internal fun EffectsTab(
     running: Effect?,
     customs: List<CustomEffect>,
     onEditCustom: (String?) -> Unit,
-    /** True when the tiles are the first thing in their pane (landscape). */
-    first: Boolean = false,
 ) {
     val mode by vm.mode.collectAsStateWithLifecycle()
     val count by vm.flashCount.collectAsStateWithLifecycle()
     val runningCustomId by vm.runningCustomId.collectAsStateWithLifecycle()
-    SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed", top = if (first) 0.dp else Space.XL)
+    SectionHeader("Effects", hint = "Tap = on / off · hold = while pressed", top = 0.dp)
 
     // Every built-in effect, DEMO last; the ones that look exactly like another one on this grid
     // come last and are greyed out (still tappable).
@@ -360,12 +403,26 @@ internal object EffectsSheetTab : SheetTab {
     override val label = "Effects"
     override fun owns(running: Effect, padMode: Boolean) = !padMode && running != Effect.MUSIC && running != Effect.MORSE
 
+    override val panel: SheetPanel = EffectPanel
+
     @Composable
-    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) = EffectSettings(s.vm, s.multicolor, s.running)
+    override fun ColumnScope.Pinned(s: SheetContext) = EffectToggles(s.vm)
+
+    @Composable
+    override fun ColumnScope.Settings(s: SheetContext, landscape: Boolean) {
+        if (landscape) {
+            EffectSettings(s.vm, s.multicolor, s.running)
+        } else if (showHints()) {
+            val alternate by s.vm.alternate.collectAsStateWithLifecycle()
+            val invert by s.vm.invert.collectAsStateWithLifecycle()
+            ToggleHints(s.multicolor, alternate, invert)
+            VGap(Space.S)
+        }
+    }
 
     @Composable
     override fun ColumnScope.Body(s: SheetContext, landscape: Boolean) = EffectsTab(
         s.vm, s.cfg.rows, s.cfg.cols, s.running, s.cfg.customEffects,
-        s.onEditCustom, first = landscape,
+        s.onEditCustom,
     )
 }

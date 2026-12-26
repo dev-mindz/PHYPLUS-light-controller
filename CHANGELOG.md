@@ -41,6 +41,9 @@ Later versions update normally again.
   the struck-through bulb, the delete question says what happens to presets, and wrapped chips are 8 dp apart.
 - Effects: Random flash is really random. On two lamps it just went left, right, left. Now any lamp can come, also the
   same one again, with random pauses, double and triple strobes and now and then a wild burst.
+- Effects: 25 new effects, from Heartbeat and Campfire to Thunderstorm and Redline shift. They were picked from 184
+  ideas so that each one moves differently. Each is one tile: Multicolor on gives the two-colour look, off the
+  lamps' own colour.
 - Effects: "Flashes per burst" is greyed out while the running effect does not use it.
 - Effects, Pads and Music: the chosen sound source, Repeat and "Lights off" use the accent color like every chosen
   button. The Multicolor icon has the color of the button's text. The number of a lit pad and the three dots on a

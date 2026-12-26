@@ -212,4 +212,4 @@ fun displayName(s: String): String =
     else s.split(" ").joinToString(" ") { w -> if (w in ABBREVIATIONS) w else w.lowercase() }
         .replaceFirstChar { it.uppercase() }
 
-private val ABBREVIATIONS = setOf("SOS", "HW", "BLE", "LED", "PIN", "MAC")
+private val ABBREVIATIONS = setOf("SOS", "HW", "BBQ", "BLE", "LED", "PIN", "MAC")

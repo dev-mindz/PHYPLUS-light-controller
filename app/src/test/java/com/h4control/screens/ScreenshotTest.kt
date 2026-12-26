@@ -61,6 +61,8 @@ import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.LightEffect
+import com.h4control.effects.ColorFlags
+import com.h4control.effects.DEFAULT_HIT_MS
 import com.h4control.effects.MusicMode
 import com.h4control.effects.PreviewFrame
 import com.h4control.effects.Step
@@ -139,6 +141,12 @@ class ScreenshotTest {
         BeamColors.accent = DefaultAccent
         // Stop this test's background work so it cannot fail the next test.
         val _ = runCatching { runBlocking { c.engine.stop(fade = false) } }
+        // The screen keeps the controller of the first test, so its music settings go back by hand.
+        if (::c.isInitialized) c.engine.run {
+            musicMode.value = MusicMode.BASS_FLASH
+            musicHitMs.value = DEFAULT_HIT_MS
+            musicToggles.follow(ColorFlags())
+        }
         // This test's own Application controller is unused by the screen: stop it.
         val own = ApplicationProvider.getApplicationContext<H4App>().controller
         // Music/Morse/speed settings live in a DataStore that outlives the test: start the next

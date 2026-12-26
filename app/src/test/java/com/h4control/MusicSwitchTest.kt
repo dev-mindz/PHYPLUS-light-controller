@@ -82,7 +82,8 @@ class MusicSwitchTest {
 
     @After fun tearDown() {
         c.music.stop()
-        runBlocking { c.prefs.clear() } // the settings outlive the test: no music mode left for the screenshots
+        // The settings store outlives the test: Bass pulse must not leak into ScreenshotTest.
+        runBlocking { c.prefs.clear() }
         c.scope.cancel()
         ShadowAudioRecord.clearSource()
     }

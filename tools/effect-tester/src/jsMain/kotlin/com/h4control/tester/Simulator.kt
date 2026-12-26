@@ -9,6 +9,7 @@ import com.h4control.effects.EffectMode
 import com.h4control.effects.EffectOutput
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.EffectsEngine
+import com.h4control.effects.Lights
 import com.h4control.effects.duplicateEffectOf
 import com.h4control.effects.effectTiles
 import kotlinx.coroutines.CoroutineExceptionHandler

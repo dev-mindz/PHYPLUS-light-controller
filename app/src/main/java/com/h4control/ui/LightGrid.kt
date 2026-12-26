@@ -254,9 +254,14 @@ private fun LightTile(
 @Composable
 private fun LampBulb(on: Boolean, tint: Color, assigned: Boolean, size: Dp) {
     val lens = H4.LampPanel
+    val offAlpha = when {
+        lens != Color.Transparent -> if (assigned) 0.9f else 0.6f // the dark lens needs a lighter icon
+        assigned -> 0.7f
+        else -> 0.3f
+    }
     Icon(
         if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
-        tint = if (on) tint else H4.LampOffIcon.copy(alpha = if (assigned) 0.7f else 0.3f),
+        tint = if (on) tint else H4.LampOffIcon.copy(alpha = offAlpha),
         modifier = Modifier.size(size)
             .drawBehind { if (lens != Color.Transparent) drawCircle(lens, this.size.minDimension * if (size < 20.dp) SMALL_LENS else LENS) },
     )

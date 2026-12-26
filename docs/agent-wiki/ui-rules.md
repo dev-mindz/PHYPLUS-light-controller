@@ -12,7 +12,8 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
     `H4.lampInk` for icons, `H4.selectedLamp` / `litPad` for tiles. All of them do nothing extra in the dark theme.
   - Dark app on a phone in light mode: `StatusBarShade` (`ui/SystemBars.kt`), a smoky white that fades into the app behind
     the dark status bar icons. The owner's wish; not a hard bar. A new full-screen dialog window calls `applyDialogBars`.
-  - The first frame waits for the stored theme (`holdFirstFrame`). `uiMode` is in `configChanges`: no restart.
+  - The first frame waits for the stored theme (`holdFirstFrame`), and the screens are only built after it is
+    set (`colorsSet`): M3 buttons and the top bar animate from the colour they were first built with. `uiMode` is in `configChanges`: no restart.
 - Flat M3 fills: no glows, no gradients (except `StatusBarShade` and the hold sliders).
 - No emoji or unicode glyphs as icons: Material Symbols Rounded via `Sym.X` in `ui/Symbols.kt`
   (built from google/material-design-icons path data; check each file's viewport).

@@ -86,6 +86,7 @@ import com.h4control.ui.sheet.EffectsSheet
 import com.h4control.ui.shareTouches
 import com.h4control.ui.twoPane
 import com.h4control.update.UpdateNotification
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The full screens; the effects sheet and the editor slide in over [MAIN]. */
@@ -180,10 +181,17 @@ class MainActivity : ComponentActivity() {
                 if (!themeCfg.loaded) return@LaunchedEffect
                 BeamColors.accent = themeCfg.accent?.let { Color(it) } ?: DefaultAccent
                 BeamColors.theme = themeCfg.theme
+                colorsSet = true
                 withFrameNanos { } // the frame that is drawn with these colours
                 colorsReady = true
             }
+            LaunchedEffect(Unit) {
+                delay(MAX_HOLD_MS)
+                colorsSet = true
+            }
             LaunchedEffect(BeamColors.theme, BeamColors.phoneDark) { applySystemBars() }
+            // Buttons and the top bar fade to a new colour, so they must not exist before the stored one is set.
+            if (!colorsSet) return@setContent
             H4Theme {
                 // Bluetooth on/off for the banner: the system says when the adapter state changes
                 // (also while the app is in the background), so no polling is needed.
@@ -213,6 +221,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The stored accent and theme are set (or took too long): the screens may be built. */
+    private var colorsSet by mutableStateOf(false)
+
     /** The stored accent and theme are on screen. */
     private var colorsReady = false
 
@@ -222,7 +233,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun holdFirstFrame() {
         val content = findViewById<View>(android.R.id.content)
-        val latest = SystemClock.uptimeMillis() + 1_000
+        val latest = SystemClock.uptimeMillis() + MAX_HOLD_MS
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
                 if (!colorsReady && SystemClock.uptimeMillis() < latest) return false
@@ -431,6 +442,11 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private companion object {
+        /** Longest wait for the settings before the app opens anyway. */
+        const val MAX_HOLD_MS = 1_000L
     }
 
     @Composable

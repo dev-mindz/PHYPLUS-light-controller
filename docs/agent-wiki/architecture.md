@@ -51,6 +51,9 @@ Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl
 
 ## Audio (`audio/`)
 - `MusicInput` uses `android.media.audiofx.Visualizer` (session 0). Never MediaProjection.
+- Capture and effect belong together: music mode on = one `MusicInput.capture`. The collector in
+  `LightController.init` ends a capture nobody uses, but never while a start still waits
+  (`EffectsEngine.startsWaiting`) and only that one capture (`music.stop(only)`), so a quick off / on survives.
 - `AudioAnalyzer` turns frames into hits (`AudioAnalyzerTest`).
 
 ## UI (`ui/`)

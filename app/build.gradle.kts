@@ -84,7 +84,8 @@ android {
                     it.systemProperty("screenshots.dir", rootProject.file("docs/screenshots").absolutePath)
                     it.maxHeapSize = "2g"
                 } else {
-                    it.exclude("**/ScreenshotTest*") // slow, downloads Android framework jars
+                    // Robolectric: slow, downloads Android framework jars.
+                    it.exclude("**/ScreenshotTest*", "**/MusicSwitchTest*")
                 }
             }
         }

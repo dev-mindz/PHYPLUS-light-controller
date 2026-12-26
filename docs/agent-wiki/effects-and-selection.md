@@ -21,6 +21,7 @@ These are the owner's decisions. Do not change them without asking. Tests that p
 
 ## Stop and panic
 - Stop ends all effects and stays on the current tab; UI updates instantly.
+- Off / on quickly: the last tap wins. A start during the stop fade cuts that fade short.
 - Panic = TRIPLE tap: always stops everything and resends solid to all lamps.
 - Morse stop: no fade-up. Morse has its own "Lights off" option.
 

@@ -121,7 +121,7 @@ class PresetManager(private val ctl: LightController) {
         val mainIsMusic = main?.effect == Effect.MUSIC.name
         val source = if (!mainIsMusic) null
         else enumOrNull<MusicInput.Source>(main.musicSource) ?: ctl.musicSource.value
-        val listening = source != null && ctl.music.source.value == source
+        val listening = source != null && ctl.music.source.value == source && ctl.musicOn
         if (source != null) {
             ctl.setMusicSource(source)
             if (!listening && ctl.music.source.value != null) ctl.music.stop()

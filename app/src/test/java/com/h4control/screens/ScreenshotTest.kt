@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.get
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -569,8 +570,8 @@ class ScreenshotTest {
         launch()
         compose.onNodeWithText("Scan", substring = true, ignoreCase = true).performClick()
         settle()
-        // The last switch on the page.
-        val switch = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).onLast()
+        // The switches from top to bottom: Show all, Debug mode, Check once a day, Test versions.
+        val switch = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))[1]
         switch.performScrollTo()
         settle()
         val before = switch.fetchSemanticsNode().positionInRoot.y

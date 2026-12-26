@@ -14,4 +14,4 @@ How to maintain it: `.claude/skills/llm-wiki/SKILL.md`. Not the public GitHub wi
 
 Other sources (raw, do not copy into the wiki, link instead): `CLAUDE.md` (branch, version and
 release rules), `docs/BLE_PROTOCOL.md`, `docs/BLE_PROTOCOL_KINGTO.md`, `docs/MD3_AUDIT.md`,
-`CHANGELOG.md`, `README.md`.
+`CHANGELOG.md`, `README.md`, `docs/BASELINE_PROFILE.md` (app size on the phone, how the profile is recorded).

@@ -17,7 +17,27 @@ import java.util.concurrent.atomic.AtomicLong
 object BleLog {
     enum class Kind { TX, RX, CONN, SCAN, ERR, INFO }
 
-    data class Entry(val seq: Long, val time: Long, val mac: String?, val kind: Kind, val msg: String)
+    /**
+     * One log line. A frame keeps only its bytes: strobes log ~100 frames per second and hardly any
+     * line is ever read, so the text is made when somebody looks at it.
+     */
+    class Entry internal constructor(
+        val seq: Long, val time: Long, val mac: String?, val kind: Kind,
+        private val text: String?, private val frame: ByteArray?, private val latencyMs: Int,
+    ) {
+        val msg: String get() = text ?: frameText(frame ?: ByteArray(0), kind, latencyMs)
+        override fun toString() = format(this)
+    }
+
+    private fun frameText(data: ByteArray, kind: Kind, latencyMs: Int): String {
+        if (kind == Kind.RX) return "${Protocol.hex(data)}  ${Protocol.describe(data, fromLamp = true)}"
+        val lat = when {
+            kind == Kind.ERR -> "  FAILED"
+            latencyMs < 0 -> "  (no ack)"
+            else -> "  ${latencyMs}ms"
+        }
+        return "${Protocol.hex(data)}  ${Protocol.describe(data)}$lat"
+    }
 
     /** Per-lamp counters, shown on the debug screen. */
     class Stats {
@@ -27,7 +47,8 @@ object BleLog {
         val latencySumMs = AtomicLong()
         val latencyCount = AtomicLong()
         val noCallback = AtomicLong()
-        @Volatile var lastRx: String? = null
+        @Volatile internal var lastRxFrame: ByteArray? = null
+        val lastRx: String? get() = lastRxFrame?.let { frameText(it, Kind.RX, -1) }
         @Volatile var lastDisconnectStatus: Int? = null
         @Volatile var services: String? = null
         val avgLatencyMs: Double
@@ -58,20 +79,14 @@ object BleLog {
         } else if (ok) {
             s.noCallback.incrementAndGet()
         }
-        val lat = when {
-            !ok -> "  FAILED"
-            latencyMs == null -> "  (no ack)"
-            else -> "  ${latencyMs}ms"
-        }
-        add(mac, if (ok) Kind.TX else Kind.ERR, "${Protocol.hex(data)}  ${Protocol.describe(data)}$lat")
+        add(mac, if (ok) Kind.TX else Kind.ERR, null, data, latencyMs?.toInt() ?: -1)
     }
 
     fun rx(mac: String, data: ByteArray) {
         val s = stats(mac)
         s.rx.incrementAndGet()
-        val line = "${Protocol.hex(data)}  ${Protocol.describe(data, fromLamp = true)}"
-        s.lastRx = line
-        add(mac, Kind.RX, line)
+        s.lastRxFrame = data
+        add(mac, Kind.RX, null, data)
     }
 
     fun conn(mac: String?, msg: String) = add(mac, Kind.CONN, msg)
@@ -79,10 +94,13 @@ object BleLog {
     fun info(msg: String) = add(null, Kind.INFO, msg)
     fun scan(mac: String, msg: String) { if (verbose) add(mac, Kind.SCAN, msg) }
 
+    fun add(mac: String?, kind: Kind, msg: String) = add(mac, kind, msg, null)
+
+    /** @param frame bytes that nobody changes afterwards: the entry keeps this array. */
     @Synchronized
-    fun add(mac: String?, kind: Kind, msg: String) {
+    private fun add(mac: String?, kind: Kind, msg: String?, frame: ByteArray?, latencyMs: Int = -1) {
         if (buf.size >= CAPACITY) buf.removeFirst()
-        val e = Entry(++seq, System.currentTimeMillis(), mac, kind, msg)
+        val e = Entry(++seq, System.currentTimeMillis(), mac, kind, msg, frame, latencyMs)
         buf.addLast(e)
         _version.value = seq
         if (verbose) Log.d(TAG, format(e))
@@ -114,8 +132,9 @@ object BleLog {
                     "avgAck=${"%.1f".format(s.avgLatencyMs)}ms lastDisc=${s.lastDisconnectStatus} services=${s.services}",
             )
         }
-        appendLine("---- log (${snapshot().size} lines) ----")
-        snapshot().forEach { appendLine(format(it)) }
+        val log = snapshot()
+        appendLine("---- log (${log.size} lines) ----")
+        log.forEach { appendLine(format(it)) }
     }
 
     /** Human-readable names for common GATT status codes in disconnect events. */

@@ -7,7 +7,7 @@ internal object DyingTube : LightEffect(
     title = "DYING TUBE",
     subtitle = "Faulty buzzing tube",
     glyph = Glyph.FLUORESCENT,
-    order = 440,
+    order = 400,
     blendInMs = 150L,
 ) {
     /** Multicolor: healthy tubes are white, a failing one turns yellow. */

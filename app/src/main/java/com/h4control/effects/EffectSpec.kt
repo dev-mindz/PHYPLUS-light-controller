@@ -90,7 +90,9 @@ abstract class EffectSpec(
     /**
      * Tile order: lower comes first. The generated [Effect] list is sorted by it (then by name),
      * so it is also the DEMO order and decides which of two look-alike effects is greyed out
-     * (the later one). Built-ins use 10…170, DEMO 900, the app's own modes 1000+.
+     * (the later one). Simple effects first, look-alikes side by side: 10 on/off patterns,
+     * 100 strobes, 200 runners, 300 fades, 400 flicker; effects with Multicolor in their [flags]
+     * all sit together from 510 on. DEMO 900, the app's own modes 1000+.
      */
     val order: Int = DEFAULT_ORDER,
 ) {

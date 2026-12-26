@@ -7,7 +7,7 @@ internal object StationBoot : LightEffect(
     title = "STATION BOOT",
     subtitle = "Sectors power up online",
     glyph = Glyph.STAIRS,
-    order = 290,
+    order = 630,
     flags = ColorFlags(multicolor = true),
 ) {
     override suspend fun Lights.play() {

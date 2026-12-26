@@ -54,5 +54,8 @@ const val DEFAULT_HIT_MS = 180f
 internal const val WHITE = 100f
 internal const val YELLOW = 0f
 
+/** Half an on/off cycle of HW FLASH in the preview: about 7 flashes per second. */
+internal const val FIRMWARE_BLINK_MS = 71L
+
 /** Effect speed at start: 0.625 = 240 ms per on/off cycle. */
 const val DEFAULT_SPEED = 0.625f

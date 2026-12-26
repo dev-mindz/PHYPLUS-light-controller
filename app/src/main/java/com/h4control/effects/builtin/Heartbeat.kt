@@ -7,7 +7,7 @@ internal object Heartbeat : LightEffect(
     title = "HEARTBEAT",
     subtitle = "Double-thump pulse",
     glyph = Glyph.VITAL_SIGNS,
-    order = 230,
+    order = 310,
     blendInMs = 300L,
 ) {
     /** Plays one beat ramp up and down on the given lamps. */

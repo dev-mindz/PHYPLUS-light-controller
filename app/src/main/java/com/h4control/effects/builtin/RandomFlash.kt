@@ -10,7 +10,7 @@ internal object RandomFlash : LightEffect(
     title = "RANDOM FLASH",
     subtitle = "Random lamps flash",
     glyph = Glyph.CASINO,
-    order = 200,
+    order = 140,
 ) {
     /** One lamp comes at most this often in a row, so no lamp seems to be stuck. */
     private const val MAX_IN_A_ROW = 2

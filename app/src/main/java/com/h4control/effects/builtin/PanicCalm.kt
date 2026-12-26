@@ -7,7 +7,7 @@ internal object PanicCalm : LightEffect(
     title = "PANIC TO CALM",
     subtitle = "Hyper pulse fading calm",
     glyph = Glyph.TIMER,
-    order = 340,
+    order = 810,
     blendInMs = 150L,
     flags = ColorFlags(multicolor = true),
 ) {

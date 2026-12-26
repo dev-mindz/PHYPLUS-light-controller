@@ -11,7 +11,7 @@ internal object RouletteGreenZero : LightEffect(
     title = "ROULETTE",
     subtitle = "Lands on a random lamp",
     glyph = Glyph.CYCLONE,
-    order = 250,
+    order = 610,
     flags = ColorFlags(multicolor = true),
 ) {
     /** One lamp wins at most this often in a row, so the wheel never seems rigged. */

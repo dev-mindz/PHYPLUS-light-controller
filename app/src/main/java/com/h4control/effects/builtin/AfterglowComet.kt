@@ -9,7 +9,7 @@ internal object AfterglowComet : LightEffect(
     title = "AFTERGLOW",
     subtitle = "Scanner with fading tail",
     glyph = Glyph.BLUR_ON,
-    order = 240,
+    order = 220,
     blendInMs = 300L,
 ) {
     override suspend fun Lights.play() {

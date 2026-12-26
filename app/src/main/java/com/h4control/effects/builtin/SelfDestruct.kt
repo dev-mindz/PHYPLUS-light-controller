@@ -7,7 +7,7 @@ internal object SelfDestruct : LightEffect(
     title = "SELF DESTRUCT",
     subtitle = "Countdown to core breach",
     glyph = Glyph.BOMB,
-    order = 330,
+    order = 780,
     flags = ColorFlags(multicolor = true),
 ) {
     override suspend fun Lights.play() {

@@ -7,7 +7,7 @@ internal object StrobeGlitch : LightEffect(
     title = "GLITCH",
     subtitle = "Chaotic signal tearing",
     glyph = Glyph.SHUFFLE,
-    order = 430,
+    order = 700,
     flags = ColorFlags(multicolor = true),
 ) {
     override suspend fun Lights.play() {

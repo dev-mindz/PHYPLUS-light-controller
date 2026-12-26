@@ -7,7 +7,7 @@ internal object SecondDateClick : LightEffect(
     title = "SECOND DATE",
     subtitle = "Finally clicks in sync",
     glyph = Glyph.HUB,
-    order = 380,
+    order = 830,
     blendInMs = 300L,
     flags = ColorFlags(multicolor = true),
 ) {

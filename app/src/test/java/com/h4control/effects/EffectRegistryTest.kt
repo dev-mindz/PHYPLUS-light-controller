@@ -21,6 +21,11 @@ class EffectRegistryTest {
         assertEquals(Effect.WIG_WAG, tiles.first { it.first == Effect.GRID_SWEEP }.second)
     }
 
+    @Test fun multicolorEffectsSitTogetherAfterTheOthers() {
+        val multi = Effect.entries.filter { it.builtIn && it != Effect.DEMO }.map { it.spec.flags.multicolor }
+        assertEquals("give the effect an `order` in its own range (EFFECT_AUTHORING.md, chapter 4)", multi.sorted(), multi)
+    }
+
     @Test fun onABigGridNothingIsADuplicateOfWigWag() {
         assertNull(duplicateEffectOf(Effect.GRID_SWEEP, 2, 2, EffectMode.INDEPENDENT))
         assertTrue(effectTiles(3, 3, EffectMode.INDEPENDENT).none { it.second == Effect.WIG_WAG && it.first == Effect.GRID_SWEEP })

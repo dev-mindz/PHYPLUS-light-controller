@@ -12,7 +12,7 @@ internal object MyEffect : LightEffect(
     title = "MY EFFECT",            // UPPER CASE, max 14 characters, unique
     subtitle = "What it does",      // max 26 characters
     glyph = Glyph.STAR,             // icon, pick a free one from the list in the guide
-    order = 500,                    // tile position: 180..899, lower = earlier (optional)
+    order = 500,                    // tile position: 1..899, next to look-alikes, see the guide
     // flags = ColorFlags(multicolor = true),  // toggles this effect switches on (optional)
     // usesFlashCount = true,                  // uses "Flashes per burst" (optional)
     // blendInMs = 700L,                       // soft effects: glide in (optional)

@@ -176,6 +176,9 @@ class EffectsEngine(
     private val _preview = MutableStateFlow<Map<Int, PreviewFrame>>(emptyMap())
     val preview: StateFlow<Map<Int, PreviewFrame>> = _preview
 
+    /** While HW FLASH runs: the solid light under the blink that only the preview shows. */
+    @Volatile private var firmwareLight: Map<Int, PreviewFrame> = emptyMap()
+
     private var job: Job? = null
     private val lock = Mutex()
     private var padTargets: List<EffectTarget> = emptyList()
@@ -266,7 +269,7 @@ class EffectsEngine(
             lock.withLock {
                 yield() // in the queue: the work itself runs on the scope's dispatcher
                 // Start from whatever the lamps show now (solid light or the previous effect).
-                val shown = _preview.value
+                val shown = _preview.value + firmwareLight
                 baseline = targets.associate { t ->
                     t.index to (shown[t.index] ?: PreviewFrame(out.colorOf(t.index), out.brightnessOf(t.index)))
                 }
@@ -478,8 +481,22 @@ class EffectsEngine(
     internal suspend fun holdFirmwareFlash(t: List<EffectTarget>): Nothing {
         t.forEach { emit(it, it.color, 100f, allowMulti = false, invertible = false) }
         out.hwFlash(t.map { it.index }, true)
-        t.forEach { _preview.value = _preview.value + (it.index to PreviewFrame(it.color, out.brightnessOf(it.index))) }
-        awaitCancellation()
+        // The lamps blink by themselves; the app cannot see that, so the preview plays its own blink.
+        val solid = t.associate { it.index to PreviewFrame(it.color, out.brightnessOf(it.index)) }
+        val dark = solid.mapValues { (_, f) -> f.copy(brightness = 0f) }
+        firmwareLight = solid
+        try {
+            while (true) {
+                _preview.value = _preview.value + solid
+                delay(FIRMWARE_BLINK_MS)
+                _preview.value = _preview.value + dark
+                delay(FIRMWARE_BLINK_MS)
+            }
+        } finally {
+            // The fade that follows starts from the light the lamps really have, not from a dark blink.
+            _preview.value = _preview.value + solid
+            firmwareLight = emptyMap()
+        }
     }
 
     // ------------------------------------------------------------------- lamp order

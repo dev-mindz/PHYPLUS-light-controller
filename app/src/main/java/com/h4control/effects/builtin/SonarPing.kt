@@ -7,7 +7,7 @@ internal object SonarPing : LightEffect(
     title = "SONAR PING",
     subtitle = "Deep pulse & echo return",
     glyph = Glyph.TARGET,
-    order = 370,
+    order = 820,
     blendInMs = 200L,
     flags = ColorFlags(multicolor = true),
 ) {

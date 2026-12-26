@@ -24,7 +24,7 @@ Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl
   GENERATED (Gradle task `generateEffectRegistry` in `app/build.gradle.kts`, output
   `app/build/generated/effects/.../Effect.kt`) from every `object X : EffectSpec(` / `LightEffect(`
   in `effects/builtin/` and `effects/modes/`: entry = UPPER_SNAKE(X), sorted by the literal
-  `order = N` arg (default 500), then name. Built-ins use order 10-170, new drop-ins 180-899,
+  `order = N` arg (default 500), then name. Ranges per kind of effect: `docs/effects/EFFECT_AUTHORING.md` §4.
   DEMO 900, app modes (Custom/Music/Morse, `modes/AppModes.kt`) 1000+.
 - Each entry holds an `EffectSpec` (`EffectSpec.kt`): title, subtitle, `Glyph`, `ColorFlags`,
   `order`, `demoMs`, `blendInMs`, `usesFlashCount`, the animation `play()` and the duplicate

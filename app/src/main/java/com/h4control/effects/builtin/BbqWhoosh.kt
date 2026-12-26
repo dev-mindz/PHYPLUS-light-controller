@@ -7,7 +7,7 @@ internal object BbqWhoosh : LightEffect(
     title = "BBQ WHOOSH",
     subtitle = "Clicks, gas & fireball",
     glyph = Glyph.HEAT,
-    order = 360,
+    order = 760,
     flags = ColorFlags(multicolor = true),
 ) {
     override suspend fun Lights.play() {

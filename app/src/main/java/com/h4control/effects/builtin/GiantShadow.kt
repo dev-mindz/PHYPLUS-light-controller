@@ -7,7 +7,7 @@ internal object GiantShadow : LightEffect(
     title = "GIANT SHADOW",
     subtitle = "Colossus stomps past",
     glyph = Glyph.GRADIENT,
-    order = 270,
+    order = 230,
     blendInMs = 200L,
 ) {
     /** The street lights; Multicolor: yellow, white while the ground shakes. */

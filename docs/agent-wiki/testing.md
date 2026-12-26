@@ -15,6 +15,8 @@
   A text field in a dialog keeps Robolectric busy forever (AppNotIdle) unless it has a fixed width: test the
   screen with `setContent` and a fake callback instead of opening the rename dialog.
   Send the owner every screenshot you look at.
+- `MusicSwitchTest` (Robolectric, fake Visualizer / mic, real `LightController`): music mode on / off / source in
+  quick succession. Runs with the screenshots (`-Pscreenshots`, Screenshots workflow).
 - Real hardware: the owner tests the preview APK ("BeamCtl Pre"; from `dev` a public pre-release, from other branches a draft: GitHub login needed) on his phone. Kingto is untested
   on hardware.
 - Effect tester (`tools/effect-tester/`, see its README): the real effect code compiled to JS.

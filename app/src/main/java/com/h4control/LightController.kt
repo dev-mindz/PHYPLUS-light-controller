@@ -222,30 +222,35 @@ class LightController(context: Context) {
         engine.startMusic(musicFeed, t, cfg.rows, cfg.cols, handOver = prepareLead(t))
     }
 
-    /** Mic: needs RECORD_AUDIO (asked by the activity). */
-    fun startMusicMic(lamps: Set<Int>? = null): Boolean {
-        if (!music.startMic()) return false
-        startMusicEffect(lamps)
-        return true
-    }
+    /** Mic: needs RECORD_AUDIO (asked by the activity). @return false = music mode is off, see [MusicInput.status]. */
+    fun startMusicMic(lamps: Set<Int>? = null): Boolean = startMusic(music.startMic(), lamps)
 
     /** Phone output (system Visualizer): needs RECORD_AUDIO too. */
-    fun startMusicPhone(lamps: Set<Int>? = null): Boolean {
-        if (!music.startPhone()) return false
-        startMusicEffect(lamps)
-        return true
+    fun startMusicPhone(lamps: Set<Int>? = null): Boolean = startMusic(music.startPhone(), lamps)
+
+    private fun startMusic(listening: Boolean, lamps: Set<Int>?): Boolean {
+        if (listening) startMusicEffect(lamps)
+        // Switching source failed: the old one is closed, so music mode must not seem to go on.
+        else if (musicOn || engine.startsWaiting.value > 0) stopEffect()
+        return listening
     }
+
+    /** Some lamp runs music mode, or was told to. */
+    internal val musicOn: Boolean get() = fx.engines().any { it.plan?.effect == Effect.MUSIC }
 
     init {
         engine.musicMode.value = MusicMode.ofName(prefs.musicMode) ?: MusicMode.BASS_FLASH
         music.analyzer.sensitivity = musicSensitivity.value
         engine.musicHitMs.value = prefs.musicHitMs
         // Capture runs only while music mode owns the lamps: any other effect, pads or stop ends it.
+        // An effect that still waits to start may be music mode, switched off and on again quickly.
         scope.launch {
-            runningAll.collect { r ->
-                if (Effect.MUSIC !in r && music.source.value != null) {
-                    delay(300) // a restart of music itself briefly passes through null
-                    if (Effect.MUSIC !in runningAll.value) music.stop()
+            combine(runningAll, engine.startsWaiting, music.capture) { r, waiting, capture ->
+                capture.takeIf { Effect.MUSIC !in r && waiting == 0 }
+            }.collectLatest { unused ->
+                if (unused != null) {
+                    delay(300) // the capture starts just before music mode does
+                    music.stop(unused)
                 }
             }
         }
@@ -577,12 +582,14 @@ class LightController(context: Context) {
     fun stopEffect(keepDark: Boolean = false) {
         // Cleared before the stop, so the fade goes back to the light instead of to dark.
         val wasDark = if (keepDark) emptySet() else dark.value.also { dark.value = emptySet() }
-        scope.launch {
+        // Undispatched: takes its place in the engine's queue now, so it can never stop an effect started after it.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             // Only the lamps an effect drove get commands; the others already show their light.
             val driven = config.value.slots.map { it.index }.filter { fx.owns(it) }
-            launch { stopDetached(fade = true) }
+            launch(start = CoroutineStart.UNDISPATCHED) { stopDetached(fade = true) }
             engine.stop()
-            sendStates((driven + wasDark.filterNot { fx.owns(it) }).distinct().associateWith { stateOf(it) })
+            // Not the lamps a new effect already took over.
+            sendStates((driven + wasDark).distinct().filterNot { fx.owns(it) }.associateWith { stateOf(it) })
         }
     }
 

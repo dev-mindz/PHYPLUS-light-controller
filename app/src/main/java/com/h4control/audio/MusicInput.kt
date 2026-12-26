@@ -33,7 +33,13 @@ class MusicInput {
     val status = MutableStateFlow<String?>(null)
 
     /** The capture thread; null = stopped. A thread that is no longer this one ends by itself. */
-    @Volatile private var thread: Thread? = null
+    private val _capture = MutableStateFlow<Thread?>(null)
+
+    /** The capture that runs now, a new one for every start; null = stopped. */
+    internal val capture: StateFlow<Thread?> = _capture
+
+    /** Held while a capture starts or stops, so the two never mix. The capture thread never takes it. */
+    private val gate = Any()
 
     // Short history so the lights can be delayed to match Bluetooth audio latency.
     private val history = ArrayDeque<Pair<Long, MusicFrame>>()
@@ -58,14 +64,16 @@ class MusicInput {
         _frame.value = f
     }
 
+    /** From the capture thread only; one that was stopped can no longer change anything. */
     private fun publish(f: MusicFrame) {
+        if (_capture.value !== Thread.currentThread()) return
         _frame.value = f
         push(f)
     }
 
     // ------------------------------------------------------------------ microphone
 
-    fun startMic(): Boolean {
+    fun startMic(): Boolean = synchronized(gate) {
         stop()
         val s = try {
             openMic()
@@ -74,7 +82,7 @@ class MusicInput {
             return false
         }
         begin(Source.MIC, "Microphone", s, ::openMic)
-        return true
+        true
     }
 
     @SuppressLint("MissingPermission")
@@ -116,7 +124,7 @@ class MusicInput {
 
     // ------------------------------------------------------------------ phone output (Visualizer)
 
-    fun startPhone(): Boolean {
+    fun startPhone(): Boolean = synchronized(gate) {
         stop()
         val s = try {
             openPhone()
@@ -126,7 +134,7 @@ class MusicInput {
             return false
         }
         begin(Source.PHONE, "Phone audio", s, ::openPhone)
-        return true
+        true
     }
 
     private fun openPhone(): CaptureSession {
@@ -216,7 +224,7 @@ class MusicInput {
             val me = Thread.currentThread()
             keepCapturing(
                 first, reopen,
-                alive = { thread === me },
+                alive = { _capture.value === me },
                 onLost = { e ->
                     BleLog.err(null, "music: capture lost (${src.name}): $e")
                     status.value = "$name stopped: restarting…"
@@ -229,13 +237,15 @@ class MusicInput {
                 },
             )
         }, "h4-music").apply { priority = Thread.MAX_PRIORITY }
-        thread = t
+        _capture.value = t
         t.start()
     }
 
-    fun stop() {
-        val t = thread ?: return
-        thread = null
+    /** @param only stop just this capture: nothing happens when a newer one runs by now. */
+    fun stop(only: Thread? = null): Unit = synchronized(gate) {
+        val t = _capture.value ?: return
+        if (only != null && only !== t) return
+        _capture.value = null
         t.interrupt()
         t.join(500)
         _source.value = null

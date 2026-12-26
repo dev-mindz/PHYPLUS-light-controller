@@ -102,6 +102,9 @@ Later versions update normally again.
 - Custom effects: switching Per light / Synced no longer freezes a running custom effect; it carries on
   in the new mode. With two custom effects of the same name, only the running one lights up.
 - Morse: the Effects tab's Invert no longer turns the signs and pauses around.
+- Music: switching music mode off and on again quickly no longer leaves it "on" with dead meters and a dead preview.
+  The last tap wins. When it cannot start, it switches off and a message says why.
+- Effects: starting an effect right after Stop no longer waits for the soft fade to end.
 - Music: switching Multicolor or Alternate off brings the lamps back to the main screen's color at once. They kept
   the color of the last beat (often white) until music mode was restarted, whatever color was chosen.
 - Music: when the microphone or phone audio breaks off, the recording restarts by itself and music mode

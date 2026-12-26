@@ -124,10 +124,11 @@ class MainActivity : ComponentActivity() {
             audioPerm.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-        when (src) {
+        val on = when (src) {
             MusicInput.Source.MIC -> vm.c.startMusicMic(lamps)
             MusicInput.Source.PHONE -> vm.c.startMusicPhone(lamps)
         }
+        if (!on) snackbar.show(vm.c.music.status.value ?: "Music mode could not start")
     }
 
     private fun refreshPerms() {

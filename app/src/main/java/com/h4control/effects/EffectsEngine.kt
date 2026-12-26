@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -231,6 +232,10 @@ class EffectsEngine(
     @Volatile var plan: Plan? = null
         private set
 
+    private val _startsWaiting = MutableStateFlow(0)
+    /** Starts that were called but do not run yet: they wait for an earlier stop or start. */
+    val startsWaiting: StateFlow<Int> = _startsWaiting
+
     /** Copy every effect setting from [o] (a lamp that leaves the selection keeps its effect as it was). */
     fun copySettingsFrom(o: EffectsEngine) {
         speed.value = o.speed.value
@@ -275,6 +280,7 @@ class EffectsEngine(
     ) {
         val mine = if (targets.isEmpty()) null else Plan(effect, targets, rows, cols, custom)
         plan = mine
+        _startsWaiting.update { it + 1 }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             lock.withLock {
                 yield() // in the queue: the work itself runs on the scope's dispatcher
@@ -306,7 +312,7 @@ class EffectsEngine(
                     if (custom != null) runCustom(custom, targets, rows, cols) else run(effect, targets, rows, cols)
                 }
             }
-        }
+        }.invokeOnCompletion { _startsWaiting.update { it - 1 } } // only now: [running] already shows this effect
     }
 
     /** Stop without touching the lamps: another engine takes them over. */
@@ -329,7 +335,6 @@ class EffectsEngine(
         }
         // The screen shows "stopped" at once; only the lamps take the soft fade below (buttons and
         // preset tiles must not wait ~0.7 s for it).
-        val fadeNeeded = fade && (was != null || _padMode.value)
         _running.value = null
         _runningTitle.value = null
         _musicPlaying.value = null
@@ -337,7 +342,9 @@ class EffectsEngine(
         _morseCursor.value = -1
         // Morse is on / off signalling: a fade back up would look like one extra flash, so it
         // goes straight back to the normal light (or stays dark when power is off).
-        if (fadeNeeded) fadeOut(steps = if (was == Effect.MORSE) 1 else 14)
+        // A start that waits takes over in the middle of the fade: it finds the lamps as they are now,
+        // glides on from there and gives the lamps it does not use their own light.
+        if (fade && !fadeOut(steps = if (was == Effect.MORSE) 1 else 14)) return
         demoColor = null
         demoBright = null
         _padMode.value = false
@@ -346,11 +353,15 @@ class EffectsEngine(
         resetFrames()
     }
 
-    /** ~0.7 s ease ([steps] x 50 ms; 1 = a hard switch) from the last shown frame to each lamp's solid colour / brightness. */
-    private suspend fun fadeOut(steps: Int = 14) {
+    /**
+     * ~0.7 s ease ([steps] x 50 ms; 1 = a hard switch) from the last shown frame to each lamp's solid colour / brightness.
+     * @return false when it ended early because a new effect waits to start.
+     */
+    private suspend fun fadeOut(steps: Int = 14): Boolean {
         val from = _preview.value
-        if (from.isEmpty() || activeTargets.isEmpty()) return
+        if (from.isEmpty() || activeTargets.isEmpty()) return true
         for (i in 1..steps) {
+            if (_startsWaiting.value > 0) return false
             val k = i / steps.toFloat()
             val e = smoothstep(k)
             activeTargets.forEach { t ->
@@ -363,6 +374,7 @@ class EffectsEngine(
             }
             delay(50)
         }
+        return true
     }
 
     @Synchronized

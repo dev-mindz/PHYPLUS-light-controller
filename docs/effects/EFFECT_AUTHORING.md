@@ -126,7 +126,7 @@ Rules for the file:
 | `round` | `Int` | Counts the passes of `forever`. |
 | `nextRound()` | | Adds 1 to `round` (`forever` does this for you). |
 | `now` | `Long` ms | Time since the effect started. |
-| `random` | `kotlin.random.Random` | Use this for randomness, never `Random.Default` or `Math.random()`. It has a fixed seed, so a run can be replayed. |
+| `random` | `kotlin.random.Random` | Use this for randomness, never `Random.Default` or `Math.random()`. Every start in the app is different; tests and the effect tester fix the seed, so a run can be replayed. |
 | `colorOf(lamp)` | `Float` | The lamp's own colour, 0 … 100. |
 
 **Light and time**

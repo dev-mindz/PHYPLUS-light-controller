@@ -83,6 +83,7 @@ abstract class Lights internal constructor(
      * colour). So every effect is in sync without doing anything for it.
      */
     val synced: Boolean,
+    seed: Int = FIXED_SEED,
 ) {
     /** The lamps this effect drives (the user's selection: maybe not the whole grid; one lamp when [synced]). */
     val lamps: List<Lamp> = if (synced) listOf(Lamp(realLamps.first().index, 0, 0)) else realLamps
@@ -139,8 +140,8 @@ abstract class Lights internal constructor(
     /** Milliseconds since the effect started. */
     abstract val now: Long
 
-    /** Random numbers for this run (fixed seed: the same run looks the same every time). */
-    val random: Random = Random(42)
+    /** Random numbers for this run: different on every start in the app, repeatable in tests ([EffectsEngine.randomSeed]). */
+    val random: Random = Random(seed)
 
     /** The lamp's own colour (its colour-temperature setting), 0 yellow … 100 white. */
     abstract fun colorOf(lamp: Lamp): Float
@@ -185,12 +186,15 @@ abstract class Lights internal constructor(
     companion object {
         /** Shortest wait: the lamps cannot take frames faster than this. */
         const val MIN_WAIT_MS = 30L
+
+        /** Seed for simulated runs, which must play the same every time. */
+        const val FIXED_SEED = 42
     }
 }
 
 /** [Lights] on the real engine. */
 private class EngineLights(private val e: EffectsEngine, r: EffectRun, private val fx: LightEffect) :
-    Lights(r.t, r.rows, r.cols, r.sync) {
+    Lights(r.t, r.rows, r.cols, r.sync, e.randomSeed()) {
     private val start = e.clock()
     private val run = r
     override val half get() = run.half()

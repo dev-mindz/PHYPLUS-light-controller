@@ -4,6 +4,7 @@ import com.h4control.data.EffectSettings
 import com.h4control.data.Preset
 import com.h4control.data.SlotState
 import com.h4control.effects.Effect
+import com.h4control.util.enumOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -83,6 +84,13 @@ class PresetTest {
         assertEquals(Effect.TRIPLE_STROBE.name, d.effect)
         assertEquals(EffectSettings(0.6f, "SYNCHRONIZED", multicolor = true, alternate = false, invert = false, flashCount = 2), d.settings)
         assertEquals(d, Preset.decode(d.encode()))
+    }
+
+    @Test fun presetOfARemovedEffectIsSolidLight() {
+        // MORSE SOS was a tile for one test build: such a preset loads, without an effect.
+        val p = Preset.decode(Preset(states, effect = "MORSE_SOS").encode())!!
+        assertEquals(states, p.states)
+        assertNull(enumOrNull<Effect>(p.effect))
     }
 
     @Test fun garbageIsEmpty() {

@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.yield
+import kotlin.random.Random
 
 /**
  * @param clock wall-clock time in ms; tests pass a virtual clock so recorded frames are exact.
@@ -46,6 +47,9 @@ class EffectsEngine(
     @Volatile internal var round = 0
         private set
     internal fun nextRound() { round++ }
+
+    /** Seed for an effect's random numbers, asked for on every start; tests fix it to replay a run. */
+    internal var randomSeed: () -> Int = { Random.nextInt() }
 
     /** Flashes per burst for #x STROBE and STACK. */
     val flashCount = MutableStateFlow(3)

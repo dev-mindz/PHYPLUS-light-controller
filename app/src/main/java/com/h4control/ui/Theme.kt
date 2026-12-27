@@ -412,7 +412,7 @@ object H4 {
 
     private fun lampTile(colorValue: Float, strength: Float): Color = lerp(
         if (BeamColors.dark) Surface2 else Color.White,
-        BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteTile, LIGHT_MIDDLE_TILE) },
+        BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteTile, tile = true) },
         strength,
     )
 
@@ -432,18 +432,20 @@ object H4 {
 
 /**
  * From [yellow] over [mix] to [white]. Straight from yellow to blue the middle would be beige or grey, so it goes
- * through near-white ([middle], about 5000K) and a pale blue. The steps join in one smooth curve, without a
+ * through near-white (about 5000K) and a pale blue. The steps join in one smooth curve, without a
  * visible edge anywhere.
  */
-private fun lampScale(colorValue: Float, yellow: Color, mix: Color?, white: Color, middle: Color = LIGHT_MIDDLE): Color {
+private fun lampScale(colorValue: Float, yellow: Color, mix: Color?, white: Color, tile: Boolean = false): Color {
     val v = colorValue.coerceIn(0f, 100f)
     if (mix == null) return lerp(yellow, white, v / 100f)
-    return smoothColor(LAMP_STOPS, listOf(yellow, mix, middle, lerp(white, Color.White, 0.5f), white), v)
+    val middle = if (tile) LIGHT_MIDDLE_TILE else LIGHT_MIDDLE
+    val paleBlue = lerp(white, Color.White, if (tile) 0.2f else 0.5f)
+    return smoothColor(LAMP_STOPS, listOf(yellow, mix, middle, paleBlue, white), v)
 }
 
 private val LAMP_STOPS = floatArrayOf(0f, 45f, 66f, 85f, 100f)
 private val LIGHT_MIDDLE = Color(0xFFFFF8E8)
-/** The tiles are drawn at about half strength, so their middle is deeper: a lit tile stays visible. */
+/** The tiles are drawn at about half strength, so their middle and pale blue are deeper: the tile stays visible. */
 private val LIGHT_MIDDLE_TILE = Color(0xFFFFF0CF)
 
 /** [colors] at the places [xs], joined by a curve that never overshoots (monotone cubic). */

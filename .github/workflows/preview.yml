@@ -47,8 +47,12 @@ jobs:
           tag="preview-$(echo "$BRANCH" | tr -c 'A-Za-z0-9.\n-' '-')"
           prev=$(gh release list --limit 100 --json name -q '.[].name' 2>/dev/null \
             | sed -n "s/^Preview v${base//./\\.}\.\([0-9]*\) .*/\1/p" | sort -n | tail -1)
-          n=$prev
-          n=$(( ${n:-0} + 1 ))
+          n=${prev:-0}
+          # Highest test build made on a laptop: GitHub cannot see those, but the updater only offers
+          # a higher number. Raise it after installing a newer local build. Ignored once main's version moves on.
+          local_build=0.21.81
+          if [ "${local_build%.*}" = "$base" ] && [ "${local_build##*.}" -gt "$n" ]; then n=${local_build##*.}; fi
+          n=$(( n + 1 ))
           major=${base%%.*}; minor=${base#*.}; minor=${minor%%.*}
           echo "name=$base.$n" >> "$GITHUB_OUTPUT"
           echo "code=$(( major * 10000 + minor * 100 + n ))" >> "$GITHUB_OUTPUT"

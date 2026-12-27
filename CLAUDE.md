@@ -30,6 +30,8 @@ comments, README, CHANGELOG, docs, commit messages) is in English.
   Write changes in `CHANGELOG.md` under `## Unreleased`.
 - The Preview workflow numbers every branch build from one shared counter: 0.18.1, 0.18.2 …
   (versionCode major*10000 + minor*100 + N, e.g. 1803).
+  It cannot see builds made on a laptop: put the highest one in `local_build` in `preview.yml`, otherwise
+  the in-app updater does not offer the next `dev` build to a phone that has it.
 - Only when merging into main (after the owner's go): bump `version.properties` to the next version
   (0.19 / versionCode 1900 = major*10000 + minor*100) and rename `## Unreleased` to `## 0.19`.
 

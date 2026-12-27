@@ -2,7 +2,6 @@
 
 package com.h4control.ui.sheet
 
-import com.h4control.ui.lampEdge
 import androidx.compose.foundation.layout.ColumnScope
 import com.h4control.ui.BeamSlider
 import androidx.compose.animation.animateColorAsState
@@ -78,7 +77,7 @@ internal fun MusicPreviewCard(
     PreviewShell(rows, cols, preview) {
         Meter("Bass", if (on) frame.bass else 0f, H4.Lamp, frame.bassHits)
         VGap(Space.S)
-        Meter("Hi-hat", if (on) frame.hats else 0f, H4.CoolWhite, frame.hatHits)
+        Meter("Hi-hat", if (on) frame.hats else 0f, H4.WhiteFill, frame.hatHits)
     }
 }
 
@@ -251,16 +250,11 @@ private fun Meter(label: String, value: Float, color: Color, hits: Long) {
         ) {
             Box(
                 Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight()
-                    .clip(RoundedCornerShape(Corner.XS)).background(color)
-                    .then(if (value > 0f) Modifier.lampEdge(RoundedCornerShape(Corner.XS)) else Modifier),
+                    .clip(RoundedCornerShape(Corner.XS)).background(color),
             )
         }
         Gap(8.dp)
-        Box(
-            Modifier.size(10.dp).clip(CircleShape)
-                .background(if (lit) color else H4.lampTrack(MaterialTheme.colorScheme.outlineVariant))
-                .then(if (lit) Modifier.lampEdge(CircleShape) else Modifier),
-        )
+        Box(Modifier.size(10.dp).clip(CircleShape).background(if (lit) color else H4.lampTrack(MaterialTheme.colorScheme.outlineVariant)))
     }
 }
 

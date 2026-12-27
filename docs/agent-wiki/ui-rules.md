@@ -9,8 +9,8 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   - Accent as a fill (chosen, running, filled button) = `H4.AccentFill` / `accentButtonColors()`, never `primary`: in the
     light theme `primary` is the accent darkened until it can be read as text or a line.
   - Lamp light in the light theme (owner 2026-12-27: no dark-theme colours in it). Preview dots: a grey pill darker than
-    the card, dots without light a lighter grey (`H4.LampPill`, `LampOff`). Bars: `H4.lampTrack`. Lit bar or dot on a card:
-    thin grey line (`lampEdge`). Bulb on a tile: a line in the text colour (`H4.BulbLine`), no circle behind it. Lit
+    the card, dots without light a lighter grey (`H4.LampPill`, `LampOff`). Music bars: `H4.lampTrack`, no line,
+    white light in `H4.WhiteFill` (the blue of 100% white on the main screen). "Now" dot: thin grey line (`lampEdge`). Bulb on a tile: a line in the text colour (`H4.BulbLine`), no circle behind it. Lit
     preset: `H4.lampFill`, no rim. Tiles: `H4.selectedLamp` / `litPad`, icons: `H4.lampInk`. The dark theme is unchanged.
   - Dimmer or softer = mixed with white, never with the cool grey surfaces or black: that makes yellow brown or olive.
     Same for the second accent tint (`secondaryContainer`, `tonal`) and for yellow as text (`readableOn`).

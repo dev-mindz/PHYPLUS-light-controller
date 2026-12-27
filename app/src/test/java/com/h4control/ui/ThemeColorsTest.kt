@@ -86,6 +86,7 @@ class ThemeColorsTest {
             assertTrue(contrast(H4.LampPill, card) > 1.8f)
             for (c in listOf(H4.Lamp, H4.CoolWhite)) assertTrue("lit dot", contrast(c, H4.LampPill) > 1.6f)
             assertTrue(contrast(H4.LampLine, card) >= 3f)
+            for (c in listOf(H4.Lamp, H4.WhiteFill)) assertTrue("lit bar", contrast(c, H4.lampTrack(card)) > 1.1f)
             for (v in listOf(0f, 50f, 100f)) assertTrue("bulb line at $v", contrast(H4.BulbLine, H4.selectedLamp(v, 1f)) >= 7f)
             for (v in listOf(0f, 50f, 100f)) assertTrue("icon at $v", contrast(H4.lampInk(v), BeamColors.scheme.surfaceContainerHighest) >= 3f)
             for (c in listOf(H4.Green, H4.Warn, H4.Red)) assertTrue("status dot", contrast(c, BeamColors.scheme.surfaceContainerHighest) >= 3f)

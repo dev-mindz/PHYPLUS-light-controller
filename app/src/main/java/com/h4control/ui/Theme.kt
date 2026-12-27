@@ -381,6 +381,8 @@ object H4 {
     val LampLine: Color get() = BeamColors.extra.lampLine
     /** Line around a lit bulb, the colour of the text; transparent in the dark theme. */
     val BulbLine: Color get() = BeamColors.extra.bulbLine
+    /** White light at 100% as a fill without a line: the blue tint of a lit preset in the light theme. */
+    val WhiteFill: Color get() = BeamColors.extra.whiteFill
     /** Text on full lamp light. */
     val OnLamp = Color.Black
     /** The weak end of a bar of lamp light. */

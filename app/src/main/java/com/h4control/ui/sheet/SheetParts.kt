@@ -8,6 +8,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.h4control.effects.ColorToggleBar
 import com.h4control.effects.ColorToggle
 import com.h4control.ui.BeamSlider
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -348,7 +349,13 @@ internal fun RepeatToggleButton(on: Boolean, modifier: Modifier, onChange: (Bool
     if (on) {
         Button(onClick = { onChange(false) }, modifier = m, colors = accentButtonColors(), content = content)
     } else {
-        OutlinedButton(onClick = { onChange(true) }, modifier = m, colors = unselectedButtonColors(), content = content)
+        OutlinedButton(
+            onClick = { onChange(true) },
+            modifier = m,
+            colors = unselectedButtonColors(),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            content = content,
+        )
     }
 }
 

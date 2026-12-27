@@ -326,6 +326,7 @@ fun MainScreen(
                     shape = CircleShape,
                     // Not chosen = white text, like every other button.
                     colors = FilterChipDefaults.filterChipColors(labelColor = scheme.onSurface),
+                    border = FilterChipDefaults.filterChipBorder(controlsEnabled, all, borderColor = scheme.outline),
                     modifier = Modifier.absorbTaps(!controlsEnabled),
                 )
                 Gap(Space.M)
@@ -351,6 +352,7 @@ fun MainScreen(
                         label = { Text("Sync", style = type.labelLarge) },
                         leadingIcon = { Icon(Sym.Refresh, null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
                         shape = CircleShape,
+                        border = AssistChipDefaults.assistChipBorder(controlsEnabled, borderColor = scheme.outline),
                         modifier = Modifier.absorbTaps(!controlsEnabled),
                     )
                 }

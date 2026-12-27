@@ -255,7 +255,7 @@ private fun LampBulb(on: Boolean, tint: Color, assigned: Boolean, size: Dp) {
     Box(Modifier.size(size)) {
         Icon(
             if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
-            tint = if (on) tint else H4.LampOffIcon.copy(alpha = if (assigned) 0.7f else 0.3f),
+            tint = if (on) tint else if (assigned) H4.LampOffIcon else H4.LampOffIconFaint,
             modifier = Modifier.fillMaxSize(),
         )
         if (on && H4.BulbLine != Color.Transparent) Icon(Sym.LightbulbLine, null, Modifier.fillMaxSize(), tint = H4.BulbLine)

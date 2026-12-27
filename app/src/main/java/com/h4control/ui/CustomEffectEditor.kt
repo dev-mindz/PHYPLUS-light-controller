@@ -154,6 +154,7 @@ fun CustomEffectEditor(vm: MainViewModel, effectId: String?, onClose: () -> Unit
                         label = { Text(t.title) },
                         leadingIcon = { Icon(t.icon, null, Modifier.size(AssistChipDefaults.IconSize)) },
                         shape = CircleShape,
+                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outline),
                     )
                 }
             }

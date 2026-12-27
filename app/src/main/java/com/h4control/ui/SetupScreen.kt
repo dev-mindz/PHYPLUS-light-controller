@@ -359,7 +359,7 @@ fun SetupScreen(
                         Box(Modifier.widthIn(min = lastWidth), contentAlignment = Alignment.CenterEnd) {
                             when {
                                 slot != null && state == LinkState.READY -> LinkStatus("Connected", H4.Green)
-                                slot != null -> LinkStatus("Connecting…", H4.Warn)
+                                slot != null -> LinkStatus("Connecting…", H4.Warn, H4.WarnText)
                                 else -> RunButton(
                                     running = false,
                                     onClick = { assign(d.mac, d.name) },
@@ -535,11 +535,11 @@ internal fun BlinkButton(state: String?, onClick: () -> Unit) {
 
 /** Link state of an assigned lamp: a dot and plain text, so it does not look like the button next to it. */
 @Composable
-private fun LinkStatus(text: String, color: Color) {
+private fun LinkStatus(text: String, color: Color, textColor: Color = color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Dot(color, STATUS_DOT)
         Gap(Space.S)
-        Text(text, color = color, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(text, color = textColor, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

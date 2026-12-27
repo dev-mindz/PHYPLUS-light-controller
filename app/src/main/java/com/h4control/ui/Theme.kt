@@ -265,6 +265,8 @@ private fun isPale(c: Color): Boolean {
 internal class ExtraColors(
     val green: Color,
     val warn: Color,
+    /** Text next to a [warn] dot. */
+    val warnText: Color,
     val accentFill: Color,
     val snackbar: Color,
     val onSnackbar: Color,
@@ -278,7 +280,9 @@ internal class ExtraColors(
     val bulbLine: Color,
     val lampOff: Color,
     val lampOffEdge: Color,
+    /** Struck-through bulb of a lamp without light, and of a place without a lamp. */
     val lampOffIcon: Color,
+    val lampOffIconFaint: Color,
     /** Lamp light as a thin icon on a surface. */
     val yellowInk: Color,
     val whiteInk: Color,
@@ -294,6 +298,7 @@ internal class ExtraColors(
 private fun darkExtras(s: ColorScheme) = ExtraColors(
     green = Color(0xFF22C55E),
     warn = Color(0xFFFACC15),
+    warnText = Color(0xFFFACC15),
     accentFill = s.primary,
     snackbar = s.surfaceBright,
     onSnackbar = s.onSurface,
@@ -304,7 +309,8 @@ private fun darkExtras(s: ColorScheme) = ExtraColors(
     bulbLine = Color.Transparent,
     lampOff = s.surfaceContainerHigh,
     lampOffEdge = s.outlineVariant,
-    lampOffIcon = s.onSurfaceVariant,
+    lampOffIcon = s.onSurfaceVariant.copy(alpha = 0.7f),
+    lampOffIconFaint = s.onSurfaceVariant.copy(alpha = 0.3f),
     yellowInk = LAMP_YELLOW,
     whiteInk = LAMP_WHITE,
     yellowTile = LAMP_YELLOW,
@@ -319,7 +325,8 @@ internal fun accentFillOf(accent: Color): Color =
 
 private fun lightExtras(s: ColorScheme, accent: Color) = ExtraColors(
     green = Color(0xFF15803D),
-    warn = Color(0xFFB45309),
+    warn = Color(0xFFF26A00),
+    warnText = s.onSurfaceVariant,
     accentFill = if (isPale(accent)) s.primary else accent,
     snackbar = s.inverseSurface,
     onSnackbar = s.inverseOnSurface,
@@ -330,7 +337,9 @@ private fun lightExtras(s: ColorScheme, accent: Color) = ExtraColors(
     bulbLine = s.onSurface,
     lampOff = Color(0xFFC0C4CE),
     lampOffEdge = Color(0xFFCDD0D9),
-    lampOffIcon = s.onSurfaceVariant,
+    // Solid: see-through grey turns beige on a yellow tile.
+    lampOffIcon = Color(0xFF7A7F8A),
+    lampOffIconFaint = Color(0xFFB5B9C2),
     yellowInk = s.onSurface,
     whiteInk = Color(0xFF4A6FAE),
     yellowTile = LAMP_YELLOW,
@@ -354,8 +363,9 @@ object H4 {
     val Accent: Color get() = BeamColors.scheme.primary
     val Red: Color get() = BeamColors.scheme.error
     val Green: Color get() = BeamColors.extra.green
-    /** "Busy / connecting" status colour. Fixed, does not follow the accent. */
+    /** "Busy / connecting" status colour. Fixed, does not follow the accent. Dots only: text is [WarnText]. */
     val Warn: Color get() = BeamColors.extra.warn
+    val WarnText: Color get() = BeamColors.extra.warnText
 
     /** Real lamp colours: 3000K yellow and 6000K cool white. Never follow the accent. */
     val Lamp = LAMP_YELLOW
@@ -405,6 +415,7 @@ object H4 {
     val LampOff: Color get() = BeamColors.extra.lampOff
     val LampOffEdge: Color get() = BeamColors.extra.lampOffEdge
     val LampOffIcon: Color get() = BeamColors.extra.lampOffIcon
+    val LampOffIconFaint: Color get() = BeamColors.extra.lampOffIconFaint
 
     /** Lamp colour of an icon that sits right on a surface. */
     fun lampInk(colorValue: Float): Color =

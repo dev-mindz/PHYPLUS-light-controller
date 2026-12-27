@@ -14,6 +14,7 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
     the card, dots without light a lighter grey (`H4.LampPill`, `LampOff`). Music bars: `H4.lampTrack`, no line,
     white light in `H4.WhiteFill` (the blue of 100% white on the main screen). "Now" dot: thin grey line (`lampEdge`). Bulb on a tile: a line in the text colour (`H4.BulbLine`), no circle behind it. Lit
     preset: `H4.lampFill`, no rim. Tiles: `H4.selectedLamp` / `litPad`, icons: `H4.lampInk`. The dark theme is unchanged.
+    Struck-through bulb: solid grey, see-through grey turns beige on yellow. "Connecting" dot: clear orange, its text the normal muted colour.
   - Dimmer or softer = mixed with white, never with the cool grey surfaces or black: that makes yellow brown or olive.
     Same for the second accent tint (`secondaryContainer`, `tonal`). Yellow is never darkened to be read as text.
   - Dark app on a phone in light mode: `StatusBarShade` (`ui/SystemBars.kt`), a smoky white that fades into the app behind
@@ -47,6 +48,8 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   button gets the accent only while it runs (owner 2026-12-24). `ChoiceChip`, `BeamToggleGroup`, `RunButton`.
 - What you see ends on the margin line, not the invisible padding: `textOnStartEdge` / `textOnEndEdge` for text
   buttons. Wrapping chips or small buttons: `ChipFlow` (8 dp across and down). Outlined: `BeamOutlinedButton`.
+  Every outlined chip and button has the `outline` colour, never M3's default `outlineVariant` (owner 2026-12-27); the Scan chip on the main
+  screen has its own.
 - Pencils: 18 dp, 15 dp from the tile's edge, on the main screen and in Settings.
 - The Debug screen is open exactly when `debugOpen` is true; whatever turns Debug off in there closes it too.
 - UI text says "Color", never "Colour" (owner 2026-12-23). Status text is a dot + plain text, not a pill.

@@ -93,7 +93,10 @@ class ThemeColorsTest {
             for (c in listOf(H4.Lamp, H4.WhiteFill)) assertTrue("lit bar", contrast(c, H4.lampTrack(card)) > 1.1f)
             for (v in listOf(0f, 50f, 100f)) assertTrue("bulb line at $v", contrast(H4.BulbLine, H4.selectedLamp(v, 1f)) >= 7f)
             for (v in listOf(0f, 50f, 100f)) assertTrue("icon at $v", contrast(H4.lampInk(v), BeamColors.scheme.surfaceContainerHighest) >= 3f)
-            for (c in listOf(H4.Green, H4.Warn, H4.Red)) assertTrue("status dot", contrast(c, BeamColors.scheme.surfaceContainerHighest) >= 3f)
+            for (c in listOf(H4.Green, H4.Red)) assertTrue("status dot", contrast(c, BeamColors.scheme.surfaceContainerHighest) >= 3f)
+            // Clear orange: any darker and it is brown (owner 2026-12-27). Its text is WarnText.
+            assertTrue("connecting dot", contrast(H4.Warn, BeamColors.scheme.surfaceContainerHighest) >= 2f)
+            assertTrue("connecting text", contrast(H4.WarnText, BeamColors.scheme.surfaceContainerHighest) >= 4.5f)
         } finally {
             BeamColors.theme = before
         }

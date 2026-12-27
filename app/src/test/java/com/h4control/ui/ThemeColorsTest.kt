@@ -1,6 +1,7 @@
 package com.h4control.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.h4control.data.ThemeMode
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -61,19 +62,17 @@ class ThemeColorsTest {
         }
     }
 
-    /** Dark icons stay readable on the shade over the whole status bar, and it ends without an edge. */
+    /** Dark icons (they end at 80% of the bar, 3:1) stay readable on the shade, and it ends with the bar, without an edge. */
     @Test fun statusBarShadeIsReadable() {
-        for (bar in listOf(24f, 32f, 48f)) {
-            val stops = shadeStops(bar / (bar + 26f))
-            for ((at, color) in stops) if (at <= bar / (bar + 26f)) {
-                val a = color.alpha
-                fun mix(c: Float, bg: Float) = c * a + bg * (1 - a)
-                val shown = Color(mix(color.red, 0.04f), mix(color.green, 0.04f), mix(color.blue, 0.05f))
-                assertTrue("bar $bar at $at: ${contrast(Color.Black, shown)}", contrast(Color.Black, shown) >= 4.5f)
-            }
-            assertEquals(1f, stops.first().second.alpha, 0f)
-            assertEquals(0f, stops.last().second.alpha, 0f)
+        for ((at, color) in ShadeStops) if (at <= 0.8f) {
+            val a = color.alpha
+            fun mix(c: Float, bg: Float) = c * a + bg * (1 - a)
+            val shown = Color(mix(color.red, 0.04f), mix(color.green, 0.04f), mix(color.blue, 0.05f))
+            assertTrue("at $at: ${contrast(Color.Black, shown)}", contrast(Color.Black, shown) >= if (at <= 0.7f) 4.5f else 3f)
         }
+        assertEquals(1f, ShadeStops.first().second.alpha, 0f)
+        assertEquals(0f, ShadeStops.last().second.alpha, 0f)
+        assertEquals(1f, ShadeStops.last().first, 1e-4f)
     }
 
     /** Lamp light on the light theme: yellow, white and off differ clearly from what is behind them. */
@@ -81,9 +80,13 @@ class ThemeColorsTest {
         val before = BeamColors.theme
         BeamColors.theme = ThemeMode.LIGHT
         try {
-            assertTrue(contrast(H4.Lamp, H4.LampPanel) > 7f)
-            assertTrue(contrast(H4.CoolWhite, H4.LampPanel) > 7f)
-            assertTrue(contrast(H4.LampPanel, H4.Bg) > 7f)
+            val card = BeamColors.scheme.surfaceContainerHighest
+            // Preview: the pill is darker than its card, a dot without light lighter than the pill, lit ones lighter still.
+            assertTrue(H4.LampPill.luminance() < H4.LampOff.luminance() && H4.LampOff.luminance() < card.luminance())
+            assertTrue(contrast(H4.LampPill, card) > 1.8f)
+            for (c in listOf(H4.Lamp, H4.CoolWhite)) assertTrue("lit dot", contrast(c, H4.LampPill) > 1.6f)
+            assertTrue(contrast(H4.LampLine, card) >= 3f)
+            for (v in listOf(0f, 50f, 100f)) assertTrue("bulb line at $v", contrast(H4.BulbLine, H4.selectedLamp(v, 1f)) >= 7f)
             for (v in listOf(0f, 50f, 100f)) assertTrue("icon at $v", contrast(H4.lampInk(v), BeamColors.scheme.surfaceContainerHighest) >= 3f)
             for (c in listOf(H4.Green, H4.Warn, H4.Red)) assertTrue("status dot", contrast(c, BeamColors.scheme.surfaceContainerHighest) >= 3f)
         } finally {

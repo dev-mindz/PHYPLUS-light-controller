@@ -247,15 +247,20 @@ private fun Meter(label: String, value: Float, color: Color, hits: Long) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = H4.Muted, modifier = Modifier.width(56.dp))
         Box(
-            Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(H4.lampBase(MaterialTheme.colorScheme.surfaceContainerLow)),
+            Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(H4.lampTrack(MaterialTheme.colorScheme.surfaceContainerLow)),
         ) {
             Box(
                 Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight()
-                    .clip(RoundedCornerShape(Corner.XS)).background(color),
+                    .clip(RoundedCornerShape(Corner.XS)).background(color)
+                    .then(if (value > 0f) Modifier.lampEdge(RoundedCornerShape(Corner.XS)) else Modifier),
             )
         }
         Gap(8.dp)
-        Box(Modifier.size(10.dp).clip(CircleShape).background(if (lit) color else H4.lampBase(MaterialTheme.colorScheme.outlineVariant)).lampEdge(CircleShape))
+        Box(
+            Modifier.size(10.dp).clip(CircleShape)
+                .background(if (lit) color else H4.lampTrack(MaterialTheme.colorScheme.outlineVariant))
+                .then(if (lit) Modifier.lampEdge(CircleShape) else Modifier),
+        )
     }
 }
 

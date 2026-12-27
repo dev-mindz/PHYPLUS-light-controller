@@ -55,7 +55,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -253,7 +252,7 @@ fun MainScreen(
                     else -> "Now · triple-tap background = panic reset"
                 },
                 // The dot glides with the lamp (0.2 s); the text shows the new value at once.
-                tint = { lampColor(fading.value[focus]?.color ?: now.color) },
+                color = { fading.value[focus]?.color ?: now.color },
                 level = { fading.value[focus]?.let { it.brightness / 100f } ?: if (powerOn) now.brightness / 100f else 0f },
             )
         }
@@ -533,7 +532,7 @@ private fun PowerButton(on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CurrentCard(height: Dp, title: String, label: String, tint: () -> Color, level: () -> Float) {
+private fun CurrentCard(height: Dp, title: String, label: String, color: () -> Float, level: () -> Float) {
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
@@ -551,7 +550,7 @@ private fun CurrentCard(height: Dp, title: String, label: String, tint: () -> Co
                 .clip(CircleShape)
                 .drawBehind {
                     val l = level()
-                    drawRect(lerp(H4.lampBase(scheme.surfaceContainerHighest), tint(), if (l > 0f) 0.25f + 0.75f * l else 0f))
+                    drawRect(H4.lampFill(scheme.surfaceContainerHighest, color(), if (l > 0f) 0.25f + 0.75f * l else 0f))
                 }
                 .lampEdge(CircleShape),
         )

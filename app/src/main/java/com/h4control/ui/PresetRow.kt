@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -98,8 +97,8 @@ fun PresetRow(
                 !shown -> null
                 p.power == false -> null
                 frame != null ->
-                    lerp(H4.lampBase(neutral), lampColor(frame.color), (frame.brightness / 100f).coerceIn(0f, 1f))
-                first != null -> lerp(H4.lampBase(neutral), lampColor(first.color), (0.35f + 0.65f * first.brightness / 100f).coerceIn(0f, 1f))
+                    H4.lampFill(neutral, frame.color, (frame.brightness / 100f).coerceIn(0f, 1f))
+                first != null -> H4.lampFill(neutral, first.color, (0.35f + 0.65f * first.brightness / 100f).coerceIn(0f, 1f))
                 else -> null
             }
             val calm by animateColorAsState(lit ?: neutral, label = "bg")
@@ -121,7 +120,6 @@ fun PresetRow(
                     .absorbTaps(!enabled)
                     .clip(shape)
                     .background(bg)
-                    .then(if (lit != null) Modifier.lampEdge(shape) else Modifier)
                     .combinedClickable(
                         interactionSource = interaction,
                         indication = LocalIndication.current,

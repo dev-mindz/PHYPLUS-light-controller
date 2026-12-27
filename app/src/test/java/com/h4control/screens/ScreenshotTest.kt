@@ -82,6 +82,8 @@ import com.h4control.effects.Target
 import com.h4control.ui.BeamColors
 import com.h4control.ui.BeamSnackbar
 import com.h4control.ui.DefaultAccent
+import androidx.compose.ui.graphics.toArgb
+import com.h4control.ui.AccentPresets
 import com.h4control.ui.H4Theme
 import com.h4control.ui.LightGrid
 import com.h4control.ui.LocalSnackbar
@@ -240,6 +242,7 @@ class ScreenshotTest {
         val before = BeamColors.theme
         main { BeamColors.theme = ThemeMode.LIGHT }
         settle()
+        settle() // a lit preset fades to its colour in the other theme
         captureScreenRoboImage("$dir/light/$name.png")
         main { BeamColors.theme = before }
         settle()
@@ -334,6 +337,39 @@ class ScreenshotTest {
         // P1 holds the look on screen: tapped, it takes the colour of its light.
         compose.onNodeWithContentDescription("Preset 1", substring = true).performClick()
         shot("main")
+    }
+
+    // Checks: the light of the lamps on both themes. White, mixed and dimmed, on the tiles, "Now", a lit
+    // preset and the preview; one lamp off and one not selected.
+    @Test fun lampLight() {
+        launch()
+        for ((name, light) in listOf("white-100" to (100f to 100f), "white-25" to (100f to 25f), "mix-50" to (50f to 50f), "yellow-100" to (0f to 100f), "yellow-25" to (0f to 25f))) {
+            look(light.first, light.second)
+            savePreset(0)
+            compose.onNodeWithContentDescription("Preset 1", substring = true).performClick()
+            shot("check-light-$name")
+        }
+        main { vm().toggleTile(1) }
+        shot("check-light-one-selected")
+        main { vm().toggleTile(1) }
+        look(100f, 100f)
+        openSheet()
+        compose.onAllNodesWithText("Wig-wag").onLast().performClick()
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
+        shot("check-light-preview-white")
+    }
+
+    // Checks: the second colour (tonal buttons, tiles, chips) with other accents.
+    @Test fun tonalAccents() {
+        launch()
+        for (name in listOf("Pink", "Purple", "White")) {
+            val color = AccentPresets.first { it.first == name }.second.toArgb()
+            runBlocking {
+                c.setAccent(color).join()
+                withTimeout(10_000) { c.config.first { it.accent == color } }
+            }
+            shot("check-accent-${name.lowercase()}")
+        }
     }
 
     // Checks: a tapped effect preset (P4 = wig-wag) follows the live effect.

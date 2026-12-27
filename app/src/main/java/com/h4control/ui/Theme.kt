@@ -113,8 +113,8 @@ private val LIGHT_INVERSE = Color(0xFF2F3036)
 private val LIGHT_INFO_BLUE = Color(0xFF1F5FA8)
 private val LIGHT_ERROR = Color(0xFFC62828)
 
-/** Dark panel on the light theme that shows lamp light: lamp colours stay true on it. */
-private val PANEL = Color(0xFF26272D)
+/** Where a yellow accent goes when it is darkened: with black it turns olive. */
+private val AMBER_SHADE = Color(0xFF5C2E00)
 private val LAMP_YELLOW = Color(0xFFFACC15)
 private val LAMP_WHITE = Color(0xFFEAF2FF)
 
@@ -195,12 +195,12 @@ fun beamLightScheme(accent: Color): ColorScheme {
     return lightColorScheme(
         primary = primary,
         onPrimary = contentColorOn(primary),
-        primaryContainer = lerp(LIGHT_BG, accent, 0.45f),
+        primaryContainer = tonal(accent, 0.5f),
         onPrimaryContainer = lerp(primary, Color.Black, 0.5f),
         inversePrimary = accent,
         secondary = lerp(primary, LIGHT_ON_SURFACE_VARIANT, 0.55f),
         onSecondary = Color.White,
-        secondaryContainer = lerp(LIGHT_HIGH, accent, 0.3f),
+        secondaryContainer = tonal(accent, 0.4f),
         onSecondaryContainer = lerp(primary, Color.Black, 0.55f),
         tertiary = LIGHT_INFO_BLUE,
         onTertiary = Color.White,
@@ -238,12 +238,21 @@ internal fun contrast(a: Color, b: Color): Float {
     return maxOf(x, y) / minOf(x, y)
 }
 
-/** [color], darkened only as far as text on the light [surface] needs (4.5:1). */
+/** [color], darkened only as far as text on the light [surface] needs (4.5:1). Yellow gets a warm brown, not olive. */
 internal fun readableOn(surface: Color, color: Color): Color {
+    val yellow = color.red > 0.7f && color.green in 0.65f * color.red..1.1f * color.red && color.blue < 0.5f * color.red
+    val shade = if (yellow) AMBER_SHADE else Color.Black
     var c = color
-    while (contrast(c, surface) < 4.5f) c = lerp(c, Color.Black, 0.02f)
+    while (contrast(c, surface) < 4.5f) c = lerp(c, shade, 0.02f)
     return c
 }
+
+/**
+ * Light theme: a soft tint of [accent], the second colour next to the accent itself. Mixed with white, because
+ * the cool grey of the surfaces makes yellow look dirty. A pale accent has no tint, so it gets a plain grey.
+ */
+private fun tonal(accent: Color, strength: Float): Color =
+    if (isPale(accent)) LIGHT_DIM else lerp(Color.White, accent, strength)
 
 /** A pale or grey accent: as a fill it would disappear between the light surfaces. */
 private fun isPale(c: Color): Boolean {
@@ -259,9 +268,13 @@ internal class ExtraColors(
     val snackbar: Color,
     val onSnackbar: Color,
     val snackbarAction: Color,
-    /** Transparent = lamps show right on the surface. */
-    val lampPanel: Color,
-    val onLampBase: Color,
+    /** Pill behind the lamp dots of a preview. Transparent = none. */
+    val lampPill: Color,
+    /** Empty part of a bar of lamp light, null = a surface role. */
+    val lampTrack: Color?,
+    /** Thin line around lamp light and around a lit bulb. Transparent = none. */
+    val lampLine: Color,
+    val bulbLine: Color,
     val lampOff: Color,
     val lampOffEdge: Color,
     val lampOffIcon: Color,
@@ -274,6 +287,8 @@ internal class ExtraColors(
     val yellowTile: Color,
     val mixTile: Color?,
     val whiteTile: Color,
+    /** White light as the fill of something small (preset, dot): paler than a tile. */
+    val whiteFill: Color,
 )
 
 private fun darkExtras(s: ColorScheme) = ExtraColors(
@@ -283,8 +298,10 @@ private fun darkExtras(s: ColorScheme) = ExtraColors(
     snackbar = s.surfaceBright,
     onSnackbar = s.onSurface,
     snackbarAction = s.primary,
-    lampPanel = Color.Transparent,
-    onLampBase = s.onSurface,
+    lampPill = Color.Transparent,
+    lampTrack = null,
+    lampLine = Color.Transparent,
+    bulbLine = Color.Transparent,
     lampOff = s.surfaceContainerHigh,
     lampOffEdge = s.outlineVariant,
     lampOffIcon = s.onSurfaceVariant,
@@ -294,6 +311,7 @@ private fun darkExtras(s: ColorScheme) = ExtraColors(
     yellowTile = LAMP_YELLOW,
     mixTile = null,
     whiteTile = LAMP_WHITE,
+    whiteFill = LAMP_WHITE,
 )
 
 /** What a filled button gets when [accent] is picked: a pale one turns dark in the light theme. */
@@ -307,17 +325,20 @@ private fun lightExtras(s: ColorScheme, accent: Color) = ExtraColors(
     snackbar = s.inverseSurface,
     onSnackbar = s.inverseOnSurface,
     snackbarAction = s.inversePrimary,
-    lampPanel = PANEL,
-    onLampBase = Color(0xFFF8FAFC),
-    lampOff = Color(0xFF3A3B43),
-    lampOffEdge = Color(0xFF5C5E69),
-    lampOffIcon = Color(0xFFB4B8C4),
-    yellowInk = Color(0xFF8F6A00),
-    mixInk = Color(0xFF7D6E4A),
+    lampPill = Color(0xFF9DA2AF),
+    lampTrack = Color(0xFFC0C4CE),
+    lampLine = LIGHT_OUTLINE,
+    bulbLine = s.onSurface,
+    lampOff = Color(0xFFC0C4CE),
+    lampOffEdge = Color(0xFFCDD0D9),
+    lampOffIcon = s.onSurfaceVariant,
+    yellowInk = Color(0xFF9A6700),
+    mixInk = Color(0xFF8A6D3B),
     whiteInk = Color(0xFF4A6FAE),
-    yellowTile = Color(0xFFF5C518),
-    mixTile = Color(0xFFE6D29A),
-    whiteTile = Color(0xFF8DB1F2),
+    yellowTile = LAMP_YELLOW,
+    mixTile = Color(0xFFFFD98A),
+    whiteTile = Color(0xFF97BAF5),
+    whiteFill = Color(0xFFC6D9FD),
 )
 
 /**
@@ -350,15 +371,30 @@ object H4 {
     val OnSnackbar: Color get() = BeamColors.extra.onSnackbar
     val SnackbarAction: Color get() = BeamColors.extra.snackbarAction
 
-    // Lamp light on screen. Yellow and white hardly show on a light surface, so there they shine on a
-    // dark panel; the dark theme needs none.
-    /** The panel behind lamp dots and bulbs, transparent in the dark theme. */
-    val LampPanel: Color get() = BeamColors.extra.lampPanel
-    /** What a lamp colour fades from: [dark] (a surface role) in the dark theme, else the panel. */
-    fun lampBase(dark: Color): Color = if (BeamColors.dark) dark else LampPanel
-    /** Text on [lampBase], and on full lamp light. */
-    val OnLampBase: Color get() = BeamColors.extra.onLampBase
+    // Lamp light on screen. Yellow and white hardly show on a light surface: there they get a thin line,
+    // a grey pill (previews) or a tint that starts from white. The dark theme needs none of it.
+    /** The pill behind the dots of a preview, transparent in the dark theme. */
+    val LampPill: Color get() = BeamColors.extra.lampPill
+    /** Empty part of a bar of lamp light: [dark] (a surface role) in the dark theme. */
+    fun lampTrack(dark: Color): Color = BeamColors.extra.lampTrack ?: dark
+    /** See [lampEdge]. */
+    val LampLine: Color get() = BeamColors.extra.lampLine
+    /** Line around a lit bulb, the colour of the text; transparent in the dark theme. */
+    val BulbLine: Color get() = BeamColors.extra.bulbLine
+    /** Text on full lamp light. */
     val OnLamp = Color.Black
+    /** The weak end of a bar of lamp light. */
+    fun lampFaint(lamp: Color): Color = if (BeamColors.dark) lamp.copy(alpha = 0.25f) else lerp(Color.White, lamp, 0.4f)
+
+    /**
+     * Fill in the colour of the light, [level] 0..1; at 0 it is [off]. In the light theme dimmer means a paler
+     * tint: mixed with grey, yellow would turn brown.
+     */
+    fun lampFill(off: Color, colorValue: Float, level: Float): Color {
+        if (BeamColors.dark) return lerp(off, lampColor(colorValue), level)
+        val full = BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteFill) }
+        return lerp(off, lerp(Color.White, full, level), (level / 0.15f).coerceAtMost(1f))
+    }
     /** A dot or bulb without light. */
     val LampOff: Color get() = BeamColors.extra.lampOff
     val LampOffEdge: Color get() = BeamColors.extra.lampOffEdge
@@ -369,7 +405,7 @@ object H4 {
         BeamColors.extra.run { lampScale(colorValue, yellowInk, mixInk, whiteInk) }
 
     private fun lampTile(colorValue: Float, strength: Float): Color = lerp(
-        Surface2,
+        if (BeamColors.dark) Surface2 else Color.White,
         BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteTile) },
         strength,
     )
@@ -378,7 +414,7 @@ object H4 {
     fun selectedLamp(colorValue: Float, level: Float?): Color = lampTile(
         colorValue,
         if (BeamColors.dark) { if (level != null) 0.18f + 0.17f * level else 0.12f }
-        else { if (level != null) 0.35f + 0.25f * level else 0.25f },
+        else { if (level != null) 0.35f + 0.25f * level else 0.3f },
     )
 
     /** A pad that gives light. */
@@ -446,9 +482,9 @@ fun Modifier.card(
     return if (borderColor.alpha > 0f) base.border(BorderStroke(if (selected) 2.dp else 1.dp, borderColor), shape) else base
 }
 
-/** Light theme: a dark rim around full lamp light, which would blend into the surface. */
+/** Light theme: a thin line around lamp light, which would blend into the surface. */
 fun Modifier.lampEdge(shape: Shape): Modifier =
-    if (H4.LampPanel == Color.Transparent) this else border(2.dp, H4.LampPanel, shape)
+    if (H4.LampLine == Color.Transparent) this else border(1.dp, H4.LampLine, shape)
 
 /** Power symbol drawn as vectors (the ⏻ glyph is missing from many phone fonts). */
 @Composable

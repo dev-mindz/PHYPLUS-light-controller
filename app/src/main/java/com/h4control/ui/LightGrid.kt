@@ -1,6 +1,5 @@
 package com.h4control.ui
 
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -250,28 +249,18 @@ private fun LightTile(
     }
 }
 
-/** The lamp of a tile: a lit bulb in its light colour or a struck-through one. On the light theme it sits on a dark lens. */
+/** The lamp of a tile: a lit bulb in its light colour or a struck-through one. On the light theme the lit one has a line around it. */
 @Composable
 private fun LampBulb(on: Boolean, tint: Color, assigned: Boolean, size: Dp) {
-    val lens = H4.LampPanel
-    val offAlpha = when {
-        lens != Color.Transparent -> if (assigned) 0.9f else 0.6f // the dark lens needs a lighter icon
-        assigned -> 0.7f
-        else -> 0.3f
+    Box(Modifier.size(size)) {
+        Icon(
+            if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
+            tint = if (on) tint else H4.LampOffIcon.copy(alpha = if (assigned) 0.7f else 0.3f),
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (on && H4.BulbLine != Color.Transparent) Icon(Sym.LightbulbLine, null, Modifier.fillMaxSize(), tint = H4.BulbLine)
     }
-    Icon(
-        if (on) Sym.Lightbulb else Sym.LightOff, if (on) "Light on" else "Light off",
-        tint = if (on) tint else H4.LampOffIcon.copy(alpha = offAlpha),
-        modifier = Modifier.size(size)
-            .drawBehind { if (lens != Color.Transparent) drawCircle(lens, this.size.minDimension * if (size < 20.dp) SMALL_LENS else LENS) },
-    )
 }
-
-/** Radius of the lens behind a bulb, as a part of the bulb's size. */
-private const val LENS = 0.66f
-
-/** The same in the smallest tiles, where the name is right under the bulb. */
-private const val SMALL_LENS = 0.56f
 
 /**
  * Name of a lamp. Too long: first smaller ([shrink], down to 10 sp), then over two lines where there is

@@ -75,7 +75,7 @@ fun BrightnessControl(
                 Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .background(H4.lampBase(MaterialTheme.colorScheme.surfaceContainerHigh)),
+                    .background(H4.lampTrack(MaterialTheme.colorScheme.surfaceContainerHigh)),
             ) {
                 Box(
                     Modifier
@@ -83,15 +83,15 @@ fun BrightnessControl(
                         .fillMaxHeight()
                         .fillMaxWidth(v / 100f)
                         .clip(CircleShape)
-                        .background(Brush.horizontalGradient(listOf(tint, tint.copy(alpha = 0.25f)))),
+                        .background(Brush.horizontalGradient(listOf(tint, H4.lampFaint(tint)))),
                 )
-                // White on the dark track, black on the lit part once that is light enough. The edge of
+                // Normal text on the track, black on the lit part once that is light enough. The edge of
                 // the lit part can run through the number: each side then gets its own colour.
                 val scheme = MaterialTheme.colorScheme
                 val edge = 1f - v / 100f
                 val atText = ((0.5f - edge) / (v / 100f)).coerceIn(0f, 1f)
-                val behind = lerp(H4.lampBase(scheme.surfaceContainerHigh), tint, 1f - 0.75f * atText)
-                val onLit = if (behind.luminance() > EQUAL_CONTRAST) H4.OnLamp else H4.OnLampBase
+                val behind = lerp(H4.lampTrack(scheme.surfaceContainerHigh), tint, 1f - 0.75f * atText)
+                val onLit = if (behind.luminance() > EQUAL_CONTRAST) H4.OnLamp else scheme.onSurface
                 val text = rememberTextMeasurer().measure("${v.roundToInt()}%", HoldSliderValueStyle, maxLines = 1)
                 Spacer(
                     Modifier.fillMaxSize()
@@ -99,7 +99,7 @@ fun BrightnessControl(
                         .drawBehind {
                             val at = Offset((size.width - text.size.width) / 2, (size.height - text.size.height) / 2)
                             val x = size.width * edge
-                            clipRect(right = x) { drawText(text, H4.OnLampBase, at) }
+                            clipRect(right = x) { drawText(text, scheme.onSurface, at) }
                             clipRect(left = x) { drawText(text, onLit, at) }
                         },
                 )

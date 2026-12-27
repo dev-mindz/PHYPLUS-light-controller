@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
 import com.h4control.R
 import com.h4control.data.ThemeMode
@@ -67,7 +66,7 @@ fun Window.applyDialogBars(view: View) {
 }
 
 /**
- * Smoky white behind the status bar that melts into the app below it, only for a dark app on a phone in
+ * Smoky white behind the status bar that has melted into the app where the bar ends, only for a dark app on a phone in
  * light mode (see [shaded]). The one gradient on a surface that the owner asked for. Drawn over the
  * screens, so content that scrolls or slides never gets behind the icons without it. Takes no touches.
  */
@@ -76,26 +75,22 @@ fun BoxScope.StatusBarShade() {
     if (!shaded) return
     val bar = WindowInsets.statusBars.getTop(LocalDensity.current)
     if (bar == 0) return // hidden status bar
-    val height = with(LocalDensity.current) { bar.toDp() } + ShadeTail
+    val height = with(LocalDensity.current) { bar.toDp() }
     Spacer(
         Modifier.align(Alignment.TopCenter).fillMaxWidth().height(height)
-            .drawBehind { drawRect(Brush.verticalGradient(colorStops = shadeStops(bar / size.height))) },
+            .drawBehind { drawRect(Brush.verticalGradient(colorStops = ShadeStops)) },
     )
 }
 
-/** How far the shade runs on below the status bar. */
-private val ShadeTail = 26.dp
+/** Where the shade starts to fade, as a part of the status bar's height: under the middle of the icons. */
+private const val SHADE_FROM = 0.58f
+private const val SHADE_STEPS = 12
 
 /**
- * Full strength over the upper part of the bar, then an S-curve down to nothing: no visible edge at
- * either end. [bar] = the part of the height that the status bar takes.
+ * Full strength behind most of the icons, then an S-curve down to nothing at the bottom of the bar (owner 2026-12-27:
+ * never over the title row): no visible edge at either end.
  */
-internal fun shadeStops(bar: Float): Array<Pair<Float, Color>> {
-    val from = bar * 0.55f
-    return Array(SHADE_STEPS + 1) { i ->
-        val t = i / SHADE_STEPS.toFloat()
-        from + (1f - from) * t to StatusBarSmoke.copy(alpha = 1f - t * t * (3f - 2f * t))
-    }
+internal val ShadeStops: Array<Pair<Float, Color>> = Array(SHADE_STEPS + 1) { i ->
+    val t = i / SHADE_STEPS.toFloat()
+    SHADE_FROM + (1f - SHADE_FROM) * t to StatusBarSmoke.copy(alpha = 1f - t * t * (3f - 2f * t))
 }
-
-private const val SHADE_STEPS = 12

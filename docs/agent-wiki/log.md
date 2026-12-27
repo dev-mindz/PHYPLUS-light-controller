@@ -33,3 +33,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-26 | update | architecture, testing | In-app updater (Settings > Updates), `-Pupdater=false` for Google Play.
 2026-12-26 | update | ui-rules, testing | Light theme: all colours in Theme.kt, lamp panel, status bar shade, shots in both themes.
 2026-12-26 | update | ui-rules | Screens are built after the stored theme is set (buttons faded from the phone's theme at start).
+2026-12-27 | update | ui-rules | Light theme: no dark panels, grey preview pill, softer second tint, shade ends with the status bar.

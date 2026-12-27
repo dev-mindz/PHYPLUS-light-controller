@@ -355,7 +355,7 @@ fun BeamSlider(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    colors: SliderColors = SliderDefaults.colors(),
+    colors: SliderColors = SliderDefaults.colors(activeTrackColor = H4.AccentFill),
 ) {
     val state = remember(valueRange) { SliderState(value = value, trackRange = valueRange) }
     state.value = value

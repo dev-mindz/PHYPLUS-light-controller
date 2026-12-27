@@ -8,10 +8,14 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   the contrast of the light scheme with every accent.
   - Accent as a fill (chosen, running, filled button) = `H4.AccentFill` / `accentButtonColors()`, never `primary`: in the
     light theme `primary` is the accent darkened until it can be read as text or a line.
-  - Lamp light never goes straight on a light surface: `H4.lampBase`, `LampPanel`, `lampEdge` (dark panel or rim),
-    `H4.lampInk` for icons, `H4.selectedLamp` / `litPad` for tiles. All of them do nothing extra in the dark theme.
+  - Lamp light in the light theme (owner 2026-12-27: no dark-theme colours in it). Preview dots: a grey pill darker than
+    the card, dots without light a lighter grey (`H4.LampPill`, `LampOff`). Bars: `H4.lampTrack`. Lit bar or dot on a card:
+    thin grey line (`lampEdge`). Bulb on a tile: a line in the text colour (`H4.BulbLine`), no circle behind it. Lit
+    preset: `H4.lampFill`, no rim. Tiles: `H4.selectedLamp` / `litPad`, icons: `H4.lampInk`. The dark theme is unchanged.
+  - Dimmer or softer = mixed with white, never with the cool grey surfaces or black: that makes yellow brown or olive.
+    Same for the second accent tint (`secondaryContainer`, `tonal`) and for yellow as text (`readableOn`).
   - Dark app on a phone in light mode: `StatusBarShade` (`ui/SystemBars.kt`), a smoky white that fades into the app behind
-    the dark status bar icons. The owner's wish; not a hard bar. A new full-screen dialog window calls `applyDialogBars`.
+    the dark status bar icons. The owner's wish; not a hard bar. It ends with the status bar, never over the title row (2026-12-27). A new full-screen dialog window calls `applyDialogBars`.
   - The first frame waits for the stored theme (`holdFirstFrame`), and the screens are only built after it is
     set (`colorsSet`): M3 buttons and the top bar animate from the colour they were first built with. `uiMode` is in `configChanges`: no restart.
 - Flat M3 fills: no glows, no gradients (except `StatusBarShade` and the hold sliders).

@@ -68,7 +68,8 @@ Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl
   `MainActivity.installUpdate` stops a running effect first, so the lamps do not stay dark when the app closes.
 - A VPN or ad blocker can block api.github.com (seen with AdGuard, 2026-12-27); the no-connection text says so.
 - The installer opens by itself only while the app is on screen (`Updater.downloaded` has no replay).
-- `-Pupdater=false` (`BuildConfig.UPDATER`, `src/updater/AndroidManifest.xml`) leaves it out, permissions too: the `.aab`.
+- `-Pupdater=false` (`BuildConfig.UPDATER`, `src/updater/AndroidManifest.xml`) leaves it out, permissions too: for the Google
+  Play `.aab`, built by hand (see README, Build). Releases only contain the APK (owner 2026-12-27).
 - Never checks in demo mode (`bus.demo`), so tests stay offline.
 
 ## UI (`ui/`)

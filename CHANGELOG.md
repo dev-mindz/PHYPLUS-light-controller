@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Developers: releases only contain the APK. The app bundle (.aab) for the Play Store is made by hand (see README).
+
 ## 0.22
 **Does BeamCtl itself offer you this version? Just update. Do not uninstall anything: your lamps and settings stay.**
 
@@ -211,7 +214,7 @@ Later versions update normally again, from now on also from the app itself.
   effect list; a new effect is one file plus one line. The effect code has no Android parts, so it
   can move to the web app. The sheet's tabs are each their own object in their own file.
 - Play Store: the app targets Android 16 (API 36), as Google Play requires; it still runs on
-  Android 8 and newer. Releases also publish an app bundle (.aab) for the Play Store next to the APK.
+  Android 8 and newer.
 - Bluetooth: a colour frame the phone's Bluetooth stack could not send is tried again (unless a
   newer one is waiting), so a lamp no longer stays on the old state after a busy moment, e.g. right
   after Stop.

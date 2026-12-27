@@ -1,6 +1,7 @@
 name: Release
 
 # Publishes a signed APK when main has a versionName that has no release yet (and on manual run).
+# Only the APK: the app bundle (.aab) for Google Play is made by hand, see Build in README.md.
 # The release (and its tag v<versionName>) is created here, so nobody has to push tags.
 on:
   push:
@@ -65,9 +66,6 @@ jobs:
           [ -n "$KEY_ALIAS" ] || unset KEY_ALIAS
           [ -n "$KEY_PASSWORD" ] || unset KEY_PASSWORD
           ./gradlew testReleaseUnitTest assembleRelease
-          # Google Play takes an app bundle (.aab), not an APK, and no app that updates itself.
-          ./gradlew bundleRelease -Pupdater=false
-          cp app/build/outputs/bundle/release/app-release.aab "app/build/outputs/beamctl/release/BeamCtl-v$(grep '^versionName=' version.properties | cut -d= -f2).aab"
 
       - name: Release notes from CHANGELOG
         if: steps.v.outputs.skip != 'true'
@@ -85,7 +83,6 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           gh release create "$TAG" app/build/outputs/beamctl/release/BeamCtl-${TAG}.apk \
-            app/build/outputs/beamctl/release/BeamCtl-${TAG}.aab \
             --target "$GITHUB_SHA" --title "BeamCtl ${TAG}" --notes-file notes.md
 
       # Previews (drafts, and the public dev builds) that are now part of main are outdated. Deleting them cannot

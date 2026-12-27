@@ -167,7 +167,12 @@ export ANDROID_HOME=/path/to/android-sdk   # platform 37.2 + build-tools 36, JDK
 ```
 
 `-Pupdater=false` leaves out the in-app updater with its internet and install permissions (for Google Play, which does not
-allow an app to update itself; the `.aab` on the Releases page is built like that).
+allow an app to update itself). Releases only contain the APK. The app bundle for Google Play is made by hand:
+
+```
+./gradlew bundleRelease -Pupdater=false
+# → app/build/outputs/bundle/release/app-release.aab
+```
 
 minSdk 26 (Android 8), target SDK 36, compile SDK 37.2.
 

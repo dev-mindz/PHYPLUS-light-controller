@@ -62,17 +62,21 @@ class ThemeColorsTest {
         }
     }
 
-    /** Dark icons (they end at 80% of the bar, 3:1) stay readable on the shade, and it ends with the bar, without an edge. */
+    /** Dark icons (they end at 80% of the bar, 3:1) stay readable on the shade, and it ends above the title row, without an edge. */
     @Test fun statusBarShadeIsReadable() {
-        for ((at, color) in ShadeStops) if (at <= 0.8f) {
-            val a = color.alpha
-            fun mix(c: Float, bg: Float) = c * a + bg * (1 - a)
-            val shown = Color(mix(color.red, 0.04f), mix(color.green, 0.04f), mix(color.blue, 0.05f))
-            assertTrue("at $at: ${contrast(Color.Black, shown)}", contrast(Color.Black, shown) >= if (at <= 0.7f) 4.5f else 3f)
+        assertTrue(ShadeTail.value < 12f)
+        for (dp in listOf(24f, 27f, 32f, 48f)) {
+            val bar = dp / (dp + ShadeTail.value)
+            val stops = shadeStops(bar)
+            for ((at, color) in stops) if (at <= 0.8f * bar) {
+                val a = color.alpha
+                fun mix(c: Float, bg: Float) = c * a + bg * (1 - a)
+                val shown = Color(mix(color.red, 0.04f), mix(color.green, 0.04f), mix(color.blue, 0.05f))
+                assertTrue("bar $dp at $at: ${contrast(Color.Black, shown)}", contrast(Color.Black, shown) >= if (at <= 0.7f * bar) 4.5f else 3f)
+            }
+            assertEquals(1f, stops.first().second.alpha, 0f)
+            assertEquals(0f, stops.last().second.alpha, 0f)
         }
-        assertEquals(1f, ShadeStops.first().second.alpha, 0f)
-        assertEquals(0f, ShadeStops.last().second.alpha, 0f)
-        assertEquals(1f, ShadeStops.last().first, 1e-4f)
     }
 
     /** Lamp light on the light theme: yellow, white and off differ clearly from what is behind them. */

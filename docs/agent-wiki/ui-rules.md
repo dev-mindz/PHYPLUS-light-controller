@@ -15,7 +15,7 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   - Dimmer or softer = mixed with white, never with the cool grey surfaces or black: that makes yellow brown or olive.
     Same for the second accent tint (`secondaryContainer`, `tonal`) and for yellow as text (`readableOn`).
   - Dark app on a phone in light mode: `StatusBarShade` (`ui/SystemBars.kt`), a smoky white that fades into the app behind
-    the dark status bar icons. The owner's wish; not a hard bar. It ends with the status bar, never over the title row (2026-12-27). A new full-screen dialog window calls `applyDialogBars`.
+    the dark status bar icons. The owner's wish; not a hard bar. It ends softly just below the status bar, never over the title row (2026-12-27). A new full-screen dialog window calls `applyDialogBars`.
   - The first frame waits for the stored theme (`holdFirstFrame`), and the screens are only built after it is
     set (`colorsSet`): M3 buttons and the top bar animate from the colour they were first built with. `uiMode` is in `configChanges`: no restart.
 - Flat M3 fills: no glows, no gradients (except `StatusBarShade` and the hold sliders).

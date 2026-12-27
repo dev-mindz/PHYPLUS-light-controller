@@ -281,11 +281,10 @@ internal class ExtraColors(
     val lampOffIcon: Color,
     /** Lamp light as a thin icon on a surface. */
     val yellowInk: Color,
-    /** What the middle between yellow and white looks like, null = plainly in between. */
-    val mixInk: Color?,
     val whiteInk: Color,
     /** Lamp light as the fill of a tile. */
     val yellowTile: Color,
+    /** The middle between yellow and white, null = plainly in between. */
     val mixTile: Color?,
     val whiteTile: Color,
     /** White light as the fill of something small (preset, dot): paler than a tile. */
@@ -307,7 +306,6 @@ private fun darkExtras(s: ColorScheme) = ExtraColors(
     lampOffEdge = s.outlineVariant,
     lampOffIcon = s.onSurfaceVariant,
     yellowInk = LAMP_YELLOW,
-    mixInk = null,
     whiteInk = LAMP_WHITE,
     yellowTile = LAMP_YELLOW,
     mixTile = null,
@@ -334,10 +332,9 @@ private fun lightExtras(s: ColorScheme, accent: Color) = ExtraColors(
     lampOffEdge = Color(0xFFCDD0D9),
     lampOffIcon = s.onSurfaceVariant,
     yellowInk = s.onSurface,
-    mixInk = s.onSurface,
     whiteInk = Color(0xFF4A6FAE),
     yellowTile = LAMP_YELLOW,
-    mixTile = Color(0xFFFFD98A),
+    mixTile = Color(0xFFFFE28F),
     whiteTile = Color(0xFF97BAF5),
     whiteFill = Color(0xFFC6D9FD),
 )
@@ -389,12 +386,12 @@ object H4 {
         BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteFill) }
     /** White to yellow, for the colour slider. */
     val lampRange: Array<Pair<Float, Color>>
-        get() = listOf(100f, COOL_FROM, WARM_TO, 50f, 0f).filter { !BeamColors.dark || it % 50f == 0f }
+        get() = (if (BeamColors.dark) listOf(100f, 50f, 0f) else List(33) { 100f - it * 3.125f })
             .map { 1f - it / 100f to lampSolid(it) }.toTypedArray()
     /** Text on full lamp light. */
     val OnLamp = Color.Black
     /** The weak end of a bar of lamp light. */
-    fun lampFaint(lamp: Color): Color = if (BeamColors.dark) lamp.copy(alpha = 0.25f) else lerp(Color.White, lamp, 0.4f)
+    fun lampFaint(lamp: Color): Color = if (BeamColors.dark) lamp.copy(alpha = 0.25f) else lerp(Color.White, lamp, 0.7f)
 
     /**
      * Fill in the colour of the light, [level] 0..1; at 0 it is [off]. In the light theme dimmer means a paler
@@ -411,11 +408,11 @@ object H4 {
 
     /** Lamp colour of an icon that sits right on a surface. */
     fun lampInk(colorValue: Float): Color =
-        BeamColors.extra.run { lampScale(colorValue, yellowInk, mixInk, whiteInk) }
+        BeamColors.extra.run { lerp(yellowInk, whiteInk, (colorValue / 100f).coerceIn(0f, 1f)) }
 
     private fun lampTile(colorValue: Float, strength: Float): Color = lerp(
         if (BeamColors.dark) Surface2 else Color.White,
-        BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteTile) },
+        BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteTile, LIGHT_MIDDLE_TILE) },
         strength,
     )
 
@@ -434,24 +431,41 @@ object H4 {
 }
 
 /**
- * From [yellow] over [mix] to [white]. Straight from yellow to blue the middle would be beige or grey, so past the
- * mix it gets paler, crosses over in a short stretch (about 4900K) and goes on as a pale blue.
+ * From [yellow] over [mix] to [white]. Straight from yellow to blue the middle would be beige or grey, so it goes
+ * through near-white ([middle], about 5000K) and a pale blue. The steps join in one smooth curve, without a
+ * visible edge anywhere.
  */
-private fun lampScale(colorValue: Float, yellow: Color, mix: Color?, white: Color): Color {
+private fun lampScale(colorValue: Float, yellow: Color, mix: Color?, white: Color, middle: Color = LIGHT_MIDDLE): Color {
     val v = colorValue.coerceIn(0f, 100f)
     if (mix == null) return lerp(yellow, white, v / 100f)
-    val warm = lerp(mix, Color.White, 0.4f)
-    val cool = lerp(white, Color.White, 0.3f)
-    return when {
-        v <= 50f -> lerp(yellow, mix, v / 50f)
-        v <= WARM_TO -> lerp(mix, warm, (v - 50f) / (WARM_TO - 50f))
-        v <= COOL_FROM -> lerp(warm, cool, (v - WARM_TO) / (COOL_FROM - WARM_TO))
-        else -> lerp(cool, white, (v - COOL_FROM) / (100f - COOL_FROM))
-    }
+    return smoothColor(LAMP_STOPS, listOf(yellow, mix, middle, lerp(white, Color.White, 0.5f), white), v)
 }
 
-private const val WARM_TO = 64f
-private const val COOL_FROM = 71f
+private val LAMP_STOPS = floatArrayOf(0f, 45f, 66f, 85f, 100f)
+private val LIGHT_MIDDLE = Color(0xFFFFF8E8)
+/** The tiles are drawn at about half strength, so their middle is deeper: a lit tile stays visible. */
+private val LIGHT_MIDDLE_TILE = Color(0xFFFFF0CF)
+
+/** [colors] at the places [xs], joined by a curve that never overshoots (monotone cubic). */
+private fun smoothColor(xs: FloatArray, colors: List<Color>, x: Float): Color {
+    fun channel(of: (Color) -> Float): Float {
+        val y = colors.map(of)
+        val d = (0 until y.lastIndex).map { (y[it + 1] - y[it]) / (xs[it + 1] - xs[it]) }
+        fun slope(i: Int): Float = when {
+            i == 0 -> d.first()
+            i == y.lastIndex -> d.last()
+            d[i - 1] * d[i] <= 0f -> 0f
+            else -> 2f * d[i - 1] * d[i] / (d[i - 1] + d[i])
+        }
+        val i = (0 until y.lastIndex).last { it == 0 || x >= xs[it] }
+        val w = xs[i + 1] - xs[i]
+        val t = (x - xs[i]) / w
+        val u = 1f - t
+        return (u * u * (1f + 2f * t) * y[i] + t * u * u * w * slope(i) +
+            t * t * (3f - 2f * t) * y[i + 1] - t * t * u * w * slope(i + 1)).coerceIn(0f, 1f)
+    }
+    return Color(channel { it.red }, channel { it.green }, channel { it.blue })
+}
 
 /** 0 = 3000K amber … 100 = 6000K cool white. */
 fun lampColor(colorValue: Float): Color = lampScale(colorValue, LAMP_YELLOW, BeamColors.extra.mixTile, LAMP_WHITE)

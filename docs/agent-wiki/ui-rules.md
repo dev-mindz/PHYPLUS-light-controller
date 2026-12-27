@@ -8,7 +8,8 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   the contrast of the light scheme with every accent.
   - Accent as a fill (chosen, running, filled button) = `H4.AccentFill` / `accentButtonColors()`, never `primary`: in the
     light theme `primary` is the accent darkened until it can be read as text, and the plain text colour for yellow and
-    orange (owner 2026-12-27: no brown). Lines, tab indicator, slider thumb, switch (`accentSwitchColors`) and progress too.
+    orange (owner 2026-12-27: no brown). White to yellow light goes through near-white in one smooth curve
+    (`lampScale`), never through beige and never with a visible edge. Lines, tab indicator, slider thumb, switch (`accentSwitchColors`) and progress too.
   - Lamp light in the light theme (owner 2026-12-27: no dark-theme colours in it). Preview dots: a grey pill darker than
     the card, dots without light a lighter grey (`H4.LampPill`, `LampOff`). Music bars: `H4.lampTrack`, no line,
     white light in `H4.WhiteFill` (the blue of 100% white on the main screen). "Now" dot: thin grey line (`lampEdge`). Bulb on a tile: a line in the text colour (`H4.BulbLine`), no circle behind it. Lit

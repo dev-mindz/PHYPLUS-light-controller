@@ -206,7 +206,7 @@ fun MainScreen(
                     colors = AssistChipDefaults.assistChipColors(
                         labelColor = statusColor, trailingIconContentColor = statusColor,
                     ),
-                    border = BorderStroke(1.dp, (if (assigned == 0) statusColor else H4.AccentFill).copy(alpha = if (BeamColors.dark || assigned == 0) 0.5f else 1f)),
+                    border = BorderStroke(1.dp, if (BeamColors.dark) statusColor.copy(alpha = 0.5f) else statusColor),
                 )
                 Gap(Space.S)
                 // Always works, also locked or with no lamp selected: the lights must always go on and off.

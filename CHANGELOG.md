@@ -1,15 +1,24 @@
 # Changelog
 
-## Unreleased
-**Coming from 0.21 or older? This version does not update your old BeamCtl, it installs as a new app.**
-The app id changed from `com.h4control` to `com.devmindz.beamctl` to get ready for the Play Store. Do this once:
-1. Uninstall the old BeamCtl. Your lamps and settings do not carry over, so note down your presets and
-   custom effects first if you want to keep them.
-2. Using Obtainium? Remove BeamCtl there and add it again. Otherwise install the APK from this page.
-3. Open the new BeamCtl and add your lamps again.
+## 0.22
+**Does BeamCtl itself offer you this version? Just update. Do not uninstall anything: your lamps and settings stay.**
+
+- New: light mode, 24 new effects, eight new music effects, presets that are an exact copy, and updates from the app itself.
+- Not tested on real lamps or with music in a car yet: the newest work (light mode, the new effects, the new music
+  effects). It was tested on a phone and with automatic tests. Kingto lamps are still experimental.
+
+### Only if you still have 0.21 or older
+Not for you if BeamCtl itself offered this version. The app id changed from `com.h4control` to `com.devmindz.beamctl` to
+get ready for the Play Store, so 0.22 cannot update 0.21: it installs as a new app next to it, without your lamps and
+settings. Do this once:
+1. Note down the presets and custom effects you want to keep.
+2. Uninstall the old BeamCtl. Android does not require it, but otherwise you have two BeamCtl apps.
+3. Using Obtainium? Remove BeamCtl there and add it again. Otherwise install the APK from this page.
+4. Open the new BeamCtl and add your lamps again.
 
 Later versions update normally again, from now on also from the app itself.
 
+### All changes
 - Light mode. Settings > Appearance > Theme: System (follows your phone), Light or Dark. It switches at once, also while
   an effect runs, and works with every accent color. Lamps have a thin line around them and the preview a grey pill, so yellow,
   white and off stay easy to tell apart. Dark looks the same as before.

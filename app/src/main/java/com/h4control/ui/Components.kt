@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Slider
@@ -272,6 +273,10 @@ fun ChipFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @Composable
 fun accentButtonColors() = ButtonDefaults.buttonColors(containerColor = H4.AccentFill, contentColor = H4.OnAccentFill)
 
+/** Switch whose track is the accent itself when on, also in the light theme. */
+@Composable
+fun accentSwitchColors() = SwitchDefaults.colors(checkedTrackColor = H4.AccentFill, checkedThumbColor = H4.OnAccentFill)
+
 /** M3 outlined button with white text and the grey outline of "Blink" and the - / + buttons. */
 @Composable
 fun BeamOutlinedButton(
@@ -355,7 +360,7 @@ fun BeamSlider(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    colors: SliderColors = SliderDefaults.colors(activeTrackColor = H4.AccentFill),
+    colors: SliderColors = SliderDefaults.colors(thumbColor = H4.AccentFill, activeTrackColor = H4.AccentFill),
 ) {
     val state = remember(valueRange) { SliderState(value = value, trackRange = valueRange) }
     state.value = value

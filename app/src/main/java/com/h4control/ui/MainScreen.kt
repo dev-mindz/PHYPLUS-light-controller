@@ -206,7 +206,7 @@ fun MainScreen(
                     colors = AssistChipDefaults.assistChipColors(
                         labelColor = statusColor, trailingIconContentColor = statusColor,
                     ),
-                    border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, (if (assigned == 0) statusColor else H4.AccentFill).copy(alpha = if (BeamColors.dark || assigned == 0) 0.5f else 1f)),
                 )
                 Gap(Space.S)
                 // Always works, also locked or with no lamp selected: the lights must always go on and off.
@@ -295,7 +295,7 @@ fun MainScreen(
                         Box(
                             Modifier.fillMaxSize().drawBehind {
                                 if (lockProgress > 0f) drawArc(
-                                    H4.Accent, -90f, 360f * lockProgress, false,
+                                    H4.AccentFill, -90f, 360f * lockProgress, false,
                                     style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
                                 )
                             },
@@ -425,7 +425,7 @@ fun MainScreen(
             SectionHeader("Brightness", hint = "Hold to slide", top = if (landscape) Space.M else Space.L, enabled = lightEnabled)
             BrightnessControl(
                 value = focusState().brightness,
-                tint = lampColor(focusState().color),
+                tint = H4.lampSolid(focusState().color),
                 enabled = lightEnabled,
                 onChange = { v, final -> vm.setBrightness(v, final) },
             )

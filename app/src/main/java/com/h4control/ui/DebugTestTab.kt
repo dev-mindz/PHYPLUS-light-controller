@@ -86,7 +86,7 @@ internal fun TestTab(vm: MainViewModel) {
                 }
                 Text(m?.groupValues?.get(3) ?: st.step, style = type.titleMedium, color = scheme.primary)
                 VGap(Space.M)
-                LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(color = H4.AccentFill, progress = { st.progress }, modifier = Modifier.fillMaxWidth())
                 st.question?.let { q ->
                     VGap(Space.XL)
                     Text(q.text, style = type.titleLarge, color = scheme.onSurface)

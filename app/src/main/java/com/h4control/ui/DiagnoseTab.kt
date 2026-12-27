@@ -76,7 +76,7 @@ private fun Busy(mac: String, step: String, onCancel: () -> Unit) {
         VGap(Space.S)
         GroupCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                CircularProgressIndicator(Modifier.size(24.dp), color = H4.AccentFill, strokeWidth = 3.dp)
                 Gap(Space.L)
                 Column(Modifier.weight(1f)) {
                     Text("Diagnosing", style = type.titleMedium, color = scheme.onSurface)

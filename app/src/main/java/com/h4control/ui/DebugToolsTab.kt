@@ -160,7 +160,7 @@ internal fun ToolsTab(vm: MainViewModel, onDebugOff: () -> Unit) {
             )
             VGap(Space.M)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = addCrc, onCheckedChange = { addCrc = it })
+                Switch(colors = accentSwitchColors(), checked = addCrc, onCheckedChange = { addCrc = it })
                 Gap(Space.M)
                 Text("Add CRC-8", style = type.bodyLarge, color = scheme.onSurface, modifier = Modifier.weight(1f))
                 Button(

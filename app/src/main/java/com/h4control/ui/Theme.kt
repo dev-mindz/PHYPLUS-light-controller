@@ -113,8 +113,6 @@ private val LIGHT_INVERSE = Color(0xFF2F3036)
 private val LIGHT_INFO_BLUE = Color(0xFF1F5FA8)
 private val LIGHT_ERROR = Color(0xFFC62828)
 
-/** Where a yellow accent goes when it is darkened: with black it turns olive. */
-private val AMBER_SHADE = Color(0xFF5C2E00)
 private val LAMP_YELLOW = Color(0xFFFACC15)
 private val LAMP_WHITE = Color(0xFFEAF2FF)
 
@@ -187,11 +185,12 @@ fun beamDarkScheme(accent: Color): ColorScheme {
 
 /**
  * Light Material 3 colour scheme built around [accent]. A bright accent such as amber cannot be read as
- * text or a thin line on a light surface, so primary is the accent darkened until it can. Filled buttons
- * and chosen items keep the accent itself: [H4.AccentFill].
+ * text or a thin line on a light surface, so primary is the accent darkened until it can, and the plain
+ * text colour for yellow and orange (owner 2026-12-27: no brown). Filled buttons, chosen items, lines and
+ * sliders keep the accent itself: [H4.AccentFill].
  */
 fun beamLightScheme(accent: Color): ColorScheme {
-    val primary = readableOn(LIGHT_HIGHEST, accent)
+    val primary = if (turnsBrown(accent)) LIGHT_ON_SURFACE else readableOn(LIGHT_HIGHEST, accent)
     return lightColorScheme(
         primary = primary,
         onPrimary = contentColorOn(primary),
@@ -238,14 +237,16 @@ internal fun contrast(a: Color, b: Color): Float {
     return maxOf(x, y) / minOf(x, y)
 }
 
-/** [color], darkened only as far as text on the light [surface] needs (4.5:1). Yellow gets a warm brown, not olive. */
+/** [color], darkened only as far as text on the light [surface] needs (4.5:1). */
 internal fun readableOn(surface: Color, color: Color): Color {
-    val yellow = color.red > 0.7f && color.green in 0.65f * color.red..1.1f * color.red && color.blue < 0.5f * color.red
-    val shade = if (yellow) AMBER_SHADE else Color.Black
     var c = color
-    while (contrast(c, surface) < 4.5f) c = lerp(c, shade, 0.02f)
+    while (contrast(c, surface) < 4.5f) c = lerp(c, Color.Black, 0.02f)
     return c
 }
+
+/** Yellow to orange: dark enough to read, these are only brown or olive. */
+private fun turnsBrown(c: Color): Boolean =
+    c.red > 0.7f && c.green in 0.5f * c.red..1.1f * c.red && c.blue < 0.5f * c.red
 
 /**
  * Light theme: a soft tint of [accent], the second colour next to the accent itself. Mixed with white, because
@@ -332,8 +333,8 @@ private fun lightExtras(s: ColorScheme, accent: Color) = ExtraColors(
     lampOff = Color(0xFFC0C4CE),
     lampOffEdge = Color(0xFFCDD0D9),
     lampOffIcon = s.onSurfaceVariant,
-    yellowInk = Color(0xFF9A6700),
-    mixInk = Color(0xFF8A6D3B),
+    yellowInk = s.onSurface,
+    mixInk = s.onSurface,
     whiteInk = Color(0xFF4A6FAE),
     yellowTile = LAMP_YELLOW,
     mixTile = Color(0xFFFFD98A),
@@ -383,6 +384,13 @@ object H4 {
     val BulbLine: Color get() = BeamColors.extra.bulbLine
     /** White light at 100% as a fill without a line: the blue tint of a lit preset in the light theme. */
     val WhiteFill: Color get() = BeamColors.extra.whiteFill
+    /** Lamp light at full strength as a fill, white in [WhiteFill]. */
+    fun lampSolid(colorValue: Float): Color =
+        BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteFill) }
+    /** White to yellow, for the colour slider. Light theme: over near-white, else blue and yellow meet in beige. */
+    val lampRange: Array<Pair<Float, Color>>
+        get() = if (BeamColors.dark) arrayOf(0f to lampSolid(100f), 0.5f to lampSolid(50f), 1f to lampSolid(0f))
+        else arrayOf(0f to lampSolid(100f), 0.28f to Color(0xFFFFF6E8), 0.5f to lampSolid(50f), 1f to lampSolid(0f))
     /** Text on full lamp light. */
     val OnLamp = Color.Black
     /** The weak end of a bar of lamp light. */
@@ -394,8 +402,7 @@ object H4 {
      */
     fun lampFill(off: Color, colorValue: Float, level: Float): Color {
         if (BeamColors.dark) return lerp(off, lampColor(colorValue), level)
-        val full = BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteFill) }
-        return lerp(off, lerp(Color.White, full, level), (level / 0.15f).coerceAtMost(1f))
+        return lerp(off, lerp(Color.White, lampSolid(colorValue), level), (level / 0.15f).coerceAtMost(1f))
     }
     /** A dot or bulb without light. */
     val LampOff: Color get() = BeamColors.extra.lampOff

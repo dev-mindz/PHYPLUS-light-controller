@@ -166,7 +166,7 @@ private fun WhatsNew(release: AppRelease) {
 private fun Actions(st: UpdateState, updater: Updater, onInstall: () -> Unit) {
     val progress = st.progress
     if (progress != null) {
-        LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        LinearWavyProgressIndicator(color = H4.AccentFill, progress = { progress }, modifier = Modifier.fillMaxWidth())
         Row(Modifier.padding(top = Space.S), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Downloading… ${(progress * 100).toInt()}%", Modifier.weight(1f),
@@ -208,7 +208,7 @@ private fun SwitchRow(title: String, supporting: String, checked: Boolean, onCha
             SupportingText(supporting, Modifier.padding(top = Space.XS))
         }
         Gap(Space.L)
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(colors = accentSwitchColors(), checked = checked, onCheckedChange = null)
     }
 }
 

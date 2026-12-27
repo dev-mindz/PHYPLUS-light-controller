@@ -7,13 +7,14 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   add it to `ExtraColors` and expose it in `H4`. `ThemeColorsTest` fails on a colour value anywhere else and checks
   the contrast of the light scheme with every accent.
   - Accent as a fill (chosen, running, filled button) = `H4.AccentFill` / `accentButtonColors()`, never `primary`: in the
-    light theme `primary` is the accent darkened until it can be read as text or a line.
+    light theme `primary` is the accent darkened until it can be read as text, and the plain text colour for yellow and
+    orange (owner 2026-12-27: no brown). Lines, tab indicator, slider thumb, switch (`accentSwitchColors`) and progress too.
   - Lamp light in the light theme (owner 2026-12-27: no dark-theme colours in it). Preview dots: a grey pill darker than
     the card, dots without light a lighter grey (`H4.LampPill`, `LampOff`). Music bars: `H4.lampTrack`, no line,
     white light in `H4.WhiteFill` (the blue of 100% white on the main screen). "Now" dot: thin grey line (`lampEdge`). Bulb on a tile: a line in the text colour (`H4.BulbLine`), no circle behind it. Lit
     preset: `H4.lampFill`, no rim. Tiles: `H4.selectedLamp` / `litPad`, icons: `H4.lampInk`. The dark theme is unchanged.
   - Dimmer or softer = mixed with white, never with the cool grey surfaces or black: that makes yellow brown or olive.
-    Same for the second accent tint (`secondaryContainer`, `tonal`) and for yellow as text (`readableOn`).
+    Same for the second accent tint (`secondaryContainer`, `tonal`). Yellow is never darkened to be read as text.
   - Dark app on a phone in light mode: `StatusBarShade` (`ui/SystemBars.kt`), a smoky white that fades into the app behind
     the dark status bar icons. The owner's wish; not a hard bar. It ends softly just below the status bar, never over the title row (2026-12-27). A new full-screen dialog window calls `applyDialogBars`.
   - The first frame waits for the stored theme (`holdFirstFrame`), and the screens are only built after it is

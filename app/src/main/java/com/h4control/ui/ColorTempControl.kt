@@ -79,8 +79,7 @@ fun ColorTempControl(
                 Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(lampColor(100f), lampColor(50f), lampColor(0f))))
-                    .lampEdge(CircleShape)
+                    .background(Brush.horizontalGradient(colorStops = H4.lampRange))
                     .semantics { this.text = AnnotatedString(label) }
                     .drawBehind {
                         val at = Offset((size.width - text.size.width) / 2, (size.height - text.size.height) / 2)

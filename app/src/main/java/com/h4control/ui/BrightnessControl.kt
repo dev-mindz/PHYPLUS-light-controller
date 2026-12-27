@@ -75,7 +75,7 @@ fun BrightnessControl(
                 Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .background(H4.lampTrack(MaterialTheme.colorScheme.surfaceContainerHigh)),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Box(
                     Modifier
@@ -90,7 +90,7 @@ fun BrightnessControl(
                 val scheme = MaterialTheme.colorScheme
                 val edge = 1f - v / 100f
                 val atText = ((0.5f - edge) / (v / 100f)).coerceIn(0f, 1f)
-                val behind = lerp(H4.lampTrack(scheme.surfaceContainerHigh), tint, 1f - 0.75f * atText)
+                val behind = lerp(scheme.surfaceContainerHigh, tint, 1f - 0.75f * atText)
                 val onLit = if (behind.luminance() > EQUAL_CONTRAST) H4.OnLamp else scheme.onSurface
                 val text = rememberTextMeasurer().measure("${v.roundToInt()}%", HoldSliderValueStyle, maxLines = 1)
                 Spacer(

@@ -3,6 +3,7 @@ package com.h4control.ui
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -41,7 +42,9 @@ fun MiniGrid(rows: Int, cols: Int, frames: Map<Int, PreviewFrame>, dot: Dp = 22.
             // dim frame never jumps between "off" and "on" looks (that read as flicker).
             drawCircle(H4.LampOff, radius = d / 2, center = center)
             if (f != null && level > 0f) {
-                drawCircle(lampColor(f.color).copy(alpha = sqrt(level)), radius = d / 2, center = center)
+                // Light theme: a dim one is a paler tint, else yellow turns muddy on the grey.
+                val lamp = lampColor(f.color).let { if (BeamColors.dark) it else lerp(H4.lampFaint(it), it, level) }
+                drawCircle(lamp.copy(alpha = sqrt(level)), radius = d / 2, center = center)
             } else {
                 drawCircle(H4.LampOffEdge, radius = d / 2, center = center, style = Stroke(1.dp.toPx()))
             }

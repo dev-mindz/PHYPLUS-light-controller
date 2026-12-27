@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.audio.MusicInput
 import com.h4control.effects.Morse
+import com.h4control.ui.H4
 import com.h4control.ui.BeamSnackbarHost
 import com.h4control.ui.Corner
 import com.h4control.ui.Gap
@@ -122,6 +124,11 @@ fun EffectsSheet(
             PrimaryTabRow(
                 selectedTabIndex = tab,
                 containerColor = Color.Transparent,
+                indicator = {
+                    TabRowDefaults.PrimaryIndicator(
+                        Modifier.tabIndicatorOffset(tab, matchContentSize = true), width = Dp.Unspecified, color = H4.AccentFill,
+                    )
+                },
             ) {
                 SHEET_TABS.forEachIndexed { i, t ->
                     Tab(

@@ -59,10 +59,10 @@ internal fun MappingTile(
             modifier
                 .height(h)
                 .clip(RoundedCornerShape(Corner.L))
-                .background(if (targeted) H4.Accent.copy(alpha = 0.08f) else Color.Transparent)
+                .background(if (targeted) H4.AccentFill.copy(alpha = 0.08f) else Color.Transparent)
                 .drawBehind {
                     drawRoundRect(
-                        color = if (targeted) H4.Accent else H4.Muted.copy(alpha = 0.6f),
+                        color = if (targeted) H4.AccentFill else H4.Muted.copy(alpha = 0.6f),
                         cornerRadius = CornerRadius(Corner.L.toPx()),
                         style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))),
                     )

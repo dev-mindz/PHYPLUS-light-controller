@@ -160,7 +160,7 @@ internal fun MusicTab(
                     color = bg,
                     contentColor = fg,
                     // Auto mix: the tile of the effect it plays now gets an accent outline.
-                    border = if (m == mixPlays) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                    border = if (m == mixPlays) BorderStroke(2.dp, H4.AccentFill) else null,
                 ) {
                     Column(
                         Modifier.padding(horizontal = Space.S, vertical = Space.S),

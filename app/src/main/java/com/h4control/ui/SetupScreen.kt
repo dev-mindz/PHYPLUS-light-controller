@@ -280,7 +280,7 @@ fun SetupScreen(
             SectionHeader("Nearby Bluetooth devices") {
                 Text("Show all", style = type.labelLarge, color = scheme.onSurfaceVariant)
                 Gap(Space.S)
-                Switch(checked = showAll, onCheckedChange = { showAll = it })
+                Switch(colors = accentSwitchColors(), checked = showAll, onCheckedChange = { showAll = it })
             }
             if (results.size > 1) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -405,7 +405,7 @@ fun SetupScreen(
                 }
                 Gap(Space.L)
                 Switch(
-                    checked = cfg.debug, onCheckedChange = { debugAnchor = debugSwitchY; vm.c.setDebug(it) },
+                    colors = accentSwitchColors(), checked = cfg.debug, onCheckedChange = { debugAnchor = debugSwitchY; vm.c.setDebug(it) },
                     modifier = Modifier.onGloballyPositioned { c ->
                         // Not boundsInRoot: that is 0 once the texts push the switch below the screen.
                         val y = c.positionInRoot().y
@@ -517,7 +517,7 @@ internal fun BlinkButton(state: String?, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         enabled = state == null,
-        border = BorderStroke(1.dp, if (state != null) H4.Accent else MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, if (state != null) H4.AccentFill else MaterialTheme.colorScheme.outline),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = H4.Text, disabledContentColor = H4.Accent),
         contentPadding = PaddingValues(horizontal = 14.dp),
     ) {

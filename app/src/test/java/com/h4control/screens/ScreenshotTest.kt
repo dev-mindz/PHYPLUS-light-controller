@@ -343,7 +343,7 @@ class ScreenshotTest {
     // preset and the preview; one lamp off and one not selected.
     @Test fun lampLight() {
         launch()
-        for ((name, light) in listOf("white-100" to (100f to 100f), "white-25" to (100f to 25f), "mix-50" to (50f to 50f), "yellow-100" to (0f to 100f), "yellow-25" to (0f to 25f))) {
+        for ((name, light) in listOf("white-100" to (100f to 100f), "white-25" to (100f to 25f), "5300K-75" to (79f to 75f), "4700K-75" to (62f to 75f), "mix-50" to (50f to 50f), "yellow-100" to (0f to 100f), "yellow-25" to (0f to 25f))) {
             look(light.first, light.second)
             savePreset(0)
             compose.onNodeWithContentDescription("Preset 1", substring = true).performClick()
@@ -534,6 +534,10 @@ class ScreenshotTest {
         holdSlider("Brightness 100%", 0.11f, "check-slider-brightness-89")
         holdSlider("Brightness 100%", 0.5f, "check-slider-brightness-50")
         holdSlider("Brightness 100%", 0.8f, "check-slider-brightness-20")
+        look(79f, 75f)
+        holdSlider("Brightness 100%", 0.26f, "check-slider-brightness-5300K")
+        look(100f, 75f)
+        holdSlider("Brightness 100%", 0.26f, "check-slider-brightness-white")
     }
 
     // Checks: with no lamp selected colour, brightness and power are greyed out; a small phone's title fits.

@@ -387,10 +387,10 @@ object H4 {
     /** Lamp light at full strength as a fill, white in [WhiteFill]. */
     fun lampSolid(colorValue: Float): Color =
         BeamColors.extra.run { lampScale(colorValue, yellowTile, mixTile, whiteFill) }
-    /** White to yellow, for the colour slider. Light theme: over near-white, else blue and yellow meet in beige. */
+    /** White to yellow, for the colour slider. */
     val lampRange: Array<Pair<Float, Color>>
-        get() = if (BeamColors.dark) arrayOf(0f to lampSolid(100f), 0.5f to lampSolid(50f), 1f to lampSolid(0f))
-        else arrayOf(0f to lampSolid(100f), 0.28f to Color(0xFFFFF6E8), 0.5f to lampSolid(50f), 1f to lampSolid(0f))
+        get() = listOf(100f, COOL_FROM, WARM_TO, 50f, 0f).filter { !BeamColors.dark || it % 50f == 0f }
+            .map { 1f - it / 100f to lampSolid(it) }.toTypedArray()
     /** Text on full lamp light. */
     val OnLamp = Color.Black
     /** The weak end of a bar of lamp light. */
@@ -433,15 +433,28 @@ object H4 {
     val Label: TextStyle get() = BeamTypography.labelLarge.copy(color = Muted)
 }
 
-/** From [yellow] over [mix] to [white]: straight from yellow to blue the middle would be grey. */
+/**
+ * From [yellow] over [mix] to [white]. Straight from yellow to blue the middle would be beige or grey, so past the
+ * mix it gets paler, crosses over in a short stretch (about 4900K) and goes on as a pale blue.
+ */
 private fun lampScale(colorValue: Float, yellow: Color, mix: Color?, white: Color): Color {
-    if (mix == null) return lerp(yellow, white, (colorValue / 100f).coerceIn(0f, 1f))
-    val v = (colorValue / 50f).coerceIn(0f, 2f)
-    return if (v <= 1f) lerp(yellow, mix, v) else lerp(mix, white, v - 1f)
+    val v = colorValue.coerceIn(0f, 100f)
+    if (mix == null) return lerp(yellow, white, v / 100f)
+    val warm = lerp(mix, Color.White, 0.4f)
+    val cool = lerp(white, Color.White, 0.3f)
+    return when {
+        v <= 50f -> lerp(yellow, mix, v / 50f)
+        v <= WARM_TO -> lerp(mix, warm, (v - 50f) / (WARM_TO - 50f))
+        v <= COOL_FROM -> lerp(warm, cool, (v - WARM_TO) / (COOL_FROM - WARM_TO))
+        else -> lerp(cool, white, (v - COOL_FROM) / (100f - COOL_FROM))
+    }
 }
 
+private const val WARM_TO = 64f
+private const val COOL_FROM = 71f
+
 /** 0 = 3000K amber … 100 = 6000K cool white. */
-fun lampColor(colorValue: Float): Color = lerp(H4.Lamp, H4.CoolWhite, (colorValue / 100f).coerceIn(0f, 1f))
+fun lampColor(colorValue: Float): Color = lampScale(colorValue, LAMP_YELLOW, BeamColors.extra.mixTile, LAMP_WHITE)
 
 fun colorLabel(colorValue: Float): String = when (colorValue.roundToInt()) {
     100 -> "6000K cool white"

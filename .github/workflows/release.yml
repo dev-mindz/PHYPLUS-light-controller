@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths: ['version.properties', '.github/workflows/release.yml']
   workflow_dispatch:
+    inputs:
+      remove_merged_previews:
+        description: Delete the previews (and their tags) that are part of main. Cannot be undone.
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -83,9 +88,10 @@ jobs:
             app/build/outputs/beamctl/release/BeamCtl-${TAG}.aab \
             --target "$GITHUB_SHA" --title "BeamCtl ${TAG}" --notes-file notes.md
 
-      # Previews (drafts, and the public dev builds) that are now part of main are outdated: remove them.
+      # Previews (drafts, and the public dev builds) that are now part of main are outdated. Deleting them cannot
+      # be undone, so a release never does it: only a manual run with the box ticked.
       - name: Remove merged previews
-        if: steps.v.outputs.skip != 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.remove_merged_previews
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

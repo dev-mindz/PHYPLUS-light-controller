@@ -1383,7 +1383,7 @@ class ScreenshotTest {
         updates("check-updates-ready", UpdateState(release = newVersion, postponed = true, ready = true))
         compose.onNodeWithText("Install").assertIsDisplayed()
         compose.onNodeWithText("Later").assertDoesNotExist()
-        updates("check-updates-problem", UpdateState(problem = "No connection to GitHub. Check your internet."))
+        updates("check-updates-problem", UpdateState(problem = "No connection to GitHub. Check your internet. A VPN or ad blocker can also block this."))
         // Test versions only after the warning.
         compose.onNodeWithText("Test versions").performClick()
         settle()

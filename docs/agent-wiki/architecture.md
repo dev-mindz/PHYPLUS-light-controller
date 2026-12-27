@@ -66,6 +66,7 @@ Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl
 - Owner 2026-12-26: checks only when the app is opened, at most once a day, never in the background. `Later` = quiet until
   the next version. Android's installer (ACTION_VIEW, FileProvider) does the installing and asks for the permission.
   `MainActivity.installUpdate` stops a running effect first, so the lamps do not stay dark when the app closes.
+- A VPN or ad blocker can block api.github.com (seen with AdGuard, 2026-12-27); the no-connection text says so.
 - The installer opens by itself only while the app is on screen (`Updater.downloaded` has no replay).
 - `-Pupdater=false` (`BuildConfig.UPDATER`, `src/updater/AndroidManifest.xml`) leaves it out, permissions too: the `.aab`.
 - Never checks in demo mode (`bus.demo`), so tests stay offline.

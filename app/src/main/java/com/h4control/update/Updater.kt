@@ -171,7 +171,7 @@ class Updater(
             problem = when {
                 e is HttpError && (e.code == 403 || e.code == 429) -> "GitHub gets too many questions right now. Try again in an hour."
                 e is HttpError -> "GitHub does not answer properly (error ${e.code}). Try again later."
-                e is IOException -> "No connection to GitHub. Check your internet."
+                e is IOException -> "No connection to GitHub. Check your internet. A VPN or ad blocker can also block this."
                 else -> "GitHub's answer could not be read. Try again later."
             }
         } finally {

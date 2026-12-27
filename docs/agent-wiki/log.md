@@ -35,3 +35,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-26 | update | ui-rules | Screens are built after the stored theme is set (buttons faded from the phone's theme at start).
 2026-12-27 | update | ui-rules | Light theme: no dark panels, grey preview pill, softer second tint, shade ends with the status bar.
 2026-12-27 | update | CLAUDE.md | Preview numbers start above the highest laptop build (`local_build` in preview.yml).
+2026-12-27 | update | architecture | Failed update check names a VPN or ad blocker (AdGuard blocked api.github.com on the owner's phone); README part on in-app updates.

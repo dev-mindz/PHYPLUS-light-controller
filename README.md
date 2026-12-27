@@ -8,8 +8,18 @@ button above on your phone. Obtainium adds the app from this repository's Releas
 of updates.
 
 **By hand:** download the latest `BeamCtl-v*.apk` from the [Releases](../../releases) page, open it on your phone and
-allow "install unknown apps". After that the app finds newer versions itself: Settings > Updates.
-Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
+allow "install unknown apps". Android 8 or newer; Bluetooth, notification and (for music mode) audio permission.
+
+**Updates from the app itself** (0.22 and newer): BeamCtl looks for a new version when you open it, at most once a
+day and never in the background. You can also tap "Check for updates" at the bottom of Settings. It downloads the new
+version and opens Android's installer; the first time, Android asks you to allow BeamCtl to install apps. Your lamps
+and settings stay.
+- **Check fails?** A VPN or ad blocker (AdGuard, for example) can block it. Pause it for a moment and check again.
+- **Test versions** (a switch in the same place, off by default) also offers builds that are still being tested. Things
+  can break and you can lose your lamps, presets and custom effects. Going back to an older version means
+  uninstalling the app, which deletes all of that.
+
+Coming from 0.21 or older? 0.22 installs as a new app, once: see the notes on the [Releases](../../releases) page.
 
 ## Demo
 

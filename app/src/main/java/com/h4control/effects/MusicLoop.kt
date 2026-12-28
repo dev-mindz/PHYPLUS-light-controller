@@ -72,7 +72,7 @@ internal suspend fun EffectsEngine.runMusic(t: List<EffectTarget>, rows: Int, co
     // Steady colour for the continuous modes: swaps on the kick with MULTICOLOR / ALTERNATE.
     val steady = HashMap<Int, Float>()
     fun put(x: EffectTarget, color: Float, level: Float, invertible: Boolean = true) {
-        val l = if (level < 3f) 0f else level.coerceAtMost(100f)
+        val l = if (level < DARK_LEVEL) 0f else level.coerceAtMost(100f)
         val p = sent[x.index]
         if (p != null && abs(p.first - color) < 0.5f && abs(p.second - l) < 2f &&
             !(l == 0f && p.second != 0f)
@@ -107,6 +107,7 @@ internal suspend fun EffectsEngine.runMusic(t: List<EffectTarget>, rows: Int, co
         showMusicMode(mode, auto = true)
     }
     fun forget() {
+        forgetDark()
         env.clear(); steady.clear()
         burstAt = -1L
         dim = 0f
@@ -116,6 +117,7 @@ internal suspend fun EffectsEngine.runMusic(t: List<EffectTarget>, rows: Int, co
     if (chosen == MusicMode.AUTO_MIX) nextOfMix()
     // The modes that are always lit must not start with a dark blink.
     if (mode != MusicMode.GLOW && mode != MusicMode.DROP && mode != MusicMode.COLOR_FADE) t.forEach { put(it, it.color, 0f) }
+    var glow = musicBackground.value to musicBackgroundLevel.value
     while (true) {
         val f = feed()
         val now = clock()
@@ -141,6 +143,9 @@ internal suspend fun EffectsEngine.runMusic(t: List<EffectTarget>, rows: Int, co
             nextOfMix()
             kicks = 1 // this kick is the first one of the new effect
         }
+        // Background switched or its slider moved: send lamps that stay dark again too.
+        val glowNow = musicBackground.value to musicBackgroundLevel.value
+        if (glowNow != glow) { glow = glowNow; sent.clear() }
         if (bassHit) nextRound()
         val hitMs = musicHitMs.value
         val two = musicMulticolor.value

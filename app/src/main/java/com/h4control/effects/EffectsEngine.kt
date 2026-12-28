@@ -59,6 +59,13 @@ class EffectsEngine(
     val invert = MutableStateFlow(false)
 
     /**
+     * Background: between flashes a lamp glows in the opposite colour of its last flash instead of
+     * going dark, at [backgroundLevel] % of its own brightness (see [emit]).
+     */
+    val background = MutableStateFlow(false)
+    val backgroundLevel = MutableStateFlow(DEFAULT_BACKGROUND)
+
+    /**
      * Pads: false (default) = lamps on, holding a pad switches that lamp OFF.
      * true = lamps off, holding a pad switches it ON.
      */
@@ -71,18 +78,20 @@ class EffectsEngine(
     val padsMulticolor = MutableStateFlow(false)
 
     /**
-     * Music mode has its own Multicolor / Alternate / Invert, independent of the effects tab
+     * Music mode has its own Multicolor / Alternate / Invert / Background, independent of the effects tab
      * (like the pads): switching Invert for effects must not change music mode and back.
      */
     val musicMulticolor = MutableStateFlow(false)
     val musicAlternate = MutableStateFlow(false)
     val musicInvert = MutableStateFlow(false)
+    val musicBackground = MutableStateFlow(false)
+    val musicBackgroundLevel = MutableStateFlow(DEFAULT_BACKGROUND)
 
     /** The Effects tab's colour toggle bar (with locks), see [ColorToggleBar]. */
-    val effectToggles = ColorToggleBar(multicolor, alternate, invert)
+    val effectToggles = ColorToggleBar(multicolor, alternate, invert, background)
 
     /** The Music tab's own colour toggle bar. */
-    val musicToggles = ColorToggleBar(musicMulticolor, musicAlternate, musicInvert)
+    val musicToggles = ColorToggleBar(musicMulticolor, musicAlternate, musicInvert, musicBackground)
 
     private val inMusic get() = _running.value == Effect.MUSIC
 
@@ -94,6 +103,17 @@ class EffectsEngine(
     }
     private fun alternateOn() = !_padMode.value && if (inMusic) musicAlternate.value else alternate.value
     private fun invertOn() = if (inMusic) musicInvert.value else invert.value
+
+    /** Brightness of the background glow of lamp [i] in what runs now, 0 = none (never for Pads, Morse and HW flash). */
+    private fun glowOf(i: Int): Float {
+        val running = _running.value
+        val percent = when {
+            _padMode.value || running == Effect.MORSE || running?.spec?.firmware == true -> 0
+            inMusic -> if (musicBackground.value) musicBackgroundLevel.value else 0
+            else -> if (background.value) backgroundLevel.value else 0
+        }
+        return if (percent <= 0) 0f else (percent * brightnessOf(i) / 100f).coerceAtLeast(1f)
+    }
 
     /** Music mode: which reaction, and where the sound comes from (set by the controller). */
     val musicMode = MutableStateFlow(MusicMode.BASS_FLASH)
@@ -198,6 +218,15 @@ class EffectsEngine(
     private val lastLevel = HashMap<Int, Float>()
     private val flip = HashMap<Int, Boolean>()
 
+    // Background bookkeeping, per light: the colour of its last flash, whether the effect ever
+    // switches it off (an effect that never goes dark has no background), and its last frame.
+    private val flashColor = HashMap<Int, Float>()
+    private val wentDark = HashSet<Int>()
+    private val lastCall = HashMap<Int, Emitted>()
+    private class Emitted(
+        val t: EffectTarget, val color: Float, val level: Float, val allowMulti: Boolean, val invertible: Boolean,
+    )
+
     // DEMO mode overrides the lamps' own colour / brightness while it runs.
     @Volatile internal var demoColor: Float? = null
     @Volatile internal var demoBright: Float? = null
@@ -244,9 +273,13 @@ class EffectsEngine(
         alternate.value = o.alternate.value
         flashCount.value = o.flashCount.value
         invert.value = o.invert.value
+        background.value = o.background.value
+        backgroundLevel.value = o.backgroundLevel.value
         musicMulticolor.value = o.musicMulticolor.value
         musicAlternate.value = o.musicAlternate.value
         musicInvert.value = o.musicInvert.value
+        musicBackground.value = o.musicBackground.value
+        musicBackgroundLevel.value = o.musicBackgroundLevel.value
         musicMode.value = o.musicMode.value
         musicHitMs.value = o.musicHitMs.value
         musicFeed = o.musicFeed
@@ -383,6 +416,20 @@ class EffectsEngine(
         round = 0
         lastLevel.clear()
         flip.clear()
+        flashColor.clear()
+        wentDark.clear()
+        lastCall.clear()
+    }
+
+    /** Another effect goes on in the same run (DEMO, Auto mix): that one may never go dark. */
+    @Synchronized
+    internal fun forgetDark() = wentDark.clear()
+
+    /** The Background toggle or its level changed: lamps that are dark now show it at once. */
+    @Synchronized
+    fun refreshBackground() {
+        if (_running.value == null) return
+        lastCall.values.filter { it.t.index in wentDark }.forEach { emit(it.t, it.color, it.level, it.allowMulti, it.invertible) }
     }
 
     // ------------------------------------------------------------------- pads
@@ -455,6 +502,9 @@ class EffectsEngine(
 
     /**
      * @param level 0–100 % *of the lamp's own brightness* (50 % lamp + level 100 = 50 % out).
+     *
+     * With Background on, a lamp that the effect switches off glows instead. The light never drops
+     * below that glow and its colour runs over from one into the other, so fades have no jump.
      */
     @Synchronized
     internal fun emit(
@@ -476,14 +526,24 @@ class EffectsEngine(
             c = if (round % 2 == 0) YELLOW else WHITE
         }
         lastLevel[t.index] = brightness
+        lastCall[t.index] = Emitted(t, color, levelIn, allowMulti, invertible)
         var outB = brightness
+        val glow = glowOf(t.index)
+        if (level < DARK_LEVEL) wentDark += t.index
+        if (brightness > 0f && brightness >= glow) {
+            flashColor[t.index] = c
+        } else if (glow > 0f && t.index in wentDark) {
+            val back = WHITE - (flashColor[t.index] ?: c) // 0 … 100: the opposite end of the scale
+            c = back + (c - back) * (brightness / glow)
+            outB = glow
+        }
         if (blendMs > 0) {
             val k = ((clock() - blendStart) / blendMs.toFloat()).coerceIn(0f, 1f)
             if (k < 1f) {
                 val e = smoothstep(k)
                 baseline[t.index]?.let { b0 ->
                     c = b0.color + (c - b0.color) * e
-                    outB = b0.brightness + (brightness - b0.brightness) * e
+                    outB = b0.brightness + (outB - b0.brightness) * e
                 }
             } else {
                 blendMs = 0

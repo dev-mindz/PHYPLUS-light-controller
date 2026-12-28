@@ -38,3 +38,4 @@ Newest last. One line per change: `YYYY-MM-DD | op | pages | why`. op = ingest, 
 2026-12-27 | update | architecture | Failed update check names a VPN or ad blocker (AdGuard blocked api.github.com on the owner's phone); README part on in-app updates.
 2026-12-27 | update | architecture | Releases only contain the APK; the Google Play .aab is built by hand (owner).
 2026-12-28 | update | architecture, testing | Log privacy, MAX check per connection, limits on scan lists, PIN answers, update download and release notes.
+2026-12-28 | update | effects-and-selection, ui-rules, testing | Background toggle and slider (issue 13), four icon-only toggles, slim landscape sliders.

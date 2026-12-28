@@ -16,6 +16,9 @@ data class EffectSettings(
     val alternate: Boolean,
     val invert: Boolean,
     val flashCount: Int,
+    val background: Boolean = false,
+    /** Background brightness in %; null = not stored (older preset): keep what is set now. */
+    val backgroundLevel: Int? = null,
 )
 
 data class Slot(

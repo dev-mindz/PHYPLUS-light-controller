@@ -3,7 +3,7 @@ package com.h4control.effects
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * The three colour toggles above the effect tiles (and the music modes). An effect or music mode
+ * The four colour toggles above the effect tiles (and the music modes). An effect or music mode
  * names the ones it is built around (e.g. Cruise strobe = Multicolor); selecting it switches the
  * unlocked toggles to these values, and the user can still change them afterwards.
  */
@@ -11,6 +11,7 @@ data class ColorFlags(
     val multicolor: Boolean = false,
     val alternate: Boolean = false,
     val invert: Boolean = false,
+    val background: Boolean = false,
 )
 
 /**
@@ -114,11 +115,13 @@ abstract class EffectSpec(
     }
 }
 
-/** One of the three colour toggles. */
-enum class ColorToggle(val label: String) { MULTICOLOR("Multicolor"), ALTERNATE("Alternate"), INVERT("Invert") }
+/** One of the four colour toggles. */
+enum class ColorToggle(val label: String) {
+    MULTICOLOR("Multicolor"), ALTERNATE("Alternate"), INVERT("Invert"), BACKGROUND("Background")
+}
 
 /**
- * One Multicolor / Alternate / Invert bar (the Effects tab and the Music tab each have one) with
+ * One Multicolor / Alternate / Invert / Background bar (the Effects tab and the Music tab each have one) with
  * its locks. Unlocked toggles follow the [ColorFlags] of the effect or music mode that is picked;
  * a locked toggle (hold it) keeps its value until it is unlocked again.
  */
@@ -126,6 +129,7 @@ class ColorToggleBar(
     val multicolor: MutableStateFlow<Boolean>,
     val alternate: MutableStateFlow<Boolean>,
     val invert: MutableStateFlow<Boolean>,
+    val background: MutableStateFlow<Boolean>,
 ) {
     val locked = MutableStateFlow<Set<ColorToggle>>(emptySet())
 
@@ -133,6 +137,7 @@ class ColorToggleBar(
         ColorToggle.MULTICOLOR -> multicolor
         ColorToggle.ALTERNATE -> alternate
         ColorToggle.INVERT -> invert
+        ColorToggle.BACKGROUND -> background
     }
 
     fun isLocked(t: ColorToggle) = t in locked.value
@@ -147,7 +152,7 @@ class ColorToggleBar(
         val other = when (t) {
             ColorToggle.MULTICOLOR -> ColorToggle.ALTERNATE
             ColorToggle.ALTERNATE -> ColorToggle.MULTICOLOR
-            ColorToggle.INVERT -> null
+            ColorToggle.INVERT, ColorToggle.BACKGROUND -> null
         }
         if (on && other != null && isLocked(other) && flow(other).value) return false
         flow(t).value = on
@@ -158,6 +163,7 @@ class ColorToggleBar(
     /** A preset's toggles: like [set], every locked toggle keeps its value. */
     fun apply(f: ColorFlags) {
         if (!isLocked(ColorToggle.INVERT)) invert.value = f.invert
+        if (!isLocked(ColorToggle.BACKGROUND)) background.value = f.background
         if (!isLocked(ColorToggle.MULTICOLOR)) multicolor.value = f.multicolor && !(alternate.value && isLocked(ColorToggle.ALTERNATE))
         if (!isLocked(ColorToggle.ALTERNATE)) alternate.value = f.alternate && !multicolor.value
     }

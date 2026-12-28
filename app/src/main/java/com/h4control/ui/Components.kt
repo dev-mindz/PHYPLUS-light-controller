@@ -121,6 +121,8 @@ fun BeamToggleGroup(
     height: Dp = 48.dp,
     equalWidth: Boolean = false,
     tonal: Boolean = false,
+    /** Only the icons, all as wide; TalkBack still reads the labels. A lock sits next to its icon. */
+    iconOnly: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val colors = ToggleButtonDefaults.colors(
@@ -139,8 +141,9 @@ fun BeamToggleGroup(
                 checked = item.checked,
                 onCheckedChange = item.onChange,
                 // Longer labels get a little more room so nothing is cut.
-                modifier = Modifier.weight(if (equalWidth) 1f else item.label.length + 6f).fillMaxHeight()
-                    .holdInstead(hold, item.onLongPress != null, item.label),
+                modifier = Modifier.weight(if (equalWidth || iconOnly) 1f else item.label.length + 6f).fillMaxHeight()
+                    .holdInstead(hold, item.onLongPress != null, item.label)
+                    .then(if (iconOnly) Modifier.semantics { contentDescription = item.label } else Modifier),
                 shapes = when (i) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     items.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -149,6 +152,14 @@ fun BeamToggleGroup(
                 colors = colors,
                 contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
+                if (iconOnly) {
+                    item.icon?.invoke()
+                    if (item.locked) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Sym.Lock, "locked", Modifier.size(16.dp))
+                    }
+                    return@ToggleButton
+                }
                 if (item.locked) {
                     Icon(Sym.Lock, "locked", Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))

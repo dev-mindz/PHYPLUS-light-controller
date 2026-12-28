@@ -31,6 +31,7 @@ internal object Demo : EffectSpec(
             while (true) {
                 // 1) colours and brightness, smoothly: white → yellow while fading 100 → 20 → 100 %.
                 _runningTitle.value = "DEMO · COLORS"
+                forgetDark()
                 val sweepMs = 6_000L
                 val start = clock()
                 while (true) {
@@ -52,6 +53,7 @@ internal object Demo : EffectSpec(
                         demoBright = b
                         _runningTitle.value = "DEMO · ${e.title(flashCount.value)}"
                         show(t, false)
+                        forgetDark() // only a lamp that this effect itself switches off gets a background
                         withTimeoutOrNull(e.spec.demoMs!!) { run(e, t, rows, cols) }
                     }
             }

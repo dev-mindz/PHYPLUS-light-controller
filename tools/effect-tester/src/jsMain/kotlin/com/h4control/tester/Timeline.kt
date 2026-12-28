@@ -42,7 +42,7 @@ fun timeline(name: String, o: SimOptions, levels: Boolean = false, compact: Bool
     }
     val sb = StringBuilder()
     val cycle = periodMs(o.speed)
-    val flags = listOfNotNull("multicolor".takeIf { o.multicolor }, "alternate".takeIf { o.alternate && !o.multicolor }, "invert".takeIf { o.invert })
+    val flags = listOfNotNull("multicolor".takeIf { o.multicolor }, "alternate".takeIf { o.alternate && !o.multicolor }, "invert".takeIf { o.invert }, "background ${o.backgroundLevel}%".takeIf { o.background })
     sb.append("${o.rows}x${o.cols} ${if (o.sync) "SYNC" else "INDEPENDENT"}  $name  speed ${o.speed} (cycle $cycle ms)")
     if (flags.isNotEmpty()) sb.append("  ").append(flags.joinToString("+"))
     if (o.flashes != 3) sb.append("  flashes ${o.flashes}")

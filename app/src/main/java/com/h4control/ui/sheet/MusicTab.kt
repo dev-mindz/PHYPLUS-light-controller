@@ -81,7 +81,7 @@ internal fun MusicPreviewCard(
     }
 }
 
-/** Music mode's own Multicolor / Alternate / Invert (independent of the effects tab, like the pads). */
+/** Music mode's own Multicolor / Alternate / Invert / Background (independent of the effects tab, like the pads). */
 @Composable
 private fun MusicToggles(vm: MainViewModel) =
     ColorToggles(vm.c.engine.musicToggles) { t, on -> vm.setMusicToggle(t, on) }
@@ -102,7 +102,8 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, toggles: Boolean, 
     if (toggles) MusicToggles(vm)
     SupportingText(
         "Multicolor: every kick swaps white / yellow. Alternate: color swaps every kick for all lights. " +
-            "Invert: lights stay on and the beat switches them off.",
+            "Invert: lights stay on and the beat switches them off. " +
+            "Background: between beats lights glow in the opposite color.",
         Modifier.padding(top = if (toggles) Space.S else 0.dp),
     )
     if (toggles || showHints()) VGap(Space.M)
@@ -128,7 +129,19 @@ internal fun MusicSource(vm: MainViewModel, running: Effect?, toggles: Boolean, 
     PlayStopButton(on, if (on) "Music mode on · tap to stop" else "Start music mode", Modifier.fillMaxWidth()) {
         if (on) vm.stopEffect() else onStart(source)
     }
+    // Landscape; a pane too low for it has it with the other sliders ([MusicTab]).
+    if (toggles && LocalSettingsRoom.current >= BackgroundRoom) {
+        VGap(Space.S)
+        MusicBackground(vm, row = true)
+    }
 }
+
+/** Height the landscape settings pane needs to hold the background slider too. */
+private val BackgroundRoom = 216.dp
+
+@Composable
+private fun MusicBackground(vm: MainViewModel, row: Boolean, top: Dp = Space.S) =
+    BackgroundSlider(vm.c.engine.musicBackgroundLevel, row, top) { vm.c.engine.musicBackgroundLevel.value = it }
 
 @Composable
 internal fun MusicTab(
@@ -184,6 +197,8 @@ internal fun MusicTab(
     }
 
     if (landscape) {
+        val low = LocalSettingsRoom.current < BackgroundRoom
+        if (low) MusicBackground(vm, row = false, top = Space.XL)
         MusicSliders(vm, gap = Space.XL)
         VGap(Space.L)
     }
@@ -230,7 +245,10 @@ private object MusicPanel : SheetPanel {
     }
 
     @Composable
-    override fun ColumnScope.Content(s: SheetContext) = MusicSliders(s.vm, gap = Space.S, top = 0.dp)
+    override fun ColumnScope.Content(s: SheetContext) = s.vm.let { vm ->
+        MusicBackground(vm, row = false, top = 0.dp)
+        MusicSliders(vm, gap = 2.dp)
+    }
 }
 
 /** Horizontal level bar; the dot lights up briefly on every detected hit. */

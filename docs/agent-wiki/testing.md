@@ -22,7 +22,7 @@
 - Real hardware: the owner tests the preview APK ("BeamCtl Pre"; from `dev` a public pre-release, from other branches a draft: GitHub login needed) on his phone. Kingto is untested
   on hardware.
 - Effect tester (`tools/effect-tester/`, see its README): the real effect code compiled to JS.
-  `tools/effect-tester/tester.sh show <EFFECT> <RxC> [multi|alt|invert|sync]` prints a text timeline
+  `tools/effect-tester/tester.sh show <EFFECT> <RxC> [multi|alt|invert|bg|sync]` prints a text timeline
   in under a second; `tester.sh dups` prints the duplicate matrix. Try new effects there before any
   APK or phone test: Gemini's files go in an inbox folder (default `tools/effect-tester/inbox/`,
   `EFFECT_INBOX=<dir>`), never straight into builtin/; `tester.sh check` lists crashes and look-alikes.

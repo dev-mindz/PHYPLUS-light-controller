@@ -29,11 +29,11 @@ class StorageFormatTest {
             morseText = "SOS|=73",
             morseRepeat = false,
             morseWpm = 18,
-            settings = EffectSettings(0.7f, "SYNCHRONIZED", multicolor = true, alternate = false, invert = true, flashCount = 5),
+            settings = EffectSettings(0.7f, "SYNCHRONIZED", multicolor = true, alternate = false, invert = true, flashCount = 5, background = true, backgroundLevel = 25),
         )
         assertEquals(
             "v2|states=0:100.0:75.0;1:0.0:40.5|power=1|fx=MORSE|custom=abc|music=BASS_HATS|source=PHONE" +
-                "|morse=SOS73|mrep=0|wpm=18|speed=0.7|mode=SYNCHRONIZED|multi=1|alt=0|inv=1|count=5",
+                "|morse=SOS73|mrep=0|wpm=18|speed=0.7|mode=SYNCHRONIZED|multi=1|alt=0|inv=1|count=5|bg=1|bglevel=25",
             full.encode(),
         )
         assertEquals("v2|states=0:100.0:75.0;1:0.0:40.5|power=0", Preset(states, power = false).encode())

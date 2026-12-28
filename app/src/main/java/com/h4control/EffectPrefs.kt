@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.h4control.ble.BleLog
 import com.h4control.data.resetWhenDamaged
+import com.h4control.effects.DEFAULT_BACKGROUND
 import com.h4control.effects.DEFAULT_HIT_MS
 import com.h4control.effects.DEFAULT_SPEED
 import com.h4control.effects.Morse
@@ -59,6 +60,8 @@ class EffectPrefs(context: Context) {
         val musicSensitivity = floatPreferencesKey("sensitivity")
         val musicHitMs = floatPreferencesKey("hit_ms")
         val speed = floatPreferencesKey("speed")
+        val background = intPreferencesKey("background_level")
+        val musicBackground = intPreferencesKey("music_background_level")
     }
 
     private val store = context.applicationContext.effectStore
@@ -134,4 +137,13 @@ class EffectPrefs(context: Context) {
     var speed: Float
         get() = read(K.speed, DEFAULT_SPEED)
         set(v) = write(K.speed, v)
+
+    /** Background sliders of the Effects and the Music tab, in %. */
+    var backgroundLevel: Int
+        get() = read(K.background, DEFAULT_BACKGROUND)
+        set(v) = write(K.background, v)
+
+    var musicBackgroundLevel: Int
+        get() = read(K.musicBackground, DEFAULT_BACKGROUND)
+        set(v) = write(K.musicBackground, v)
 }

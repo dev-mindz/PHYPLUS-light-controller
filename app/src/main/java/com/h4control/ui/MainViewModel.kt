@@ -133,11 +133,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** @return false when the toggle is locked (nothing changed). */
     fun setEffectToggle(t: ColorToggle, on: Boolean): Boolean {
         if (!c.engine.effectToggles.set(t, on)) return false
-        if (t != ColorToggle.INVERT) restartEffect() // Invert is read live
+        when (t) {
+            ColorToggle.INVERT -> Unit // read live
+            ColorToggle.BACKGROUND -> c.engine.refreshBackground()
+            ColorToggle.MULTICOLOR, ColorToggle.ALTERNATE -> restartEffect()
+        }
         return true
     }
 
     fun setMusicToggle(t: ColorToggle, on: Boolean): Boolean = c.engine.musicToggles.set(t, on)
+
+    /** Background slider of the Effects tab, in %. Music reads its own level live. */
+    fun setBackgroundLevel(percent: Int) {
+        if (c.engine.backgroundLevel.value == percent) return
+        c.engine.backgroundLevel.value = percent
+        c.engine.refreshBackground()
+    }
 
     fun stopEffect() = c.stopEffect()
 
@@ -153,7 +164,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (running.value != Effect.MUSIC) c.restartCurrent()
     }
 
-    // Music mode's own Multicolor / Alternate / Invert. Music reads them live: no restart needed.
+    // Music mode's own Multicolor / Alternate / Invert / Background. Music reads them live: no restart needed.
     val musicMulticolor = c.engine.musicMulticolor
     val musicAlternate = c.engine.musicAlternate
     val musicInvert = c.engine.musicInvert

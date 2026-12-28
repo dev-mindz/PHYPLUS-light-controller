@@ -187,6 +187,7 @@ fun EffectsSheet(
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.Screen)) {
                 if (twoPane) {
                     // Landscape: preview, the tab's settings and Stop on the left, the rest on the right.
+                    val room = this@BoxWithConstraints.maxHeight - PreviewHeightLandscape - Space.S * 2 // under the preview
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.XL)) {
                         Column(Modifier.weight(0.4f).fillMaxHeight()) {
                             VGap(Space.S)
@@ -199,16 +200,15 @@ fun EffectsSheet(
                                 stopCompact()
                             }
                             VGap(Space.S)
-                            BoxWithConstraints(Modifier.weight(1f)) {
-                                val room = maxHeight
-                                Column(Modifier.verticalScroll(sideScroll)) {
-                                    CompositionLocalProvider(LocalSettingsRoom provides room) { side(true) }
-                                }
+                            Column(Modifier.weight(1f).verticalScroll(sideScroll)) {
+                                CompositionLocalProvider(LocalSettingsRoom provides room) { side(true) }
                             }
                         }
                         Column(Modifier.weight(0.6f).fillMaxHeight()) {
                             // Same top as the preview in the left pane.
-                            TabBody(current.scrolls, listScroll, bleedStart = 0.dp, top = Space.S) { main(true) }
+                            TabBody(current.scrolls, listScroll, bleedStart = 0.dp, top = Space.S) {
+                                CompositionLocalProvider(LocalSettingsRoom provides room) { main(true) }
+                            }
                         }
                     }
                 } else Column(Modifier.fillMaxSize()) {

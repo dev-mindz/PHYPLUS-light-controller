@@ -103,7 +103,9 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - MULTICOLOR (every flash swaps white/yellow), ALTERNATE (every round swaps colour), INVERT. Picking an
   effect sets them to what it is built around (Cruise strobe and Dual tone: Multicolor); hold a toggle
   to lock it, then it keeps its value whatever you pick.
-- Preview and toggles stay in view while you scroll; flashes, per light / synced and speed fold away behind an
+- BACKGROUND: between flashes the lamps glow in the opposite colour instead of going dark, at 1–50 % of their current
+  brightness (slider, 10 % by default). Works with every effect that goes dark, except HW flash.
+- Preview and toggles stay in view while you scroll; flashes, per light / synced, speed and background fold away behind an
   arrow (phone upright).
 - Effects that look exactly like another one on your grid are greyed out and move to the end.
 - Effects follow each lamp's live colour and brightness; smooth start and stop.
@@ -129,7 +131,7 @@ Generated from the real app in demo mode (two simulated lamps) by `ScreenshotTes
 - Auto mix plays all of these in a random order, another one every 32 kicks, and shows which one is on.
 - Sensitivity and sync delay (0–500 ms, to match the Bluetooth latency of a car radio).
 - The sliders fold away behind an arrow under the toggles (phone upright).
-- Its own MULTICOLOR / ALTERNATE / INVERT, separate from the effects (like the pads), with the same
+- Its own MULTICOLOR / ALTERNATE / INVERT / BACKGROUND, separate from the effects (like the pads), with the same
   follow-the-mode and hold-to-lock (Bass + hats: Multicolor = kick yellow, hi-hat white).
 
 **Morse code**

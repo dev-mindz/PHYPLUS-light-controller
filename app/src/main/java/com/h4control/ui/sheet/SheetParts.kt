@@ -6,6 +6,7 @@ import com.h4control.ui.accentButtonColors
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.h4control.effects.ColorToggleBar
+import com.h4control.effects.BACKGROUND_RANGE
 import com.h4control.effects.ColorToggle
 import com.h4control.ui.BeamSlider
 import androidx.compose.foundation.BorderStroke
@@ -81,6 +82,8 @@ import com.h4control.ui.card
 import com.h4control.ui.displayName
 import com.h4control.ui.icon
 import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.StateFlow
 
 /** Fixed height of the preview card, the same on every tab. */
 private val PreviewHeight = 88.dp
@@ -225,16 +228,17 @@ internal fun PreviewShell(
 }
 
 /**
- * A Multicolor / Alternate / Invert bar (the Effects tab and the Music tab each have their own
+ * A Multicolor / Alternate / Invert / Background bar (the Effects tab and the Music tab each have their own
  * [ColorToggleBar]). Tap = on / off; hold = lock: a locked toggle cannot be switched (not by a tap,
  * an effect, a music mode or a preset) until it is held again; an unlocked one follows what the
- * picked effect is built around.
+ * picked effect is built around. Icons only: four names do not fit next to each other.
  */
 @Composable
 internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet: (ColorToggle, Boolean) -> Boolean) {
     val multicolor by bar.multicolor.collectAsStateWithLifecycle()
     val alternate by bar.alternate.collectAsStateWithLifecycle()
     val invert by bar.invert.collectAsStateWithLifecycle()
+    val background by bar.background.collectAsStateWithLifecycle()
     val locked by bar.locked.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     fun lock(t: ColorToggle): () -> Unit = {
@@ -247,15 +251,19 @@ internal fun ColorToggles(bar: ColorToggleBar, height: Dp = ControlHeight, onSet
     fun set(t: ColorToggle, on: Boolean) {
         if (onSet(t, on)) return
         haptics.performHapticFeedback(HapticFeedbackType.Reject)
-        val lock = if (t in locked) t else locked.firstOrNull { it != ColorToggle.INVERT } ?: t
+        val lock = if (t in locked) t else locked.firstOrNull { it == ColorToggle.MULTICOLOR || it == ColorToggle.ALTERNATE } ?: t
         snackbar.show("${lock.label} is locked. Hold it to unlock")
     }
     BeamToggleGroup(listOf(
-        multicolorToggle(multicolor, ColorToggle.MULTICOLOR in locked, lock(ColorToggle.MULTICOLOR)) { set(ColorToggle.MULTICOLOR, it) },
-        iconToggle(ColorToggle.ALTERNATE.label, alternate, Sym.SyncAlt, ColorToggle.ALTERNATE in locked, lock(ColorToggle.ALTERNATE)) { set(ColorToggle.ALTERNATE, it) },
-        iconToggle(ColorToggle.INVERT.label, invert, Sym.InvertColors, ColorToggle.INVERT in locked, lock(ColorToggle.INVERT)) { set(ColorToggle.INVERT, it) },
-    ), height = height)
+        multicolorToggle(multicolor, ColorToggle.MULTICOLOR in locked, lock(ColorToggle.MULTICOLOR), BarIcon) { set(ColorToggle.MULTICOLOR, it) },
+        iconToggle(ColorToggle.ALTERNATE.label, alternate, Sym.SyncAlt, ColorToggle.ALTERNATE in locked, lock(ColorToggle.ALTERNATE), BarIcon) { set(ColorToggle.ALTERNATE, it) },
+        iconToggle(ColorToggle.INVERT.label, invert, Sym.InvertColors, ColorToggle.INVERT in locked, lock(ColorToggle.INVERT), BarIcon) { set(ColorToggle.INVERT, it) },
+        iconToggle(ColorToggle.BACKGROUND.label, background, Sym.Layers, ColorToggle.BACKGROUND in locked, lock(ColorToggle.BACKGROUND), BarIcon) { set(ColorToggle.BACKGROUND, it) },
+    ), height = height, iconOnly = true)
 }
+
+/** Icon size in a bar without labels. */
+private val BarIcon = 24.dp
 
 /** Flash rate of one [periodMs] round, e.g. "6.5 Hz". */
 internal fun hertz(periodMs: Long): String = "${String.format(Locale.US, "%.1f", 1000.0 / periodMs)} Hz"
@@ -276,16 +284,43 @@ internal fun SpeedSlider(
     if (ends) SliderEnds("Slow", "Fast")
 }
 
-/** Effect speed on a single line, for a landscape pane too low for [SpeedSlider]. */
+/** Effect speed on a single line (landscape). */
 @Composable
 internal fun SpeedRow(vm: MainViewModel) {
     val speed by vm.speed.collectAsStateWithLifecycle()
+    SliderRow("Speed", hertz(vm.c.engine.periodMs(speed))) { m ->
+        BeamSlider(value = speed, onValueChange = { vm.speed.value = it }, modifier = m)
+    }
+}
+
+/** Background brightness of the Effects or the Music tab: [row] = on a single line (landscape). */
+@Composable
+internal fun BackgroundSlider(level: StateFlow<Int>, row: Boolean, top: Dp = Space.S, onChange: (Int) -> Unit) {
+    val percent by level.collectAsStateWithLifecycle()
+    val slider: @Composable (Modifier) -> Unit = { m ->
+        BeamSlider(
+            value = percent.toFloat(), onValueChange = { onChange(it.roundToInt()) }, modifier = m,
+            valueRange = BackgroundSliderRange,
+        )
+    }
+    if (row) SliderRow("Background", "$percent%", slider)
+    else {
+        SectionHeader("Background opacity", supporting = "$percent%", top = top)
+        slider(Modifier)
+    }
+}
+
+private val BackgroundSliderRange = BACKGROUND_RANGE.first.toFloat()..BACKGROUND_RANGE.last.toFloat()
+
+/** Name, slider and value on one line. */
+@Composable
+private fun SliderRow(label: String, value: String, slider: @Composable (Modifier) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Speed", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Gap(Space.M)
-        BeamSlider(value = speed, onValueChange = { vm.speed.value = it }, modifier = Modifier.weight(1f))
+        slider(Modifier.weight(1f))
         Text(
-            hertz(vm.c.engine.periodMs(speed)),
+            value,
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(56.dp),
         )
@@ -299,8 +334,9 @@ internal fun iconToggle(
     icon: ImageVector,
     locked: Boolean = false,
     onLongPress: (() -> Unit)? = null,
+    size: Dp = 18.dp,
     onChange: (Boolean) -> Unit,
-) = GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(18.dp)) }, locked, onLongPress, onChange)
+) = GroupToggle(label, on, icon = { Icon(icon, null, Modifier.size(size)) }, locked, onLongPress, onChange)
 
 /**
  * Big start / stop action, coloured like an effect tile: quiet surface while off, the accent colour
@@ -382,12 +418,13 @@ internal fun multicolorToggle(
     on: Boolean,
     locked: Boolean = false,
     onLongPress: (() -> Unit)? = null,
+    size: Dp = 18.dp,
     onChange: (Boolean) -> Unit,
 ) =
     GroupToggle("Multicolor", on, locked = locked, onLongPress = onLongPress, icon = {
         val color = LocalContentColor.current
         Box(
-            Modifier.size(14.dp).clip(CircleShape)
+            Modifier.size(size * 14 / 18).clip(CircleShape) // as big as the round part of an icon
                 .background(Brush.horizontalGradient(0.5f to color, 0.5f to color.copy(alpha = 0.45f))),
         )
     }, onChange = onChange)

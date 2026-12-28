@@ -95,7 +95,8 @@ td.x{color:var(--dup);font-weight:600}
 <div class="bar"><span class="lab">Speed</span><input type="range" id="speed" min="0" max="1" step="0.005" value="0.625"><span class="val" id="speedv"></span>
  <span class="lab">Flashes</span><input type="range" id="flashes" min="1" max="8" step="1" value="3"><span class="val" id="flashesv"></span></div>
 <div class="bar"><span class="lab">Lamp colour</span><span class="sw" id="colorsw"></span><input type="range" id="color" min="0" max="100" step="1" value="100"><span class="val" id="colorv"></span>
- <span class="lab">Brightness</span><input type="range" id="bright" min="5" max="100" step="1" value="100"><span class="val" id="brightv"></span></div>
+ <span class="lab">Brightness</span><input type="range" id="bright" min="5" max="100" step="1" value="100"><span class="val" id="brightv"></span>
+ <span class="lab">Background</span><input type="range" id="back" min="1" max="50" step="1" value="10"><span class="val" id="backv"></span></div>
 </div>
 
 <section class="stage">
@@ -128,8 +129,8 @@ const T = globalThis['effect-tester'].com.h4control.tester;
 const $ = id => document.getElementById(id);
 const GRIDS = [[1,2],[2,1],[2,2],[1,4],[2,3],[3,2],[2,4]];
 const INFO = Object.fromEntries(T.effects().map(e => [e.name, e]));
-const TOG = [['MULTICOLOR','Multicolor','palette'],['ALTERNATE','Alternate','swap_horiz'],['INVERT','Invert','contrast']];
-const S = {rows:1, cols:2, sync:false, v:[false,false,false],
+const TOG = [['MULTICOLOR','Multicolor','palette'],['ALTERNATE','Alternate','swap_horiz'],['INVERT','Invert','contrast'],['BACKGROUND','Background','layers']];
+const S = {rows:1, cols:2, sync:false, v:[false,false,false,false], back:10,
   speed:.625, flashes:3, color:100, bright:100, sel:'WIG_WAG'};
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const title = n => INFO[n].title.replaceAll('#', S.flashes);
@@ -138,16 +139,16 @@ const sub = n => INFO[n].subtitle.replaceAll('#', S.flashes);
 // Every tile plays with the toggles as they are set; picking an effect switches them to its own
 // defaults first (the app's ColorToggleBar.follow, here without locks).
 const flagsFor = n => S.v;
-const defaultsOf = n => T.followFlags(n, S.v[0], S.v[1], S.v[2], false, false, false);
+const defaultsOf = n => T.followFlags(n, S.v[0], S.v[1], S.v[2], S.v[3], false, false, false, false);
 
 // Simulate and index the frames per lamp; cached per effect + settings.
 const cache = new Map();
 function run(n) {
   const f = flagsFor(n);
   const ms = n === 'DEMO' ? 120000 : 16000;
-  const key = [n, S.rows, S.cols, S.sync, f, S.speed, S.flashes, S.color, S.bright].join();
+  const key = [n, S.rows, S.cols, S.sync, f, S.speed, S.flashes, S.color, S.bright, S.back].join();
   if (cache.has(key)) return cache.get(key);
-  const o = new T.SimOptions(S.rows, S.cols, S.sync, f[0], f[1], f[2], S.speed, S.flashes, S.color, S.bright, ms);
+  const o = new T.SimOptions(S.rows, S.cols, S.sync, f[0], f[1], f[2], f[3], S.back, S.speed, S.flashes, S.color, S.bright, ms);
   const a = T.simulate(n, o), N = S.rows * S.cols;
   const L = Array.from({length:N}, () => ({t:[], c:[], b:[], fw:[]}));
   for (let i = 0; i < a.length; i += 4) {
@@ -200,6 +201,7 @@ function drawSliders() {
   $('colorv').textContent = S.color;
   const [m] = rgb(S.color, 100); $('colorsw').style.background = `rgb(${m})`;
   $('brightv').textContent = S.bright + ' %';
+  $('backv').textContent = S.back + ' %';
 }
 
 $('grids').addEventListener('click', e => {
@@ -214,11 +216,11 @@ $('mode').addEventListener('click', e => { const b = e.target.closest('[data-m]'
 $('toggles').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
   const i = +b.dataset.t;
-  const r = T.setToggle(TOG[i][0], !S.v[i], S.v[0], S.v[1], S.v[2], false, false, false);
+  const r = T.setToggle(TOG[i][0], !S.v[i], S.v[0], S.v[1], S.v[2], S.v[3], false, false, false, false);
   if (r) S.v = [...r];
   drawToggles(); refresh();
 });
-for (const [id, key, num] of [['speed','speed',parseFloat],['flashes','flashes',parseInt],['color','color',parseInt],['bright','bright',parseInt]])
+for (const [id, key, num] of [['speed','speed',parseFloat],['flashes','flashes',parseInt],['color','color',parseInt],['bright','bright',parseInt],['back','back',parseInt]])
   $(id).addEventListener('input', () => { S[key] = num($(id).value); drawSliders(); refresh(); });
 
 // ---------------------------------------------------------------- stage, tiles, matrix
@@ -245,7 +247,7 @@ function drawStage() {
   $('snote').textContent = notes.join(' ');
   $('snote').classList.toggle('err', !!err);
   const f = S.v;
-  const o = new T.SimOptions(S.rows, S.cols, S.sync, f[0], f[1], f[2], S.speed, S.flashes, S.color, S.bright, S.sel === 'DEMO' ? 4000 : 3000);
+  const o = new T.SimOptions(S.rows, S.cols, S.sync, f[0], f[1], f[2], f[3], S.back, S.speed, S.flashes, S.color, S.bright, S.sel === 'DEMO' ? 4000 : 3000);
   $('tl').textContent = T.timeline(S.sel, o, false, true);
 }
 function drawTiles() {
@@ -254,8 +256,8 @@ function drawTiles() {
   const size = Math.max(12, Math.min(30, Math.floor(130 / Math.max(S.cols, S.rows * 1.6))));
   for (let k = 0; k < t.length; k += 2) {
     const n = t[k], d = t[k+1], err = run(n).err, inb = INFO[n].inbox;
-    const def = [INFO[n].multicolor, INFO[n].alternate, INFO[n].invert];
-    const fl = ['Multicolor','Alternate','Invert'].filter((_, i) => def[i]).join(' + ');
+    const def = [INFO[n].multicolor, INFO[n].alternate, INFO[n].invert, INFO[n].background];
+    const fl = ['Multicolor','Alternate','Invert','Background'].filter((_, i) => def[i]).join(' + ');
     h.push(`<button class="tile ${d ? 'dup' : ''} ${n === S.sel ? 'sel' : ''} ${err ? 'err' : ''}" data-e="${esc(n)}" data-inbox="${inb}">
       <div class="t"><span class="ms">${esc(INFO[n].glyph.toLowerCase())}</span>${esc(title(n))}${inb ? '<span class="badge">INBOX</span>' : ''}</div>
       <div class="s">${esc(sub(n))}</div>

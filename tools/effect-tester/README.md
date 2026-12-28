@@ -16,7 +16,7 @@ tools/effect-tester/tester.sh show WIG_WAG 2x2     # text timeline of one effect
 tools/effect-tester/tester.sh show all 1x4 multi speed=0.8 ms=3000
 ```
 
-Options: `RxC` grid (default 1x2), `sync`, `multi`, `alt`, `invert`, `levels` (brightness numbers),
+Options: `RxC` grid (default 1x2), `sync`, `multi`, `alt`, `invert`, `bg` or `bg=10` (background, %), `levels` (brightness numbers),
 `full` (no loop folding), `speed=0.625` (0 slow … 1 fast, app default 0.625 = 240 ms cycle),
 `flashes=3`, `ms=2000`, `color=100` (0 yellow … 100 white), `brightness=100`.
 Like the app, an effect starts with its own default flags (e.g. Cruise strobe = Multicolor).
@@ -40,7 +40,7 @@ minute (Gradle downloads Kotlin/JS and node); after that a run takes well under 
 ```
 
 One self-contained HTML file: open it in any browser (offline works, only the fonts come from
-Google). Grids 1x2 … 2x4 and custom up to 6x6, Independent / Sync, Multicolor / Alternate / Invert
+Google). Grids 1x2 … 2x4 and custom up to 6x6, Independent / Sync, Multicolor / Alternate / Invert / Background
 with locks (hold, or tap the lock icon; the app's own lock rules), speed, flashes, lamp colour and
 brightness. Every effect plays side by side in tile order, duplicates for the grid greyed and last,
 and a matrix shows which effect looks like which on every grid (the app's `duplicateOf`).

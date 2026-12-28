@@ -93,7 +93,7 @@ Rules for the file:
 | `subtitle` | yes | One short line, at most 26 characters (`#` works here too). |
 | `glyph` | yes | Tile icon, a free one from the list in §8. |
 | `order` | no (500) | Tile position, 1–899, lower = earlier (DEMO is 900). Put it next to the effects it looks like: 10–99 on/off patterns, 100–199 strobes, 200–299 runners, 300–399 fades, 400–499 flicker. With `ColorFlags(multicolor = true)`: 510–599 simple, 600–699 runners, 700–749 random flashes, 750–809 build-up and bang, 810–899 soft glows. |
-| `flags` | no | `ColorFlags(multicolor = true)` or `ColorFlags(alternate = true)`, and/or `invert = true`: the colour toggles this effect is built around. See §6. |
+| `flags` | no | `ColorFlags(multicolor = true)` or `ColorFlags(alternate = true)`, and/or `invert = true`, `background = true`: the colour toggles this effect is built around. See §6. |
 | `usesFlashCount` | no (false) | true if you read `flashCount`: changing it restarts the effect. |
 | `blendInMs` | no (0) | Soft effects (fades): glide in from what the lamps showed before over this many ms (700 is typical). Strobes: leave 0. |
 | `invertible` | no (true) | false: the Invert toggle does nothing for this effect. Use it for effects that keep every lamp lit all the time (a pure colour fade), which Invert would make dark. |
@@ -141,9 +141,9 @@ Rules for the file:
 
 A lamp keeps what you last told it until you change it. Values outside 0–100 are clamped.
 
-## 6. Colour toggles: Multicolor, Alternate, Invert
+## 6. Colour toggles: Multicolor, Alternate, Invert, Background
 
-Above the tiles the user has three toggles. You do not implement them: `on()` / `off()` apply
+Above the tiles the user has four toggles. You do not implement them: `on()` / `off()` apply
 them.
 
 - **Multicolor**: each time a lamp goes from off to on, it takes the other colour of white /
@@ -151,6 +151,9 @@ them.
 - **Alternate**: every lamp lit with `on()` takes the colour of the round: yellow on even
   `round`, white on odd. Multicolor and Alternate are never on together.
 - **Invert**: every level is flipped (100 − level). Off becomes full and on becomes dark.
+- **Background**: where your effect makes a lamp dark, it glows in the opposite colour of its last flash
+  (1–50 % of its own brightness, the user's slider). The app does this after your effect, also for `paint()`; fades run
+  over into the glow. A lamp that never drops below 3 % has no background, so nothing changes there.
 
 `flags` are the effect's **defaults**. When the user picks your effect, every toggle the user
 has not locked switches to your flags (all off if you give none). A locked toggle keeps its

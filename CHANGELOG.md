@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- New: Background, the fourth button next to Multicolor, Alternate and Invert, on Effects and on Music (each its own).
+  Between the flashes a lamp glows softly in the opposite color instead of going dark: a white flash gets a yellow glow.
+  "Background opacity" sets how bright, 1 to 50% of the brightness your lamps have now (10% at lamps on 25% = 2.5%).
+  With Multicolor it is the opposite of the lamp's last flash. HW flash, Morse and Pads do not have it, and effects
+  that never go dark do not change. Off by default; presets remember it.
+- The four buttons are icons without names, on one row. Hold one to lock it, as before: then a small lock shows next to its icon.
+- Phone on its side: the effect speed is one line, with the background slider under it.
 - Debug log, crash report and test report: the PIN and the full Bluetooth address of your lamps are no longer in them,
   so you can share them. Did you save or share one with an older version? The PIN of a locked Kingto lamp can be in there.
 - A lamp that was wrongly remembered as a MAX lamp is recognised as a normal one the next time it connects.

@@ -50,7 +50,7 @@ jobs:
           n=${prev:-0}
           # Highest test build made on a laptop: GitHub cannot see those, but the updater only offers
           # a higher number. Raise it after installing a newer local build. Ignored once main's version moves on.
-          local_build=0.22.2
+          local_build=0.22.3
           if [ "${local_build%.*}" = "$base" ] && [ "${local_build##*.}" -gt "$n" ]; then n=${local_build##*.}; fi
           n=$(( n + 1 ))
           major=${base%%.*}; minor=${base#*.}; minor=${minor%%.*}

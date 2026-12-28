@@ -37,6 +37,10 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   (`SheetTab.Pinned`) and the other settings fold away in a `SettingsPanel` below them (`SheetTab.panel`), closed at
   first, state per tab in `MainViewModel.openPanels`. Open, it leaves a row of tiles free and scrolls inside when
   there is no room; under 480 dp (split screen) all of it scrolls with the list. Landscape keeps its two panes.
+- Effects and Music toggles (owner 2026-12-28): four icons on one row, no names (`BeamToggleGroup(iconOnly)`); TalkBack reads
+  the name, a lock shows next to the icon. Pads keep names. "Background opacity" is in the drop-down (portrait); in landscape
+  speed and background are one line each (`SliderRow`). Lower than an S9: the row shows only while Background is on (Effects)
+  or sits with the other sliders (Music).
 - Auto mix (Music): its tile names the effect that plays now, and that effect's own tile gets a 2 dp accent outline.
 - Scroll divider under the pinned part: full width, edge to edge like the tab row line (owner 2026-12-23). In landscape
   it starts at the right pane. Music sliders in order: Sensitivity, Hit length, Sync delay.
@@ -65,7 +69,7 @@ Owner's styling decisions. Skill: `.claude/skills/material-3/`. Audit status: `d
   around the number. Brightness: number black over light, white over dark.
 - Landscape must fit without scrolling (checked in `ScreenshotTest.landscapeFits*`: S9 and a 336 dp
   high window). Main: "now" card top left, title bar in the right pane. Effects settings pick their gaps
-  from `LocalSettingsRoom`; on the lowest screens the speed is one line.
+  from `LocalSettingsRoom`.
 - Landscape = two panes (no portrait lock). Max content width 640 dp. 48 dp touch targets.
 - Main-screen bulb: solid light (and a glide to it) lights it only when the lamp is connected (`LinkState.READY`).
   A running effect or pad (`previewOf`) plays on EVERY tile and preview dot, whatever is connected, also on

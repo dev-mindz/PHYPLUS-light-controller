@@ -9,7 +9,7 @@ import org.junit.Test
 
 /** The effect list as the single source: tiles, duplicates last, colour flags and locks. */
 class EffectRegistryTest {
-    private fun bar() = ColorToggleBar(MutableStateFlow(false), MutableStateFlow(false), MutableStateFlow(false))
+    private fun bar() = ColorToggleBar(MutableStateFlow(false), MutableStateFlow(false), MutableStateFlow(false), MutableStateFlow(false))
 
     @Test fun tilesAreEveryBuiltInEffectWithDuplicatesLast() {
         val tiles = effectTiles(1, 2, EffectMode.INDEPENDENT)

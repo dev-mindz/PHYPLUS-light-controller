@@ -1,5 +1,7 @@
 package com.h4control.data
 
+import com.h4control.effects.BACKGROUND_RANGE
+
 /**
  * A saved copy of the whole app state: on/off, colour + brightness for every slot, what runs on
  * which lamps (a built-in effect, a custom effect by id, or music mode) and the effect settings.
@@ -65,6 +67,8 @@ data class Preset(
             add("alt=" + if (it.alternate) "1" else "0")
             add("inv=" + if (it.invert) "1" else "0")
             add("count=${it.flashCount}")
+            add("bg=" + if (it.background) "1" else "0")
+            it.backgroundLevel?.let { l -> add("bglevel=$l") }
         }
         // A whole preset inside this one: hex, so its own '|' and '=' cannot be mixed up with ours.
         if (others.isNotEmpty()) add("others=" + others.joinToString(";") { it.encode().encodeToByteArray().toHexString() })
@@ -102,6 +106,8 @@ data class Preset(
                     alternate = kv["alt"] == "1",
                     invert = kv["inv"] == "1",
                     flashCount = (kv["count"]?.toIntOrNull() ?: 3).coerceIn(1, 10),
+                    background = kv["bg"] == "1",
+                    backgroundLevel = kv["bglevel"]?.toIntOrNull()?.coerceIn(BACKGROUND_RANGE),
                 )
             }
             val effect = kv["fx"]?.takeIf { it.isNotBlank() }

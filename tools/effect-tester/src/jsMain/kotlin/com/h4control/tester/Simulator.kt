@@ -36,6 +36,7 @@ class EffectInfo(
     val multicolor: Boolean,
     val alternate: Boolean,
     val invert: Boolean,
+    val background: Boolean,
     val usesFlashCount: Boolean,
     val firmware: Boolean,
     /** From the tester's inbox folder, not (yet) in the app. */
@@ -46,7 +47,7 @@ class EffectInfo(
 @JsExport
 fun effects(): Array<EffectInfo> = Effect.entries.filter { it.builtIn }.sortedBy { it == Effect.DEMO }.map {
     val s = it.spec
-    EffectInfo(it.name, s.title, s.subtitle, s.glyph.name, s.flags.multicolor, s.flags.alternate, s.flags.invert, s.usesFlashCount, s.firmware, it.name in com.h4control.effects.INBOX_EFFECTS)
+    EffectInfo(it.name, s.title, s.subtitle, s.glyph.name, s.flags.multicolor, s.flags.alternate, s.flags.invert, s.flags.background, s.usesFlashCount, s.firmware, it.name in com.h4control.effects.INBOX_EFFECTS)
 }.sortedBy { !it.inbox }.toTypedArray()
 
 /**
@@ -66,41 +67,42 @@ fun duplicateOf(name: String, rows: Int, cols: Int, sync: Boolean): String =
 /**
  * The colour toggles the app ends up with when [name] is picked: unlocked toggles follow the
  * effect's own flags, locked ones keep the given value (the app's [ColorToggleBar] decides).
- * Returns [multicolor, alternate, invert].
+ * Returns [multicolor, alternate, invert, background].
  */
 @JsExport
 fun followFlags(
     name: String,
-    multicolor: Boolean, alternate: Boolean, invert: Boolean,
-    lockMulticolor: Boolean, lockAlternate: Boolean, lockInvert: Boolean,
+    multicolor: Boolean, alternate: Boolean, invert: Boolean, background: Boolean,
+    lockMulticolor: Boolean, lockAlternate: Boolean, lockInvert: Boolean, lockBackground: Boolean,
 ): Array<Boolean> {
-    val bar = bar(multicolor, alternate, invert, lockMulticolor, lockAlternate, lockInvert)
+    val bar = bar(multicolor, alternate, invert, background, lockMulticolor, lockAlternate, lockInvert, lockBackground)
     bar.follow(Effect.valueOf(name).spec.flags)
-    return arrayOf(bar.multicolor.value, bar.alternate.value, bar.invert.value)
+    return arrayOf(bar.multicolor.value, bar.alternate.value, bar.invert.value, bar.background.value)
 }
 
 /**
- * The user taps toggle [which] ("MULTICOLOR", "ALTERNATE", "INVERT") to [on]: the app's own rule
+ * The user taps toggle [which] ("MULTICOLOR", "ALTERNATE", "INVERT", "BACKGROUND") to [on]: the app's own rule
  * (a locked toggle does not move; Multicolor and Alternate exclude each other). Returns the new
- * [multicolor, alternate, invert], or null when the app refuses the tap.
+ * [multicolor, alternate, invert, background], or null when the app refuses the tap.
  */
 @JsExport
 fun setToggle(
     which: String, on: Boolean,
-    multicolor: Boolean, alternate: Boolean, invert: Boolean,
-    lockMulticolor: Boolean, lockAlternate: Boolean, lockInvert: Boolean,
+    multicolor: Boolean, alternate: Boolean, invert: Boolean, background: Boolean,
+    lockMulticolor: Boolean, lockAlternate: Boolean, lockInvert: Boolean, lockBackground: Boolean,
 ): Array<Boolean>? {
-    val bar = bar(multicolor, alternate, invert, lockMulticolor, lockAlternate, lockInvert)
+    val bar = bar(multicolor, alternate, invert, background, lockMulticolor, lockAlternate, lockInvert, lockBackground)
     if (!bar.set(com.h4control.effects.ColorToggle.valueOf(which), on)) return null
-    return arrayOf(bar.multicolor.value, bar.alternate.value, bar.invert.value)
+    return arrayOf(bar.multicolor.value, bar.alternate.value, bar.invert.value, bar.background.value)
 }
 
-private fun bar(m: Boolean, a: Boolean, i: Boolean, lm: Boolean, la: Boolean, li: Boolean): ColorToggleBar {
-    val bar = ColorToggleBar(MutableStateFlow(m), MutableStateFlow(a), MutableStateFlow(i))
+private fun bar(m: Boolean, a: Boolean, i: Boolean, b: Boolean, lm: Boolean, la: Boolean, li: Boolean, lb: Boolean): ColorToggleBar {
+    val bar = ColorToggleBar(MutableStateFlow(m), MutableStateFlow(a), MutableStateFlow(i), MutableStateFlow(b))
     bar.locked.value = buildSet {
         if (lm) add(com.h4control.effects.ColorToggle.MULTICOLOR)
         if (la) add(com.h4control.effects.ColorToggle.ALTERNATE)
         if (li) add(com.h4control.effects.ColorToggle.INVERT)
+        if (lb) add(com.h4control.effects.ColorToggle.BACKGROUND)
     }
     return bar
 }
@@ -114,6 +116,9 @@ class SimOptions(
     val multicolor: Boolean = false,
     val alternate: Boolean = false,
     val invert: Boolean = false,
+    val background: Boolean = false,
+    /** Brightness of the background, in % of the lamp's own. */
+    val backgroundLevel: Int = com.h4control.effects.DEFAULT_BACKGROUND,
     /** 0 = slow … 1 = fast, as the app's speed slider (0.625 = app default). */
     val speed: Double = 0.625,
     val flashes: Int = 3,
@@ -155,6 +160,8 @@ fun simulate(name: String, o: SimOptions): DoubleArray {
     engine.multicolor.value = o.multicolor
     engine.alternate.value = o.alternate && !o.multicolor
     engine.invert.value = o.invert
+    engine.background.value = o.background
+    engine.backgroundLevel.value = o.backgroundLevel
     val targets = (0 until o.rows * o.cols).map { EffectTarget(it, it / o.cols, it % o.cols) }
     try {
         engine.start(Effect.valueOf(name), targets, o.rows, o.cols)

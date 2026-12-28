@@ -20,7 +20,7 @@ class PresetTest {
             effect = "MUSIC",
             musicMode = "BASS_HATS",
             musicSource = "PHONE",
-            settings = EffectSettings(0.7f, "SYNCHRONIZED", multicolor = false, alternate = true, invert = true, flashCount = 5),
+            settings = EffectSettings(0.7f, "SYNCHRONIZED", multicolor = false, alternate = true, invert = true, flashCount = 5, background = true, backgroundLevel = 30),
         )
         assertEquals(p, Preset.decode(p.encode()))
     }

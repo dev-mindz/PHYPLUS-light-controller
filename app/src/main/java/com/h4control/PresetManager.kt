@@ -81,6 +81,8 @@ class PresetManager(private val ctl: LightController) {
         alternate = if (music) e.musicAlternate.value else e.alternate.value,
         invert = if (music) e.musicInvert.value else e.invert.value,
         flashCount = e.flashCount.value,
+        background = if (music) e.musicBackground.value else e.background.value,
+        backgroundLevel = if (music) e.musicBackgroundLevel.value else e.backgroundLevel.value,
     )
 
     /** What applying a preset still needs from the screen. */
@@ -168,7 +170,8 @@ class PresetManager(private val ctl: LightController) {
         e.mode.value = enumOrNull<EffectMode>(st.mode) ?: EffectMode.INDEPENDENT
         // Locked colour toggles keep their value, also for a preset.
         val bar = if (music) e.musicToggles else e.effectToggles
-        bar.apply(ColorFlags(st.multicolor, st.alternate && !st.multicolor, st.invert))
+        bar.apply(ColorFlags(st.multicolor, st.alternate && !st.multicolor, st.invert, st.background))
+        st.backgroundLevel?.let { (if (music) e.musicBackgroundLevel else e.backgroundLevel).value = it }
         e.flashCount.value = st.flashCount
     }
 
@@ -184,6 +187,8 @@ class PresetManager(private val ctl: LightController) {
                 (if (music) e.musicMulticolor else e.multicolor).value = st.multicolor
                 (if (music) e.musicAlternate else e.alternate).value = st.alternate
                 (if (music) e.musicInvert else e.invert).value = st.invert
+                (if (music) e.musicBackground else e.background).value = st.background
+                st.backgroundLevel?.let { (if (music) e.musicBackgroundLevel else e.backgroundLevel).value = it }
                 e.flashCount.value = st.flashCount
             }
             when (fx) {

@@ -13,6 +13,7 @@ import com.h4control.data.SettingsRepository
 import com.h4control.data.SlotState
 import com.h4control.effects.CustomEffect
 import com.h4control.effects.Effect
+import com.h4control.effects.BACKGROUND_RANGE
 import com.h4control.effects.EffectOutput
 import com.h4control.effects.EffectTarget
 import com.h4control.effects.LampEffects
@@ -264,6 +265,15 @@ class LightController(context: Context) {
             engine.speed.collectLatest { s ->
                 delay(400) // the slider sends many values while dragging: store the last one
                 prefs.speed = s
+            }
+        }
+        engine.backgroundLevel.value = prefs.backgroundLevel.coerceIn(BACKGROUND_RANGE)
+        engine.musicBackgroundLevel.value = prefs.musicBackgroundLevel.coerceIn(BACKGROUND_RANGE)
+        scope.launch {
+            combine(engine.backgroundLevel, engine.musicBackgroundLevel) { fx, music -> fx to music }.collectLatest { (fx, music) ->
+                delay(400)
+                prefs.backgroundLevel = fx
+                prefs.musicBackgroundLevel = music
             }
         }
         BleLog.info("app start v${BuildConfig.VERSION_NAME}")

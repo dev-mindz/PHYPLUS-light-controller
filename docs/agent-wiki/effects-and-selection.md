@@ -31,10 +31,15 @@ These are the owner's decisions. Do not change them without asking. Tests that p
   No headings or groups on screen (owner 2026-12-26). HW flash blinks at about 7 Hz in the preview only. Duplicates on the current grid + mode move to the
   end (owner 2026-12-16).
 - Colour toggles (owner 2026-12-16): picking an effect / music mode sets Multicolor / Alternate /
-  Invert to its `ColorFlags`; hold a toggle = lock. A lock is HARD (owner 2026-12-16): no tap,
+  Invert / Background to its `ColorFlags`; hold a toggle = lock. A lock is HARD (owner 2026-12-16): no tap,
   effect, music mode or preset changes it; a tap only buzzes + shows a snackbar which toggle is locked
   (`ColorToggleBar.set` returns false). Effects with built-in two colours
   express them AS Multicolor (Cruise strobe, Dual tone, music Bass + hats), never hard-coded.
+- Background (owner 2026-12-28, issue 13): dark becomes a glow in the opposite colour (100 - colour) of the lamp's last
+  flash, at `backgroundLevel` (1..50, default 10) % of its CURRENT brightness. Done in `EffectsEngine.emit`, so every effect
+  has it; fades cross over there without a jump. Off = frames exactly as before (golden). Lamps that never go below
+  `DARK_LEVEL` stay as they are (`wentDark`; `forgetDark` when DEMO / Auto mix goes to its next effect). Never for HW flash,
+  Morse, Pads. Effects and Music have their own toggle and level; both read live. `BackgroundTest`.
 - NEVER REMOVE: an effect that does the same as another on the current grid + mode
   (`duplicateOf`, e.g. Sweep/Checker on 1x2, also in Synced) is drawn at 0.35 alpha but stays
   tappable. (It was wrongly removed once.)

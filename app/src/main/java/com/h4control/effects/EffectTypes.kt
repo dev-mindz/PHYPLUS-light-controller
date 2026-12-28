@@ -76,5 +76,12 @@ internal const val YELLOW = 0f
 /** Half an on/off cycle of HW FLASH in the preview: about 7 flashes per second. */
 internal const val FIRMWARE_BLINK_MS = 71L
 
+/** Background: how bright a lamp glows between the flashes, in % of its own brightness. */
+const val DEFAULT_BACKGROUND = 10
+val BACKGROUND_RANGE = 1..50
+
+/** Below this level (%) a lamp counts as switched off: a fade does not always hit 0 exactly. */
+internal const val DARK_LEVEL = 3f
+
 /** Effect speed at start: 0.625 = 240 ms per on/off cycle. */
 const val DEFAULT_SPEED = 0.625f

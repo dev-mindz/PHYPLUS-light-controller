@@ -327,7 +327,7 @@ class ScreenshotTest {
             val _ = runCatching { compose.onNodeWithText("Wig-wag", ignoreCase = true).performScrollTo() }
             settle()
             // The settings (top of the list in portrait, left pane in landscape) start at the top too.
-            val _ = runCatching { compose.onAllNodesWithText("Multicolor").onFirst().performScrollTo() }
+            val _ = runCatching { compose.onAllNodesWithContentDescription("Multicolor").onFirst().performScrollTo() }
             settle()
         }
     }
@@ -389,9 +389,23 @@ class ScreenshotTest {
         shot("effects")
         // Checks: the tiles further down, every one with its own icon.
         compose.onNodeWithText("Demo").performScrollTo()
-        compose.onNodeWithText("Multicolor").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Multicolor").assertIsDisplayed()
         compose.onNodeWithContentDescription(" settings:", substring = true).assertIsDisplayed()
         shot("check-effects-scrolled")
+    }
+
+    // Checks: Background on and locked: the preview glows in the other colour, its button is lit with a lock.
+    @Test fun effectsBackground() {
+        launch()
+        openSheet()
+        main { c.startEffect(Effect.WIG_WAG) }
+        runBlocking { withTimeout(5_000) { c.engine.running.first { it == Effect.WIG_WAG } } }
+        compose.onNodeWithContentDescription("Background").performClick()
+        compose.onNodeWithContentDescription("Background").performTouchInput { longClick() }
+        await("on and locked") { c.engine.background.value && ColorToggle.BACKGROUND in c.engine.effectToggles.locked.value }
+        togglePanel()
+        shot("check-effects-background")
+        main { c.engine.effectToggles.run { toggleLock(ColorToggle.BACKGROUND); set(ColorToggle.BACKGROUND, false) } }
     }
 
     /** Opens or closes the settings drop-down of a sheet tab (portrait). */
@@ -418,14 +432,16 @@ class ScreenshotTest {
             assertEquals("$tileText is cut off", t.size.height.toFloat(), t.boundsInRoot.height, 1f)
             assertTrue(t.boundsInRoot.bottom <= stop.fetchSemanticsNode().boundsInRoot.top)
         }
-        if (!scrolls) for (t in listOf("Per light", "Effect speed", "Fast")) compose.onNodeWithText(t).assertIsDisplayed()
+        if (!scrolls) for (t in listOf("Per light", "Effect speed", "Background opacity")) compose.onNodeWithText(t).assertIsDisplayed()
         shot("check-effects-open-$name")
         assertRoom("Wig-wag")
         compose.onNodeWithText("Music").performClick()
         settle()
         compose.onNodeWithText("Sync delay").assertDoesNotExist() // every tab has its own
         togglePanel()
-        if (!scrolls) for (t in listOf("Sensitivity", "Hit length", "Sync delay")) compose.onNodeWithText(t).assertIsDisplayed()
+        if (!scrolls) for (t in listOf("Background opacity", "Sensitivity", "Hit length")) compose.onNodeWithText(t).assertIsDisplayed()
+        // The last one of the four sliders: on the shortest phones a swipe inside the drop-down away.
+        if (!scrolls && name != "s9") compose.onNodeWithText("Sync delay").assertIsDisplayed()
         shot("check-music-open-$name")
         assertRoom("Split")
         compose.onNodeWithText("Effects").performClick()
@@ -461,7 +477,7 @@ class ScreenshotTest {
         launch()
         openSheet()
         compose.onNodeWithText("Demo").performScrollTo()
-        compose.onNodeWithText("Alternate").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Alternate").performTouchInput { longClick() }
         await("locked") { ColorToggle.ALTERNATE in c.engine.effectToggles.locked.value }
         main { c.engine.effectToggles.toggleLock(ColorToggle.ALTERNATE) }
     }
@@ -1059,7 +1075,7 @@ class ScreenshotTest {
         shot("music")
         // Scrolled: the preview, the toggles and the drop-down stay, the divider runs from edge to edge.
         compose.onNodeWithText("Split").performScrollTo()
-        compose.onNodeWithText("Multicolor").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Multicolor").assertIsDisplayed()
         shot("check-music-scrolled")
         // Auto mix: the last tile names the effect that plays, and that effect's tile has an outline.
         c.engine.randomSeed = { 1 } // the same pick on every render
@@ -1538,7 +1554,7 @@ class ScreenshotTest {
         openSheet()
         main { c.engine.effectToggles.toggleLock(ColorToggle.MULTICOLOR) }
         settle()
-        compose.onNodeWithText("Multicolor").performClick()
+        compose.onNodeWithContentDescription("Multicolor").performClick()
         settle()
         compose.onNodeWithText("Multicolor is locked. Hold it to unlock").assertIsDisplayed()
         shot("check-snackbar-sheet")

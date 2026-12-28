@@ -8,6 +8,9 @@ Open an [issue](../../issues/new/choose) and pick **Bug report** or **Feature re
 For bugs, the app version (Settings > About), your phone, the lamp type and the log from the
 Debug screen help the most.
 
+Issues are public. Versions after 0.22 hide the lamp's PIN and Bluetooth address in the log. In a log or crash
+report from 0.22 or older, first remove the lines with `K PIN` or `K CHANGE PIN` and every address (`AA:BB:CC:DD:EE:FF`).
+
 ## Code changes
 
 1. Fork the repo and branch from `dev` (`fix/<topic>` or `feature/<topic>`).

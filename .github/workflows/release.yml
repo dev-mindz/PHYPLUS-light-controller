@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main' # also for a manual run: only main is released
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

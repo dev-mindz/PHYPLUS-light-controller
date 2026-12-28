@@ -67,6 +67,15 @@ class AppReleaseTest {
         assertNull(AppRelease.fromJson(r.copy(apkUrl = "https://example.com/a.apk").toJson()))
     }
 
+    @Test fun veryLongNotesStayFast() {
+        val r = parse(releaseJson("v0.22", body = "[](".repeat(1_000_000))).single()
+        assertEquals(60_000, r.notes.length)
+        val start = System.nanoTime()
+        noteLines(r.notes)
+        noteLines("[".repeat(60_000))
+        assertTrue((System.nanoTime() - start) / 1_000_000 < 2_000)
+    }
+
     @Test fun notesWithoutMarkdown() {
         val lines = noteLines(
             """

@@ -220,7 +220,7 @@ class LightConnection(
                 closeGatt()
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "$mac session error", e)
+                Log.w(TAG, "${shortMac(mac)} session error", e)
                 BleLog.err(mac, "session error: $e")
                 false
             }
@@ -400,7 +400,7 @@ class LightConnection(
             opDone = null
             delay(15L * (attempt + 1)) // stack busy, retry shortly
         }
-        Log.w(TAG, "$mac write failed: ${Protocol.hex(data)}")
+        Log.w(TAG, "${shortMac(mac)} write failed: ${logHex(data)}")
         BleLog.tx(mac, data, null, false)
         return false
     }

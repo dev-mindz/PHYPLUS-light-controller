@@ -90,7 +90,8 @@ to all lamps every 15 s.
 
 BeamCtl: steps 1–2 and 4–6 like DRIVELIGHT (PIN stored per lamp, entered in setup; default `1234`), but never disconnects on a missing or "wrong" challenge answer
 (no AES key needed), plus the 15 s keep-alive of AI Tricolor. Writes at most one frame per 30 ms (the vendor
-apps use 20–50 ms; these lamps send no ACKs, so there is no flow control like on PHYPLUS).
+apps use 20–50 ms; these lamps send no ACKs, so there is no flow control like on PHYPLUS). A PIN request gets one
+answer at a time and at most 5 per connection. The debug log shows PIN frames as `CF ** …`.
 
 Brightness 0 in BeamCtl = `DD 24 33` (power off); the next non-zero brightness sends `DD 23 33` first.
 The firmware flash (HW FLASH effect) maps to MODE 1/2/3 depending on the colour.

@@ -106,6 +106,9 @@ object KingtoProtocol {
     /** Settings frame `2F …` (12 bytes): does the lamp want a PIN? */
     fun wantsPin(v: ByteArray) = v.size == 12 && v[0] == 0x2F.toByte() && v[8] == 1.toByte()
 
+    /** PIN login or change PIN, also when it is not complete: its digits stay out of the log. */
+    fun holdsPin(frame: ByteArray) = frame.isNotEmpty() && (frame[0] == 0xCF.toByte() || frame[0] == 0xDF.toByte())
+
     /** Byte values that start a frame of this protocol (used to pick the right decoder). */
     private val STARTS = setOf(0x56, 0xDD, 0xEF, 0xC5, 0xFB, 0xF9, 0xCF, 0xDF, 0xF2, 0x2F, 0x66, 0xA0, 0xB0, 0x70, 0x78, 0x01)
 

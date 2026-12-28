@@ -35,6 +35,11 @@ import java.time.ZoneId
 
 private val Context.updateStore by preferencesDataStore(name = "updates", corruptionHandler = resetWhenDamaged("updates"))
 
+/** Limit of the download when GitHub gave no size; the APK is some 10 MB. */
+private const val MAX_APK = 100_000_000L
+
+private class TooLarge : IOException("larger than in the list of releases")
+
 /** What the Updates part of Settings shows. */
 data class UpdateState(
     val autoCheck: Boolean = true,
@@ -240,6 +245,7 @@ class Updater(
                 BleLog.err(null, "update download failed: $e")
                 problem = when {
                     e is HttpError && e.code == 404 -> "This version is no longer on GitHub. Check for updates again."
+                    e is TooLarge -> "This version has changed on GitHub. Check for updates again."
                     e is HttpError -> "GitHub does not answer properly (error ${e.code}). Try again later."
                     else -> "The download broke off. Check your internet and try again."
                 }
@@ -258,6 +264,8 @@ class Updater(
         val part = File(dir, "download.part")
         try {
             source.download(release.apkUrl, part) { bytes ->
+                // Not the file from the list: stop before it fills the phone.
+                if (bytes > (if (release.size > 0) release.size else MAX_APK)) throw TooLarge()
                 if (release.size > 0) {
                     val p = (bytes.toFloat() / release.size).coerceIn(0f, 1f)
                     // Per percent: the screen need not redraw for every piece.

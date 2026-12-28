@@ -12,6 +12,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Most devices in a scan list. */
+internal const val MAX_FOUND = 100
+
+/** Adds a newly found device at the bottom; in a full list it takes the place of the weakest one, if it is stronger. */
+internal fun <T> List<T>.plusFound(item: T, rssi: (T) -> Int): List<T> {
+    if (size < MAX_FOUND) return this + item
+    val weakest = indices.minBy { rssi(this[it]) }
+    return if (rssi(item) > rssi(this[weakest])) toMutableList().also { it[weakest] = item } else this
+}
+
 /**
  * One BLE scan at a time, low latency, stopped after 20 s. Shared by [LightBus] (lamp list) and
  * [BulbDiagnoser] (every device); each owner keeps its own result list and "scanning" state.

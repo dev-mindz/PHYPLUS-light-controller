@@ -84,6 +84,9 @@ Presets in the original app: brightness 100 / 75 / 50 %, "FLASH" preset = 30 %.
    - otherwise → **NORMAL_LAMP** → V1 frames.
 5. The product type is cached per MAC address.
 
+BeamCtl also remembers MAX lamps, but checks it on every connection: when a lamp rejects both queries (`FF 00 06 F9`, as the
+normal lamps in §7 do) and does not say `"150w"` within 2 s, it is a normal lamp again. No answer changes nothing.
+
 ## 5. Corrections to the earlier protocol notes
 
 | Earlier claim | Reality |

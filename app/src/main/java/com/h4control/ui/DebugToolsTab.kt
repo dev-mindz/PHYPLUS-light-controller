@@ -45,6 +45,7 @@ import com.h4control.ble.DEFAULT_KINGTO_PIN
 import com.h4control.ble.KingtoProtocol
 import com.h4control.ble.LinkState
 import com.h4control.ble.Protocol
+import com.h4control.ble.hidePrivate
 import kotlinx.coroutines.delay
 
 @Composable
@@ -214,7 +215,7 @@ internal fun ToolsTab(vm: MainViewModel, onDebugOff: () -> Unit) {
                     VGap(Space.M)
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.S)) {
                         Button(
-                            onClick = { shareText(context, "h4-crash", f.readText()) },
+                            onClick = { shareText(context, "h4-crash", hidePrivate(f.readText())) },
                             colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
                         ) {
                             Icon(Sym.Share, null, Modifier.size(ButtonDefaults.IconSize))

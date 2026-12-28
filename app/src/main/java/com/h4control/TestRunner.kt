@@ -4,6 +4,7 @@ import com.h4control.ble.BleLog
 import com.h4control.ble.ColorCmd
 import com.h4control.ble.LinkState
 import com.h4control.ble.Protocol
+import com.h4control.ble.shortMac
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -167,8 +168,8 @@ class TestRunner(private val c: LightController) {
         delay(1_500)
         val rx = rxSince(seq1)
         note("replies: ${rx.size}")
-        rx.forEach { note("RX ${it.mac}  ${it.msg}") }
-        ready.forEach { m -> note("$m isMax=${c.bus.links.value[m]?.isMax} highlight=${c.bus.links.value[m]?.supportsHighLight}") }
+        rx.forEach { note("RX ${it.mac?.let(::shortMac)}  ${it.msg}") }
+        ready.forEach { m -> note("${shortMac(m)} isMax=${c.bus.links.value[m]?.isMax} highlight=${c.bus.links.value[m]?.supportsHighLight}") }
 
         // 2 -----------------------------------------------------------------
         step("Smooth brightness ramp 0 to 100 % per color")
@@ -280,7 +281,7 @@ class TestRunner(private val c: LightController) {
         rate.forEach { r -> out.appendLine("speed ${r.line()}") }
         ready.forEach { m ->
             val s = BleLog.stats(m)
-            out.appendLine("stats $m tx=${s.tx.get()} fail=${s.txFail.get()} noAck=${s.noCallback.get()} rx=${s.rx.get()} lastDisc=${s.lastDisconnectStatus}")
+            out.appendLine("stats ${shortMac(m)} tx=${s.tx.get()} fail=${s.txFail.get()} noAck=${s.noCallback.get()} rx=${s.rx.get()} lastDisc=${s.lastDisconnectStatus}")
         }
         if (errs.isNotEmpty()) {
             out.appendLine()

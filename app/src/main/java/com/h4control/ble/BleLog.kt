@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong
  * In-memory ring buffer of everything that happens on Bluetooth: every frame sent (TX),
  * every notify received (RX), connection events and errors. Always on (cheap); with
  * [verbose] it is also mirrored to logcat (tag "H4BLE", for adb) and scan adverts are logged.
+ * People share this log: lamp PINs and full addresses never get into its text (LogPrivacy.kt).
  */
 object BleLog {
     enum class Kind { TX, RX, CONN, SCAN, ERR, INFO }
@@ -30,13 +31,13 @@ object BleLog {
     }
 
     private fun frameText(data: ByteArray, kind: Kind, latencyMs: Int): String {
-        if (kind == Kind.RX) return "${Protocol.hex(data)}  ${Protocol.describe(data, fromLamp = true)}"
+        if (kind == Kind.RX) return "${logHex(data)}  ${Protocol.describe(data, fromLamp = true)}"
         val lat = when {
             kind == Kind.ERR -> "  FAILED"
             latencyMs < 0 -> "  (no ack)"
             else -> "  ${latencyMs}ms"
         }
-        return "${Protocol.hex(data)}  ${Protocol.describe(data)}$lat"
+        return "${logHex(data)}  ${Protocol.describe(data)}$lat"
     }
 
     /** Per-lamp counters, shown on the debug screen. */
@@ -94,7 +95,7 @@ object BleLog {
     fun info(msg: String) = add(null, Kind.INFO, msg)
     fun scan(mac: String, msg: String) { if (verbose) add(mac, Kind.SCAN, msg) }
 
-    fun add(mac: String?, kind: Kind, msg: String) = add(mac, kind, msg, null)
+    fun add(mac: String?, kind: Kind, msg: String) = add(mac, kind, oneLine(hideAddress(msg, mac)), null)
 
     /** @param frame bytes that nobody changes afterwards: the entry keeps this array. */
     @Synchronized
@@ -128,7 +129,7 @@ object BleLog {
         appendLine("---- stats ----")
         stats.forEach { (mac, s) ->
             appendLine(
-                "$mac tx=${s.tx.get()} fail=${s.txFail.get()} noAck=${s.noCallback.get()} rx=${s.rx.get()} " +
+                "${shortMac(mac)} tx=${s.tx.get()} fail=${s.txFail.get()} noAck=${s.noCallback.get()} rx=${s.rx.get()} " +
                     "avgAck=${"%.1f".format(s.avgLatencyMs)}ms lastDisc=${s.lastDisconnectStatus} services=${s.services}",
             )
         }

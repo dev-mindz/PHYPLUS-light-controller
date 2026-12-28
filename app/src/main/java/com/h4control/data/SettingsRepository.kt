@@ -116,8 +116,9 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
-    suspend fun markMax(mac: String) = context.store.edit { p ->
-        p[K.maxMacs] = (p[K.maxMacs] ?: emptySet()) + mac
+    suspend fun setMax(mac: String, max: Boolean) = context.store.edit { p ->
+        val old = p[K.maxMacs] ?: emptySet()
+        p[K.maxMacs] = if (max) old + mac else old - mac
     }
 
     suspend fun setOffByte(v: Int) = context.store.edit { it[K.offByte] = v }

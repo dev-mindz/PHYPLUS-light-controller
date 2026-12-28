@@ -50,7 +50,9 @@ connects and speaks their protocol: white/yellow mix, brightness, on/off and the
 the effects and music mode work on them too. A lamp locked with a 4-digit code gets its own PIN in setup
 (PIN button; default `1234`). This protocol was recovered from the vendor APKs only and has
 **not been tested on a real lamp yet**: see [`docs/BLE_PROTOCOL_KINGTO.md`](docs/BLE_PROTOCOL_KINGTO.md).
-Test reports (the debug log) are very welcome.
+Test reports (the debug log) are very welcome. **Before you post a log in public:** versions after 0.22 hide the lamp's
+PIN and Bluetooth address; in a log from 0.22 or older, remove the lines with `K PIN` or `K CHANGE PIN` and every
+address (`AA:BB:CC:DD:EE:FF`) yourself.
 
 Which bulbs this probably covers: bulbs controlled by the **DRIVELIGHT**, **AI Tricolor** or **LightsUp**
 (lightsup.pro) apps. All three speak this same protocol (two share one code base, LightsUp was checked with a

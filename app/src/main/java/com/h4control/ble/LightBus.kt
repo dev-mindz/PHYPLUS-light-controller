@@ -35,7 +35,8 @@ data class ScannedDevice(
 class LightBus(
     private val context: Context,
     private val scope: CoroutineScope,
-    private val onMaxDetected: (mac: String) -> Unit,
+    /** The lamp turned out to be a MAX lamp, or (false) not to be one. */
+    private val onMax: (mac: String, max: Boolean) -> Unit,
     private val onReady: (mac: String) -> Unit,
     private val onName: (mac: String, name: String) -> Unit = { _, _ -> },
 ) {
@@ -121,7 +122,11 @@ class LightBus(
     private fun onInfo(info: LinkInfo) {
         val prev = _links.value[info.mac]
         _links.update { it + (info.mac to info) }
-        if (info.isMax && prev?.isMax != true) onMaxDetected(info.mac)
+        if (info.isMax != (prev?.isMax == true)) {
+            onMax(info.mac, info.isMax)
+            // It ignored what was sent as if it were a MAX lamp.
+            if (!info.isMax && info.state == LinkState.READY) onReady(info.mac)
+        }
         if (info.deviceName != null && info.deviceName != prev?.deviceName) onName(info.mac, info.deviceName)
         if (info.state == LinkState.READY && prev?.state != LinkState.READY) onReady(info.mac)
     }
@@ -198,7 +203,7 @@ class LightBus(
             advertisesService = kingto || uuids.any { it.uuid == Protocol.SERVICE_UUID },
             kingto = kingto,
         )
-        if (BleLog.verbose && _scanResults.value.none { it.mac == dev.mac }) {
+        if (BleLog.verbose && _scanResults.value.size < MAX_FOUND && _scanResults.value.none { it.mac == dev.mac }) {
             val rec = r.scanRecord
             val mfr = rec?.manufacturerSpecificData?.let { m ->
                 (0 until m.size()).joinToString(" ") { k -> "%04X:".format(m.keyAt(k)) + Protocol.hex(m.valueAt(k)).replace(" ", "") }
@@ -217,7 +222,7 @@ class LightBus(
                 kingto = dev.kingto || list[i].kingto) else dev
             // Stable order: update in place, append new devices at the bottom. Re-sorting on
             // every advertisement made the list jump around and rows hard to tap.
-            if (i >= 0) list.toMutableList().also { it[i] = merged } else list + merged
+            if (i >= 0) list.toMutableList().also { it[i] = merged } else list.plusFound(merged) { it.rssi }
         }
     }
 

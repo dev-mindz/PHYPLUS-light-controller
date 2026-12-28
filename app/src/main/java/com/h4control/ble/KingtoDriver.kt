@@ -26,6 +26,8 @@ internal class KingtoDriver(private val link: LampLink, private val pin: () -> S
     @Volatile var flash = false
     @Volatile private var lastWriteAt = 0L
     @Volatile private var challengeAnswered: CompletableDeferred<Unit>? = null
+    @Volatile private var pinJob: Job? = null
+    @Volatile private var pinReplies = 0
 
     override fun characteristics(g: BluetoothGatt): Pair<BluetoothGattCharacteristic, BluetoothGattCharacteristic?>? {
         val kService = g.getService(KingtoProtocol.WRITE_SERVICE_UUID) ?: return null
@@ -43,6 +45,9 @@ internal class KingtoDriver(private val link: LampLink, private val pin: () -> S
         powered = null
         lastDim = null
         challengeAnswered = null
+        pinJob?.cancel()
+        pinJob = null
+        pinReplies = 0
     }
 
     /** A raw frame may have changed the lamp: send the next colour in full. */
@@ -118,13 +123,7 @@ internal class KingtoDriver(private val link: LampLink, private val pin: () -> S
                 0x24.toByte() -> powered = false
             }
         }
-        if (KingtoProtocol.wantsPin(value)) {
-            val p = KingtoProtocol.pin(pin())
-            if (p != null) {
-                BleLog.conn(mac, "Kingto lamp wants a PIN, sending it")
-                link.scope.launch { delay(500); link.sendControl { p } }
-            } else BleLog.err(mac, "Kingto lamp wants a PIN but the stored PIN is not 4 digits")
-        }
+        if (KingtoProtocol.wantsPin(value)) answerPin()
         if (value.size >= 2 && value[0] == 0xA0.toByte()) {
             if (value[1] == 0xF0.toByte()) {
                 BleLog.conn(mac, "Kingto lamp accepted the PIN")
@@ -136,7 +135,22 @@ internal class KingtoDriver(private val link: LampLink, private val pin: () -> S
         }
     }
 
+    /**
+     * One answer at a time and [MAX_PIN_REPLIES] per connection. A lamp only asks after our settings
+     * query, once per connection; one that keeps asking would fill the send queue.
+     */
+    private fun answerPin() {
+        if (pinJob?.isActive == true || pinReplies >= MAX_PIN_REPLIES) return
+        pinReplies++
+        val p = KingtoProtocol.pin(pin())
+        if (p != null) {
+            BleLog.conn(mac, "Kingto lamp wants a PIN, sending it")
+            pinJob = link.scope.launch { delay(500); link.sendControl { p } }
+        } else BleLog.err(mac, "Kingto lamp wants a PIN but the stored PIN is not 4 digits")
+    }
+
     private companion object {
+        const val MAX_PIN_REPLIES = 5
         const val MIN_GAP_MS = 30L
     }
 }

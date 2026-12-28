@@ -249,7 +249,7 @@ object BulbReportFormat {
         appendLine("== ADVERTISEMENT ==")
         val a = r.advert
         if (a == null) appendLine("(not seen in this scan)") else {
-            appendLine("name: ${a.name ?: "-"}")
+            appendLine("name: ${a.name?.let(::oneLine) ?: "-"}")
             appendLine("rssi: ${a.rssi} dBm")
             a.connectable?.let { appendLine("connectable: $it") }
             a.txPower?.let { appendLine("tx power: $it dBm") }

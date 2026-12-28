@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h4control.TestRunner
 import com.h4control.ble.BleLog
+import com.h4control.ble.hidePrivate
 import com.h4control.ui.sheet.PlayStopButton
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -119,7 +120,7 @@ internal fun TestTab(vm: MainViewModel) {
                     )
                     Button(
                         colors = accentButtonColors(),
-                        onClick = { shareText(context, "h4-test-report", saved.readText() + "\n\n" + BleLog.export("---- full log ----")) },
+                        onClick = { shareText(context, "h4-test-report", hidePrivate(saved.readText()) + "\n\n" + BleLog.export("---- full log ----")) },
                     ) {
                         Icon(Sym.Share, null, Modifier.size(ButtonDefaults.IconSize))
                         Gap(ButtonDefaults.IconSpacing)

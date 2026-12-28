@@ -37,6 +37,7 @@ class UpdaterTest {
         var list = listOf(releaseJson("v0.21"), releaseJson("v0.22"), releaseJson("preview-dev-v0.22.4", prerelease = true))
         var downloaded = mutableListOf<String>()
         var hang: CompletableDeferred<Unit>? = null
+        var bytes = 100L
 
         override suspend fun releases(): String {
             asked++
@@ -51,7 +52,7 @@ class UpdaterTest {
             hang?.await()
             fail?.let { throw it }
             to.writeText("apk")
-            onBytes(100)
+            onBytes(bytes)
         }
     }
 
@@ -238,6 +239,19 @@ class UpdaterTest {
         assertNull(runBlocking { apk.await() })
         assertFalse(s.ready)
         assertEquals(0, dir.list()!!.size)
+    }
+
+    @Test fun stopsADownloadThatIsLargerThanListed() {
+        open()
+        checkNow()
+        github.bytes = 101
+        download()
+        assertTrue(s.problem!!.contains("has changed on GitHub"))
+        assertFalse(s.ready)
+        assertEquals(0, dir.list()!!.size)
+        github.bytes = 100
+        download()
+        assertTrue(s.ready)
     }
 
     @Test fun cancelAndTryAgain() {

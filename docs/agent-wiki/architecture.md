@@ -18,6 +18,10 @@ Code package `com.h4control` (never rename). applicationId `com.devmindz.beamctl
   `LightBus` listens for Bluetooth on/off: on = every link retries at once (not after its 1-15 s wait).
 - `Protocol` (PHYPLUS frames, `ProtocolTest`), `KingtoProtocol` (experimental, `KingtoProtocolTest`).
 - `BulbDiagnoser` + `BulbReport`: Diagnose tab (scans every BLE device, no filter). `BleLog`: debug log.
+- `LogPrivacy.kt`: no lamp PIN, full address or line break from a device name in any text people share (log, crash, test
+  report). New log lines go through `BleLog`; use `shortMac` / `logHex` where text is built outside it. The Diagnose report keeps the address.
+- MAX lamps are stored per address and re-checked on each connection (`PhyplusDriver.startHandshake`); scan lists hold
+  `MAX_FOUND` devices.
 
 ## Effects (`effects/`)
 - `Effect` enum = the one effect list: stable names (saved in presets), tile and DEMO order. It is

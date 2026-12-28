@@ -58,7 +58,7 @@ class LightController(context: Context) {
 
     val bus = LightBus(
         app, scope,
-        onMaxDetected = { mac -> scope.launch { repo.markMax(mac) } },
+        onMax = { mac, max -> scope.launch { repo.setMax(mac, max) } },
         onReady = { mac -> onLampReady(mac) },
         onName = { mac, name ->
             if (config.value.deviceNames[mac] != name) scope.launch { repo.setDeviceName(mac, name) }

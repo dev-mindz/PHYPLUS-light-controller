@@ -67,6 +67,11 @@ adb bugreport bulb-capture.zip
 Privacy: the log contains your phone's and the bulbs' Bluetooth addresses, and traffic of any other
 Bluetooth device used during the capture. That is why other devices should be disconnected.
 
+**If your bulb has a PIN or lock code, the log contains that code too.** Set the bulb back to the vendor's
+default code before the capture and choose a new one afterwards. If you cannot, do not attach the log: say in the issue
+that you have it, and the maintainer will arrange a private transfer. A report from BeamCtl's Diagnose tab and an
+nRF Connect export contain the bulb's Bluetooth address as well.
+
 ## 3. The vendor app's APK
 
 Pull the APK from the phone where the vendor app is installed. Modern apps are often split into
@@ -114,7 +119,7 @@ AI TRICOLOR, `com.dl.drivelight` for Drive Light, `com.tc.tclight` for Two-Color
 | Photos | chip marking, chip location, FCC/CE label, manual QR page |
 | Notes | what works / does not work in the vendor app, number of bulbs |
 
-Please keep personal data out of public issues (no e-mail addresses or phone numbers).
+Please keep personal data out of public issues (no e-mail addresses, phone numbers or lamp PINs).
 
 ## How the data is used
 

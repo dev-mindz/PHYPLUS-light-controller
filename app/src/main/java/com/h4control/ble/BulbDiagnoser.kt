@@ -83,7 +83,7 @@ class BulbDiagnoser(private val context: Context, private val scope: CoroutineSc
         )
         _state.update { s ->
             val i = s.devices.indexOfFirst { it.mac == r.device.address }
-            if (i < 0) s.copy(devices = s.devices + DiagDevice(r.device.address, advert))
+            if (i < 0) s.copy(devices = s.devices.plusFound(DiagDevice(r.device.address, advert)) { it.advert.rssi })
             else {
                 val old = s.devices[i].advert
                 // Advert and scan response arrive separately: keep what the other one had.

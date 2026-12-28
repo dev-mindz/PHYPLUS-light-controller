@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Debug log, crash report and test report: the PIN and the full Bluetooth address of your lamps are no longer in them,
+  so you can share them. Did you save or share one with an older version? The PIN of a locked Kingto lamp can be in there.
+- A lamp that was wrongly remembered as a MAX lamp is recognised as a normal one the next time it connects.
+- Searching for lamps: the list holds at most 100 devices, the strongest ones, so it stays fast in a busy place.
+- Updates: the download stops when the file is larger than GitHub said, and very long release notes no longer slow down Settings.
+- Small safety fixes: a lamp that keeps asking for its PIN gets a few answers, not endless ones, and the name
+  of a Bluetooth device can no longer add lines to the log.
+- Developers: a release can only be made from main.
 - Developers: releases only contain the APK. The app bundle (.aab) for the Play Store is made by hand (see README).
 
 ## 0.22

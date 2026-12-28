@@ -42,5 +42,9 @@ body:
     id: log
     attributes:
       label: Log
-      description: Optional. Copy the log from the Debug screen (Log tab).
+      description: >-
+        Optional. Share or copy the log from the Debug screen (Log tab). Issues are public. BeamCtl versions after 0.22 hide
+        the lamp's PIN and Bluetooth address. In a log or crash report from 0.22 or older, remove the lines
+        with "K PIN" or "K CHANGE PIN" and every address (AA:BB:CC:DD:EE:FF) first. The log can also name
+        other Bluetooth devices near you.
       render: text

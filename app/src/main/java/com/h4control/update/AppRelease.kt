@@ -32,12 +32,15 @@ data class AppRelease(
         fun fromJson(s: String): AppRelease? = runCatching {
             val o = JSONObject(s)
             AppRelease(
-                o.getString("name"), o.getInt("code"), o.getBoolean("test"), o.getString("notes"),
+                o.getString("name"), o.getInt("code"), o.getBoolean("test"), o.getString("notes").take(MAX_NOTES),
                 o.getString("date"), o.getString("url"), o.getLong("size"), o.getString("sha256").ifEmpty { null },
             )
         }.getOrNull()?.takeIf { trusted(it.apkUrl) }
     }
 }
+
+/** Three times the notes of 0.22. Longer ones are cut: the screen reads them while it opens. */
+private const val MAX_NOTES = 60_000
 
 private fun trusted(url: String) = url.startsWith(DOWNLOAD_PREFIX)
 
@@ -69,7 +72,7 @@ fun parseReleases(json: String): List<AppRelease> {
             versionName = tag.substringAfterLast('v'),
             versionCode = code,
             test = test,
-            notes = if (r.isNull("body")) "" else r.optString("body"),
+            notes = if (r.isNull("body")) "" else r.optString("body").take(MAX_NOTES),
             date = r.optString("published_at").take(10),
             apkUrl = apk.getString("browser_download_url"),
             size = apk.optLong("size"),
@@ -118,4 +121,4 @@ fun noteLines(markdown: String): List<NoteLine> {
 }
 
 private val BULLET = Regex("""^(?:[-*]|\d+\.)\s+""")
-private val LINK = Regex("""\[([^]]*)]\([^)]*\)""")
+private val LINK = Regex("""\[([^]\[]*)]\([^()]*\)""")

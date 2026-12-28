@@ -2,7 +2,8 @@ package com.h4control
 
 import com.h4control.ble.BleLog
 import com.h4control.ble.ColorCmd
-import com.h4control.ble.Protocol
+import com.h4control.ble.logHex
+import com.h4control.ble.shortMac
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -14,7 +15,7 @@ const val RATE_RUNNING = "running…"
 class DebugTools(private val c: LightController) {
     /** Send exact bytes to one lamp (or every assigned lamp when mac is null). */
     fun sendRaw(mac: String?, bytes: ByteArray) {
-        BleLog.info("console → ${mac ?: "ALL"}: ${Protocol.hex(bytes)}")
+        BleLog.info("console → ${mac ?: "ALL"}: ${logHex(bytes)}")
         val targets = mac?.let { listOf(it) } ?: c.config.value.assignedMacs.toList()
         targets.forEach { c.bus.sendRaw(it, bytes) }
     }
@@ -75,7 +76,7 @@ class DebugTools(private val c: LightController) {
         appendLine("Grid ${cfg.rows}x${cfg.cols}, power=${cfg.powerOn}, offByte=0x%02X, effect=${c.engine.running.value}, pads=${c.engine.padMode.value}".format(cfg.offByte))
         cfg.slots.forEach { s ->
             val l = s.mac?.let { c.bus.links.value[it] }
-            appendLine("slot ${s.index} '${s.name}' mac=${s.mac} state=${l?.state} max=${l?.isMax} highlight=${l?.supportsHighLight} color=${s.state.color} bright=${s.state.brightness}")
+            appendLine("slot ${s.index} '${s.name}' mac=${s.mac?.let(::shortMac)} state=${l?.state} max=${l?.isMax} highlight=${l?.supportsHighLight} color=${s.state.color} bright=${s.state.brightness}")
         }
     }
 }
